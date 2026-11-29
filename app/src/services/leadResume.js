@@ -18,6 +18,7 @@ const PIECE_PAR_SOURCE = {
   landing_ponts: 'Pont / boîte de transfert',
   landing_5places: 'Transformation 2 → 5 places',
   landing_suspension: 'Suspension pneumatique',
+  landing_dsg7_en: 'Mécatronique DSG7 (page anglaise — répondre en anglais)',
   appel_manque: 'Appel manqué',
 };
 
