@@ -9,6 +9,7 @@ Keyword Planner (nov. 2026) : ~410 recherches/mois aux Pays-Bas pour la mécatro
 - **Devis, pas panier** : le panier et le paiement sont en français. Le client envoie VIN + e-mail ; l'équipe répond en anglais avec un lien de paiement.
 - **Lead** : `captureSource = 'landing_dsg7_en'`, badge « DSG7 page anglaise » dans `/admin/activite-panier`, ajouté partout où les autres landings le sont (modèle, relances exclues, file de travail, Ringover, remontée Google Ads). L'e-mail interne indique en tête : répondre EN ANGLAIS. Accusé de réception client en anglais, pas de SMS (modèle en français).
 - Tests : `tests/unit/landing-en-dsg7-mechatronic.test.js`.
+- **Refonte le soir même** : Killian trouvait la page « trop IA ». Nouvelle page conçue avec ChatGPT (design neutre, sans la charte du site, logo texte « autoliva. ») : fiche produit technique, prix total affiché (1 389 € consigne comprise), test sur banc et vidéos YouTube, retour de l'ancienne pièce gratuit (étiquette prépayée), garantie 2 ans pièce + transports aller-retour (hors main-d'œuvre), paiement iDEAL / Bancontact / carte / SEPA via Mollie, offre garages, 13 questions-réponses. Le banc n'est décrit que comme un test fonctionnel des électrovannes.
 
 ## 2026-11-21 — Pied de page : lien vers LEDVROOM
 

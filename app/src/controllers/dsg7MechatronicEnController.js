@@ -146,39 +146,62 @@ function generateQuoteRef() {
   return `AUT-${now.getFullYear()}-${month}-${suffix}`;
 }
 
-/* FAQ : affichée sur la page ET envoyée en JSON-LD (FAQPage). */
+/* FAQ : affichée sur la page ET envoyée en JSON-LD (FAQPage).
+ * Textes de la page rédigée avec ChatGPT (29/11/2026), faits validés par Killian.
+ * Un « \n\n » sépare deux paragraphes. */
 const FAQ = [
   {
-    q: 'Do I need to code or clone anything?',
-    a: `No. We program the unit to your VIN before it leaves our workshop. Your garage fits it, fills the oil and runs the basic settings with VCDS or ODIS, exactly as for a brand-new unit. No cloning, no coding.`,
+    q: 'Is this mechatronic compatible with my vehicle?',
+    a: 'This product is intended for Volkswagen Group vehicles equipped with the 7-speed DQ200 transmission, including the 0AM and 0CW families.\n\nThese transmissions are used in various Volkswagen, Audi, SEAT and Škoda models. Compatibility depends on the exact vehicle and mechatronic reference. Send us your VIN and we will confirm the correct reference in writing before payment.',
   },
   {
-    q: 'Who fits the unit?',
-    a: 'Any garage with VAG diagnostics (VCDS, ODIS or equivalent). A trained mechanic needs about 2 to 4 hours. The removal tool T10407 and 1 litre of mechatronic oil come in the box.',
+    q: 'Is this the complete mechatronic or just the TCU?',
+    a: 'This is the complete remanufactured mechatronic assembly, including the hydraulic valve body and the electronic transmission control unit (TCU). One litre of hydraulic oil and the T10407 removal tool are also included.',
   },
   {
-    q: 'How long does delivery take?',
-    a: `${OFFER.deliveryDays} working days to the Netherlands and Belgium, programming included. Delivery is free. You get a tracking number as soon as it ships.`,
+    q: 'Is the mechatronic new or remanufactured?',
+    a: 'The unit is remanufactured by our ISO 9001-certified partner workshop. Wear components in the valve body are replaced. We then carry out vehicle-specific programming and functional bench testing at Autoliva.',
   },
   {
-    q: 'How does the deposit work?',
-    a: `This is an exchange unit. You pay a €${OFFER.deposit} deposit with your order. Send your old mechatronic back within ${OFFER.depositReturnDays} days, using the box of the new one, and we refund the deposit in full once we receive it.`,
+    q: 'Do I need to send you my old TCU for programming?',
+    a: 'No. We programme the replacement mechatronic using your VIN. You do not need to send us your old TCU or mechatronic before receiving the replacement.',
   },
   {
-    q: 'What if the unit does not fit my car?',
-    a: 'Before you pay, we check your VIN and confirm the exact unit in writing. If we confirmed the wrong unit, it is on us: we exchange it.',
+    q: 'Does my garage need to code or adapt the replacement?',
+    a: 'No cloning or additional coding is required. However, after professional installation, your garage must perform the basic settings using suitable diagnostic equipment such as VCDS or ODIS.',
   },
   {
-    q: 'Is it a used part?',
-    a: 'No. It is a reconditioned unit: dismantled, cleaned, wear parts of the valve body replaced, then tested on our bench before shipping. It comes with a 2-year warranty.',
+    q: 'How do you test the mechatronic?',
+    a: 'We carry out a functional bench test by activating each solenoid individually and checking that it responds. Each unit is identified by its engraved serial number, visible in its test video.',
+    link: { href: '#testing', text: 'Watch our bench test.' },
   },
   {
-    q: 'I run a garage. Can I buy without VAT?',
-    a: `Yes. With a valid EU VAT number, we invoice €${OFFER.priceHt.toLocaleString('en-GB')} excl. VAT (intra-EU reverse charge). Add your VAT number in the form.`,
+    q: 'How quickly will I receive my mechatronic?',
+    a: `Delivery to the Netherlands and Belgium takes ${OFFER.deliveryDays} working days after payment. Delivery is included in the product price.`,
   },
   {
-    q: 'How do I pay?',
-    a: 'Once you accept our quote, we send you a secure payment link (card) or our bank details for a SEPA transfer. You pay nothing when you request the quote.',
+    q: `Why is there a €${OFFER.deposit} core deposit?`,
+    a: `The mechatronic is supplied on an exchange basis. The €${OFFER.deposit} deposit is refunded when your old unit is returned and inspected.\n\nYou receive the replacement first and have ${OFFER.depositReturnDays} days to return your old mechatronic. We provide a prepaid return label, so return shipping is free.`,
+  },
+  {
+    q: 'When will my deposit be refunded?',
+    a: `Your €${OFFER.deposit} deposit is refunded within 48–72 hours after we receive and inspect your old mechatronic.`,
+  },
+  {
+    q: `What does the ${OFFER.warrantyYears}-year warranty cover?`,
+    a: 'For faults covered by our commercial warranty, we replace the mechatronic and cover the cost of transport in both directions.\n\nGarage labour, removal and installation costs are not included in this commercial warranty. Your statutory rights are unaffected.',
+  },
+  {
+    q: 'Will replacing the mechatronic fix my DSG fault?',
+    a: "A DSG transmission fault is not necessarily caused by the mechatronic. Other transmission components can also be responsible.\n\nWe recommend having your vehicle professionally diagnosed before ordering. Our VIN check confirms product compatibility; it does not establish the cause of your vehicle's fault.",
+  },
+  {
+    q: 'Can my garage order directly from Autoliva?',
+    a: `Yes. Our workshop price is €${OFFER.priceHt.toLocaleString('en-GB')} excluding VAT, plus the refundable €${OFFER.deposit} core deposit.\n\nEligible EU VAT-registered garages can benefit from intra-EU invoicing, subject to VAT number verification. Select Garage / workshop when requesting your quote.`,
+  },
+  {
+    q: 'Can I pay using iDEAL or Bancontact?',
+    a: 'Yes. We accept iDEAL, Bancontact and card payments through Mollie, as well as SEPA bank transfers. Your payment details are provided after we have confirmed your quote and vehicle compatibility.',
   },
 ];
 
@@ -212,7 +235,7 @@ function buildJsonLd({ baseUrl }) {
       mainEntity: FAQ.map((f) => ({
         '@type': 'Question',
         name: f.q,
-        acceptedAnswer: { '@type': 'Answer', text: f.a },
+        acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/\n\n/g, ' ') },
       })),
     },
   ]);
@@ -223,7 +246,7 @@ function buildInitialForm(req) {
   const country = trim(q.country).toLowerCase();
   return {
     vin: normalizeVin(q.vin),
-    country: COUNTRIES[country] ? country : 'nl',
+    country: COUNTRIES[country] ? country : '',
     customerType: 'private',
     vatNumber: '',
     carModel: '',
@@ -237,9 +260,9 @@ function buildInitialForm(req) {
 async function renderPage(res, req, opts) {
   const baseUrl = getPublicBaseUrlFromReq(req);
   const canonicalUrl = baseUrl ? `${baseUrl}${LANDING_PATH}` : LANDING_PATH;
-  const title = 'DSG7 DQ200 mechatronic, reconditioned & pre-programmed to your VIN | Autoliva';
+  const title = 'DSG7 DQ200 Mechatronic 0AM / 0CW – VIN Programmed | Autoliva';
   const metaDescription =
-    'Reconditioned DSG7 DQ200 (0AM / 0CW) mechatronic unit for VW, Audi, SEAT and Škoda. Programmed to your VIN: no cloning, no coding. 2-year warranty. Free delivery to the Netherlands and Belgium.';
+    'Remanufactured DSG7 DQ200 mechatronic for Volkswagen, Audi, SEAT and Škoda. VIN programming, individual bench testing, 2-year warranty and free delivery to the Netherlands and Belgium. €1,290 incl. VAT.';
 
   return res.status(opts.statusCode || 200).render('landing-en/dsg7-mechatronic', {
     lang: 'en',

@@ -1,372 +1,695 @@
 <%- include('../partials/head') %>
 <%
-  /* Page anglaise AUTONOME : pas de header/footer du site (menus en français).
-     Voir controllers/dsg7MechatronicEnController.js. */
-  var waText = encodeURIComponent('Hello, I need a DSG7 DQ200 mechatronic unit. My VIN is: ');
-  var waUrl = 'https://wa.me/' + whatsapp.intl + '?text=' + waText;
+  /* Page anglaise AUTONOME (pas de header/footer du site, menus en français).
+     Design et textes : page rédigée avec ChatGPT le 29/11/2026, à partir des
+     faits validés par Killian. Voir controllers/dsg7MechatronicEnController.js. */
   var fmt = function (n) { return Number(n).toLocaleString('en-GB'); };
+  var price = fmt(offer.priceTtc);
+  var priceHt = fmt(offer.priceHt);
+  var total = fmt(offer.priceTtc + offer.deposit);
+  var waUrl = 'https://wa.me/' + whatsapp.intl;
+  var mapsUrl = 'https://www.google.com/maps/place/?q=place_id:ChIJQ7cZH4flyRIR7sSisS62-aI';
+  var f = form || {};
 %>
 <style>
-  html { scroll-behavior: smooth; }
-  @media (max-width: 1023px) {
-    input:not([type="radio"]):not([type="checkbox"]), select, textarea { font-size: 16px !important; }
-  }
-  details > summary { list-style: none; }
-  details > summary::-webkit-details-marker { display: none; }
-  details[open] .faq-chevron { transform: rotate(180deg); }
+  :root { --ink:#18252c; --accent:#174b5b; --accent-hover:#103945; --muted:#647078; --line:#e1e6e8; --surface:#f5f7f7; }
+  html { scroll-behavior:smooth; scroll-padding-top:24px; }
+  body.dq-page { margin:0; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:#fff !important; -webkit-font-smoothing:antialiased; }
+  .dq-page button, .dq-page input, .dq-page select { font:inherit; }
+  .dq-page button, .dq-page summary, .dq-page select { cursor:pointer; }
+  .dq-page img { display:block; max-width:100%; }
+  .dq-page [hidden] { display:none !important; }
+  .page-container { width:min(1200px, calc(100% - 32px)); margin-inline:auto; }
+  .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:52px; padding:13px 22px; background:var(--accent); color:#fff; border:1px solid var(--accent); border-radius:6px; font-weight:600; font-size:15px; line-height:1.4; text-align:center; text-decoration:none; transition:background 150ms ease; }
+  .primary-button:hover { background:var(--accent-hover); }
+  .secondary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:10px 18px; border:1px solid #cbd5d9; border-radius:6px; background:#fff; color:var(--ink); font-size:14px; font-weight:600; text-decoration:none; }
+  .secondary-button:hover { background:#f5f7f7; }
+  .field { width:100%; min-height:48px; padding:11px 13px; background:#fff; border:1px solid #cbd5d9; border-radius:5px; color:var(--ink); font-size:16px; box-sizing:border-box; }
+  .field::placeholder { color:#78858d; }
+  .field:focus { outline:2px solid var(--accent); outline-offset:1px; box-shadow:none; border-color:#cbd5d9; }
+  .dq-page :focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+  .field-label { display:block; margin-bottom:6px; font-size:13px; font-weight:600; }
+  .section-heading { font-size:clamp(27px, 3vw, 38px); font-weight:700; letter-spacing:-0.035em; line-height:1.15; }
+  .body-copy { font-size:15px; line-height:1.8; color:#536169; }
+  .thumbnail { border:1px solid var(--line); border-radius:5px; overflow:hidden; background:#fff; transition:border-color 150ms ease; }
+  .thumbnail:hover, .thumbnail[aria-current="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+  .video-trigger { position:relative; display:block; width:100%; height:100%; overflow:hidden; color:#fff; text-decoration:none; background:#18252c; }
+  .play-icon { display:flex; align-items:center; justify-content:center; width:62px; height:62px; border-radius:50%; background:rgba(255,255,255,0.96); color:#18252c; transition:transform 150ms ease; }
+  .video-trigger:hover .play-icon { transform:scale(1.07); }
+  .faq summary { list-style:none; position:relative; padding:20px 36px 20px 0; font-size:15px; font-weight:600; line-height:1.5; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::after { content:"+"; position:absolute; right:4px; top:17px; color:var(--accent); font-size:23px; font-weight:400; }
+  .faq[open] summary::after { content:"−"; }
+  .mobile-cta { padding-bottom:max(10px, env(safe-area-inset-bottom)); box-shadow:0 -4px 20px rgba(0,0,0,0.06); }
+  @media (min-width:768px) { .page-container { width:min(1200px, calc(100% - 64px)); } }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .dq-page * { transition:none !important; } }
 </style>
+<script>document.body.classList.add('dq-page');</script>
 
-<!-- ─────────────── TOP BAR ─────────────── -->
-<header class="bg-white/95 backdrop-blur text-slate-900 border-b border-slate-200 sticky top-0 z-40">
-  <div class="max-w-[1200px] mx-auto px-5 h-16 flex items-center justify-between gap-4">
-    <a href="/en/dsg7-mechatronic" class="shrink-0" aria-label="Autoliva">
-      <img src="<%= brand.LOGO_URL %>" alt="Autoliva" class="h-9 w-auto" width="600" height="200" loading="eager">
-    </a>
-    <p class="hidden md:block text-xs text-slate-500">Reconditioned gearbox parts · Shipped from France</p>
-    <div class="flex items-center gap-2">
-      <a href="<%= waUrl %>" target="_blank" rel="noopener" data-cta="header_whatsapp" class="hidden sm:inline-flex items-center gap-2 h-10 px-4 rounded-full border border-slate-200 text-[13px] font-semibold hover:bg-slate-50 transition">
-        <svg class="w-[18px] h-[18px] text-[#25D366]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.05 21.8h-.01a9.8 9.8 0 0 1-5-1.37l-.36-.21-3.72.98 1-3.63-.24-.37a9.78 9.78 0 0 1-1.5-5.22c0-5.41 4.41-9.82 9.83-9.82a9.76 9.76 0 0 1 6.95 2.88 9.76 9.76 0 0 1 2.87 6.95c0 5.42-4.41 9.81-9.82 9.81zm8.36-18.17A11.75 11.75 0 0 0 12.05.17C5.5.17.16 5.5.16 12.05c0 2.1.55 4.14 1.59 5.94L.06 24l6.16-1.62a11.84 11.84 0 0 0 5.83 1.48h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.17-3.48-8.41zM17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.66.15-.2.3-.76.96-.93 1.16-.17.2-.34.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.64-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.6-.91-2.2-.24-.58-.49-.5-.66-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/></svg>
+<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-4">Skip to content</a>
+
+<!-- HEADER -->
+<header class="border-b border-[#e1e6e8] bg-white">
+  <div class="page-container flex min-h-[74px] items-center justify-between gap-4">
+    <div>
+      <a href="/en/dsg7-mechatronic" aria-label="Autoliva" class="inline-block no-underline">
+        <span class="text-[29px] font-bold leading-none tracking-[-0.065em] text-[#18252c]">autoliva<span class="text-[#174b5b]">.</span></span>
+      </a>
+      <p class="mt-1 text-[10px] tracking-[0.07em] text-slate-500">AUTOMOTIVE TRANSMISSION PARTS</p>
+    </div>
+    <div class="flex items-center gap-5">
+      <div class="hidden text-right lg:block">
+        <p class="text-xs font-semibold">Speak to a technician</p>
+        <p class="mt-1 text-xs text-slate-500">English support · Monday–Friday</p>
+      </div>
+      <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="secondary-button" data-cta="header_whatsapp">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H12a9 9 0 0 1-3.8-.9L3 21l1.9-5.2A9 9 0 0 1 4 12v-.5A8.5 8.5 0 0 1 12.5 3h.5a8.5 8.5 0 0 1 8 8v.5z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>
         WhatsApp
       </a>
-      <a href="#quote" data-cta="header_quote" class="inline-flex items-center h-10 px-5 rounded-full bg-brand-red hover:bg-brand-redhover text-white text-[13px] font-bold transition whitespace-nowrap">Get a quote</a>
     </div>
   </div>
 </header>
 
-<main>
+<!-- DELIVERY STRIP -->
+<div class="border-b border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container py-3 text-center text-xs leading-relaxed text-[#536169] sm:text-sm">
+    Free delivery to the Netherlands and Belgium
+    <span class="mx-2 text-slate-300" aria-hidden="true">|</span>
+    <%= offer.warrantyYears %>-year warranty
+    <span class="hidden sm:inline"><span class="mx-2 text-slate-300" aria-hidden="true">|</span>Established in 2021</span>
+  </div>
+</div>
 
-<!-- ─────────────── HERO + FORM ─────────────── -->
-<section class="bg-brand-dark text-white relative overflow-hidden">
-  <div class="max-w-[1200px] mx-auto px-5 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-y-8 lg:gap-x-12 lg:items-start">
+<main id="main-content">
 
-    <div class="order-1 lg:col-span-7 lg:col-start-1 lg:row-start-1">
-      <p class="text-brand-red font-bold text-xs sm:text-sm tracking-wider uppercase mb-3">VW · Audi · SEAT · Škoda — DSG7 DQ200 (0AM / 0CW)</p>
-      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-4">
-        Reconditioned DSG7 mechatronic,<br class="hidden sm:block">
-        <span class="text-brand-red">pre-programmed to your VIN.</span>
-      </h1>
-      <p class="text-gray-300 text-base lg:text-lg max-w-xl mb-6">
-        We program the unit to your car before it ships. Your garage fits it and runs the basic settings. <strong class="text-white">No cloning, no coding.</strong>
-      </p>
+<!-- PRODUCT HERO -->
+<section class="page-container py-8 lg:py-12">
+  <div class="grid items-start gap-x-14 gap-y-6 lg:grid-cols-[1fr_0.92fr]">
 
-      <!-- Prix -->
-      <div class="bg-brand-card border border-gray-700 rounded-2xl p-5 sm:p-6 max-w-xl">
-        <div class="flex flex-wrap items-end gap-x-4 gap-y-1">
-          <p class="text-4xl font-bold">€<%= fmt(offer.priceTtc) %></p>
-          <p class="text-sm text-gray-300 pb-1">incl. VAT</p>
-          <p class="ml-auto inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 text-sm font-semibold rounded-full px-3 py-1">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>
-            Free delivery to NL &amp; BE
-          </p>
+    <!-- Product heading -->
+    <div class="lg:col-start-2 lg:row-start-1">
+      <p class="mb-3 text-xs font-semibold tracking-[0.04em] text-[#647078]">VOLKSWAGEN · AUDI · SEAT · ŠKODA</p>
+      <h1 class="text-[34px] font-bold leading-[1.08] tracking-[-0.045em] sm:text-[42px] lg:text-[46px]">DSG7 DQ200<br class="hidden lg:block"> Mechatronic</h1>
+      <p class="mt-3 text-base leading-relaxed text-[#536169] sm:text-lg">0AM / 0CW — remanufactured and programmed for your vehicle.</p>
+      <div class="mt-6">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="text-[44px] font-bold leading-none tracking-[-0.045em] lg:text-[50px]">€<%= price %></span>
+          <span class="text-sm text-slate-500">incl. VAT</span>
         </div>
-        <p class="text-sm text-gray-300 mt-3">+ €<%= offer.deposit %> deposit, <strong class="text-white">fully refunded</strong> when you send back your old unit.</p>
-        <p class="text-sm text-gray-400 mt-1">Garages with an EU VAT number: €<%= fmt(offer.priceHt) %> excl. VAT (reverse charge).</p>
+        <p class="mt-3 text-sm leading-relaxed text-[#536169]">+ €<%= offer.deposit %> refundable core deposit <a href="#core-return" class="ml-1 font-medium text-[#174b5b] underline underline-offset-2">How it works</a></p>
+        <p class="mt-1 text-sm font-semibold">€<%= total %> payable in total, including the deposit.</p>
+      </div>
+    </div>
+
+    <!-- Product gallery -->
+    <div class="lg:col-start-1 lg:row-start-1 lg:row-span-2">
+      <figure>
+        <div class="flex aspect-[5/4] items-center justify-center overflow-hidden rounded-md border border-[#e1e6e8] bg-white">
+          <img id="main-product-image" src="<%= images.pack %>" alt="Complete DQ200 mechatronic with hydraulic oil and T10407 removal tool" class="h-full w-full object-contain p-3 sm:p-6" fetchpriority="high" decoding="async" width="1254" height="1254">
+        </div>
+        <figcaption id="product-image-caption" class="mt-3 text-sm text-slate-500" aria-live="polite">The complete package: mechatronic, 1 litre of oil and T10407 tool.</figcaption>
+      </figure>
+      <div class="mt-4 grid grid-cols-3 gap-3">
+        <a href="<%= images.pack %>" class="thumbnail" data-gallery data-alt="Complete DQ200 mechatronic with hydraulic oil and T10407 removal tool" data-caption="The complete package: mechatronic, 1 litre of oil and T10407 tool." aria-label="View complete package" aria-current="true">
+          <img src="<%= images.pack %>" alt="Complete package" class="aspect-[4/3] w-full object-contain p-2" decoding="async">
+        </a>
+        <a href="<%= images.top %>" class="thumbnail" data-gallery data-alt="Top view of the DQ200 mechatronic assembly" data-caption="Top view of the complete mechatronic assembly." aria-label="View mechatronic from above">
+          <img src="<%= images.top %>" alt="Mechatronic top view" class="aspect-[4/3] w-full object-contain p-2" decoding="async">
+        </a>
+        <a href="<%= images.side %>" class="thumbnail" data-gallery data-alt="Side view of the DQ200 mechatronic showing its engraved reference" data-caption="Side view showing the engraved reference on the mechatronic." aria-label="View mechatronic reference">
+          <img src="<%= images.side %>" alt="Mechatronic side view" class="aspect-[4/3] w-full object-contain p-2" decoding="async">
+        </a>
+      </div>
+      <div class="mt-7 border-t border-[#e1e6e8] pt-6">
+        <p class="text-sm font-semibold">See how we test your mechatronic.</p>
+        <p class="mt-2 text-sm leading-relaxed text-[#647078]">Every unit is functionally tested at our workshop before dispatch. We activate each solenoid individually and verify that it responds.</p>
+        <a href="#testing" class="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#174b5b] underline-offset-4 hover:underline">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none"/></svg>
+          Watch our bench test
+        </a>
+      </div>
+    </div>
+
+    <!-- Product offer and quotation form -->
+    <div class="lg:col-start-2 lg:row-start-2">
+      <div class="space-y-4">
+        <% [
+          ['Programmed using your VIN', 'No cloning or additional coding. Your garage performs the basic settings using VCDS or ODIS.'],
+          ['Complete unit, individually bench-tested', 'Valve body, TCU, oil and removal tool included.'],
+          ['Free delivery within ' + offer.deliveryDays + ' working days', 'Delivered to the Netherlands or Belgium after payment. Free return of your old unit.'],
+          [offer.warrantyYears + '-year warranty', 'Replacement and transport both ways for covered faults.']
+        ].forEach(function (b) { %>
+        <div class="flex items-start gap-3">
+          <svg class="mt-0.5 shrink-0 text-[#174b5b]" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          <div>
+            <p class="text-sm font-semibold"><%= b[0] %></p>
+            <p class="mt-0.5 text-sm leading-relaxed text-[#647078]"><%= b[1] %></p>
+          </div>
+        </div>
+        <% }) %>
       </div>
 
-    </div>
-
-    <!-- Preuves : sous le formulaire sur mobile, sous le prix sur ordinateur -->
-    <div class="order-3 lg:col-span-7 lg:col-start-1 lg:row-start-2">
-      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl text-sm">
-        <li class="flex items-start gap-3"><svg class="w-5 h-5 text-brand-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m5.6-4A12 12 0 0112 3a12 12 0 01-8.6 3A12 12 0 003 9c0 5.6 3.8 10.3 9 11.6 5.2-1.3 9-6 9-11.6 0-1-.1-2-.4-3z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg><span><strong>2-year warranty</strong> on the unit</span></li>
-        <li class="flex items-start gap-3"><svg class="w-5 h-5 text-brand-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg><span><strong>Programmed to your VIN</strong> before shipping</span></li>
-        <li class="flex items-start gap-3"><svg class="w-5 h-5 text-brand-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10h2m8 0h2m-2 0H9m6 0h4v-4l-3-4h-3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg><span>Delivered in <strong><%= offer.deliveryDays %> working days</strong></span></li>
-        <li class="flex items-start gap-3"><svg class="w-5 h-5 text-brand-red shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg><span>Answers <strong>in English</strong>, by e-mail or WhatsApp</span></li>
-      </ul>
-    </div>
-
-    <!-- FORMULAIRE -->
-    <div id="quote" class="order-2 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 w-full scroll-mt-24">
-      <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-2xl text-gray-800">
+      <!-- PRIMARY CONVERSION FORM -->
+      <div id="quote" class="mt-7 rounded-lg border border-[#dce3e5] bg-[#f5f7f7] p-5 sm:p-6 scroll-mt-6">
       <% if (successMessage) { %>
-        <h2 class="text-2xl font-bold mb-2">Request sent ✓</h2>
-        <div class="rounded-lg bg-emerald-50 border border-emerald-200 p-4 text-emerald-900 mt-4">
-          <p class="text-sm"><%= successMessage %></p>
-        </div>
-        <p class="text-sm text-gray-600 mt-4">Can't wait? Message us on WhatsApp:</p>
-        <a href="<%= waUrl %>" target="_blank" rel="noopener" data-cta="success_whatsapp" class="mt-2 w-full inline-flex justify-center items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition"><%= whatsapp.display %></a>
+        <h2 class="text-xl font-bold tracking-tight">Thank you — request received.</h2>
+        <p class="mt-3 text-sm leading-relaxed text-[#536169]"><%= successMessage %></p>
+        <p class="mt-4 text-sm leading-relaxed text-[#536169]">A confirmation has been sent to your e-mail address. Need an answer sooner? Message our technical team on WhatsApp.</p>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="secondary-button mt-5 w-full" data-cta="success_whatsapp">WhatsApp: <%= whatsapp.display %></a>
       <% } else { %>
-        <div class="mb-5">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-2xl font-bold">Get your quote</h2>
-            <span class="text-xs font-semibold text-gray-400 tabular-nums" data-step-counter>1 / 2</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <div class="flex-1 h-1.5 rounded-full bg-brand-red transition-all" data-step-bar="1"></div>
-            <div class="flex-1 h-1.5 rounded-full bg-gray-200 transition-all" data-step-bar="2"></div>
-          </div>
-          <p class="text-sm text-gray-500 mt-3" data-step-subtitle>Step 1 — Your car</p>
-        </div>
+        <h2 class="text-xl font-bold tracking-tight">Let's check your vehicle first.</h2>
+        <p class="mt-2 text-sm leading-relaxed text-[#536169]">Send us your VIN. We will confirm the exact mechatronic reference in writing before you pay.</p>
 
         <% if (errorMessage) { %>
-        <div class="rounded-lg bg-red-50 border border-red-200 p-3 mb-4 text-red-800 text-sm" role="alert"><%= errorMessage %></div>
+        <p class="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert"><%= errorMessage %></p>
         <% } %>
 
-        <form id="quote-form" class="space-y-5" action="<%= formAction %>" method="post" novalidate>
-          <input type="text" name="website" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-
-          <!-- ÉTAPE 1 -->
-          <div data-step="1" class="space-y-5">
-            <div>
-              <label for="f-vin" class="block text-sm font-semibold text-gray-700 mb-1.5">VIN (chassis number) *</label>
-              <input id="f-vin" type="text" name="vin" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" value="<%= form.vin || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm uppercase tracking-wide focus:border-brand-red focus:ring-1 focus:ring-brand-red/30" placeholder="WVWZZZAUZFW123456">
-              <p class="text-xs text-gray-500 mt-1.5">17 characters. You find it on your registration document, or at the bottom of the windscreen. No VIN at hand? Enter your registration number.</p>
-            </div>
-
-            <div>
-              <label for="f-model" class="block text-sm font-semibold text-gray-700 mb-1.5">Car model and year <span class="font-normal text-gray-400">(optional)</span></label>
-              <input id="f-model" type="text" name="carModel" maxlength="120" value="<%= form.carModel || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:border-brand-red focus:ring-1 focus:ring-brand-red/30" placeholder="e.g. VW Golf 7 1.4 TSI, 2015">
-            </div>
-
-            <div>
-              <p class="block text-sm font-semibold text-gray-700 mb-1.5">Delivery country</p>
-              <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Delivery country">
-                <% Object.keys(countries).forEach(function (key) { %>
-                <label class="cursor-pointer">
-                  <input type="radio" name="country" value="<%= key %>" class="peer sr-only" <%= form.country === key ? 'checked' : '' %>>
-                  <span class="block text-center text-xs font-semibold border border-gray-300 rounded-lg py-2.5 px-1 text-gray-600 peer-checked:border-brand-red peer-checked:bg-brand-red/5 peer-checked:text-brand-red transition"><%= key === 'other' ? 'Other EU' : countries[key] %></span>
-                </label>
-                <% }) %>
-              </div>
-            </div>
-
-            <button type="button" data-step1-next class="w-full bg-brand-red hover:bg-brand-redhover text-white font-bold py-3.5 rounded-lg flex justify-center items-center gap-2 transition">
-              Next
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l7 7m0 0l-7 7m7-7H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-            </button>
-            <p data-step1-error class="text-xs text-red-600 text-center hidden">Please enter your VIN or registration number.</p>
+        <form method="POST" action="<%= formAction %>" class="mt-5 space-y-4" id="quote-form">
+          <div hidden aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" value="">
           </div>
 
-          <!-- ÉTAPE 2 -->
-          <div data-step="2" class="space-y-4 hidden">
-            <div>
-              <label for="f-email" class="block text-sm font-semibold text-gray-700 mb-1.5">E-mail *</label>
-              <input id="f-email" type="email" name="email" required autocomplete="email" maxlength="160" value="<%= form.email || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:border-brand-red focus:ring-1 focus:ring-brand-red/30" placeholder="name@example.com">
-              <p class="text-xs text-gray-500 mt-1.5">We send your quote here.</p>
-            </div>
-            <div>
-              <label for="f-phone" class="block text-sm font-semibold text-gray-700 mb-1.5">Phone / WhatsApp <span class="font-normal text-gray-400">(optional)</span></label>
-              <input id="f-phone" type="tel" name="phone" autocomplete="tel" maxlength="24" value="<%= form.phone || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:border-brand-red focus:ring-1 focus:ring-brand-red/30" placeholder="+31 6 12345678">
-            </div>
-            <div>
-              <label for="f-name" class="block text-sm font-semibold text-gray-700 mb-1.5">Name <span class="font-normal text-gray-400">(optional)</span></label>
-              <input id="f-name" type="text" name="fullName" autocomplete="name" maxlength="120" value="<%= form.fullName || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:border-brand-red focus:ring-1 focus:ring-brand-red/30">
-            </div>
+          <div>
+            <label for="vin" class="field-label">Vehicle VIN *</label>
+            <input type="text" id="vin" name="vin" class="field uppercase" placeholder="17-character vehicle identification number" required minlength="17" maxlength="24" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}" title="Enter a valid 17-character VIN without spaces." autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="vin-help" value="<%= f.vin || '' %>">
+            <details id="vin-help" class="mt-2">
+              <summary class="text-xs font-medium text-[#174b5b]">Where can I find my VIN?</summary>
+              <p class="mt-2 text-xs leading-relaxed text-[#647078]">Your VIN is the 17-character identification number found in your vehicle registration documents, often in field E, or on the vehicle itself.</p>
+            </details>
+          </div>
 
+          <div>
+            <label for="email" class="field-label">Email address *</label>
+            <input type="email" id="email" name="email" class="field" placeholder="you@example.com" autocomplete="email" required value="<%= f.email || '' %>">
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <p class="block text-sm font-semibold text-gray-700 mb-1.5">You are</p>
-              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Customer type">
-                <% Object.keys(customerTypes).forEach(function (key) { %>
-                <label class="cursor-pointer">
-                  <input type="radio" name="customerType" value="<%= key %>" data-customer-type class="peer sr-only" <%= form.customerType === key ? 'checked' : '' %>>
-                  <span class="block text-center text-xs font-semibold border border-gray-300 rounded-lg py-2.5 px-1 text-gray-600 peer-checked:border-brand-red peer-checked:bg-brand-red/5 peer-checked:text-brand-red transition"><%= customerTypes[key] %></span>
-                </label>
-                <% }) %>
+              <label for="country" class="field-label">Delivery country</label>
+              <select id="country" name="country" class="field" autocomplete="country">
+                <option value="" disabled <%= f.country ? '' : 'selected' %>>Select country</option>
+                <option value="nl" <%= f.country === 'nl' ? 'selected' : '' %>>Netherlands</option>
+                <option value="be" <%= f.country === 'be' ? 'selected' : '' %>>Belgium</option>
+                <option value="other" <%= f.country === 'other' ? 'selected' : '' %>>Other country</option>
+              </select>
+            </div>
+            <div>
+              <label for="customerType" class="field-label">I am a</label>
+              <select id="customerType" name="customerType" class="field">
+                <option value="private" <%= f.customerType === 'garage' ? '' : 'selected' %>>Private customer</option>
+                <option value="garage" <%= f.customerType === 'garage' ? 'selected' : '' %>>Garage / workshop</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="other-country-message" hidden>
+            <p class="text-xs leading-relaxed text-[#647078]">For destinations outside the Netherlands and Belgium, delivery terms will be confirmed in your quote.</p>
+          </div>
+
+          <div id="vat-field">
+            <label for="vatNumber" class="field-label">EU VAT number (if applicable)</label>
+            <input type="text" id="vatNumber" name="vatNumber" class="field uppercase" placeholder="Your EU VAT number" autocomplete="off" spellcheck="false" autocapitalize="characters" value="<%= f.vatNumber || '' %>">
+            <p class="mt-2 text-xs leading-relaxed text-[#647078]">Workshop price: €<%= priceHt %> excl. VAT. Intra-EU VAT treatment is subject to eligibility and verification of your VAT number.</p>
+          </div>
+
+          <details class="border-t border-[#dce3e5] pt-3" <%= (f.fullName || f.phone) ? 'open' : '' %>>
+            <summary class="text-sm font-medium text-[#536169]">Add contact details (optional)</summary>
+            <div class="mt-4 space-y-4">
+              <div>
+                <label for="fullName" class="field-label">Full name</label>
+                <input type="text" id="fullName" name="fullName" class="field" placeholder="Your name" autocomplete="name" value="<%= f.fullName || '' %>">
+              </div>
+              <div>
+                <label for="phone" class="field-label">Phone number</label>
+                <input type="tel" id="phone" name="phone" class="field" placeholder="+31 or +32" autocomplete="tel" value="<%= f.phone || '' %>">
               </div>
             </div>
-            <div data-vat-field class="<%= form.customerType === 'garage' ? '' : 'hidden' %>">
-              <label for="f-vat" class="block text-sm font-semibold text-gray-700 mb-1.5">EU VAT number <span class="font-normal text-gray-400">(for a VAT-free invoice)</span></label>
-              <input id="f-vat" type="text" name="vatNumber" maxlength="20" value="<%= form.vatNumber || '' %>" class="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm uppercase focus:border-brand-red focus:ring-1 focus:ring-brand-red/30" placeholder="NL123456789B01">
-            </div>
+          </details>
 
-            <div class="flex items-stretch gap-2 pt-1">
-              <button type="button" data-step2-back class="px-4 border border-gray-300 text-gray-700 font-semibold rounded-lg hover:bg-gray-50 transition text-sm" aria-label="Back">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-              </button>
-              <button type="submit" class="flex-1 bg-brand-red hover:bg-brand-redhover text-white font-bold py-3.5 rounded-lg transition">Send my request</button>
-            </div>
-            <p data-step2-error class="text-xs text-red-600 text-center hidden">Please enter a valid e-mail address.</p>
-          </div>
+          <button type="submit" class="primary-button w-full">
+            Check compatibility &amp; get a quote
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+          <p class="text-center text-xs leading-relaxed text-[#647078]">No payment or commitment required.<br>Reply in English within 24 working hours.</p>
         </form>
-
-        <ul class="mt-5 space-y-1.5 text-xs text-gray-500">
-          <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> Free VIN check — reply within 24 working hours</li>
-          <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> No payment now, no obligation</li>
-          <li class="flex gap-2"><span class="text-emerald-600 font-bold">✓</span> Your data stays with us, never shared</li>
-        </ul>
       <% } %>
       </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
+        <span class="text-[#647078]">Have a technical question?</span>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#174b5b] underline underline-offset-4" data-cta="hero_whatsapp">Talk to us on WhatsApp</a>
+      </div>
+
+      <div class="mt-6 border-t border-[#e1e6e8] pt-5">
+        <p class="mb-3 text-center text-xs text-slate-500">Payment after compatibility confirmation</p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <span class="rounded border border-[#dce3e5] px-3 py-2 text-sm font-bold tracking-tight">iDEAL</span>
+          <span class="rounded border border-[#dce3e5] px-3 py-2 text-xs font-bold">Bancontact</span>
+          <span class="rounded border border-[#dce3e5] px-3 py-2 text-xs font-semibold">Card</span>
+          <span class="rounded border border-[#dce3e5] px-3 py-2 text-xs font-semibold">SEPA transfer</span>
+        </div>
+        <p class="mt-3 text-center text-xs text-slate-500">Online payments processed by Mollie.</p>
+      </div>
+
+      <a href="#workshops" class="mt-6 flex items-center justify-between gap-4 border-t border-[#e1e6e8] pt-5 text-sm">
+        <span>
+          <span class="font-semibold">Ordering for a garage?</span>
+          <span class="mt-1 block text-[#647078]">€<%= priceHt %> excl. VAT with an eligible EU VAT number.</span>
+        </span>
+        <svg class="shrink-0 text-[#174b5b]" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      </a>
     </div>
   </div>
 </section>
 
-<!-- ─────────────── SYMPTÔMES ─────────────── -->
-<section class="bg-white">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-3">Is your DSG7 mechatronic failing?</h2>
-    <p class="text-gray-600 max-w-2xl mb-8">The DQ200 is the dry 7-speed DSG of many VW, Audi, SEAT and Škoda cars. When the mechatronic fails, you usually see one of these signs:</p>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="rounded-xl border border-gray-200 p-5"><p class="font-bold mb-1">Flashing gear display</p><p class="text-sm text-gray-600">PRNDS blinks, gearbox warning light on the dashboard.</p></div>
-      <div class="rounded-xl border border-gray-200 p-5"><p class="font-bold mb-1">Jerks and late shifts</p><p class="text-sm text-gray-600">Hard starts, jerky gear changes, slipping.</p></div>
-      <div class="rounded-xl border border-gray-200 p-5"><p class="font-bold mb-1">Stuck in neutral</p><p class="text-sm text-gray-600">No drive, or only some gears (limp mode).</p></div>
-      <div class="rounded-xl border border-gray-200 p-5"><p class="font-bold mb-1">Fault codes</p><p class="text-sm text-gray-600">P17BF, P189C, P0841, P073A…</p></div>
+<!-- COMPANY TRUST STRIP -->
+<section class="border-y border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container grid grid-cols-1 gap-6 py-7 sm:grid-cols-3 sm:divide-x sm:divide-[#dce3e5]">
+    <div class="sm:pr-6">
+      <p class="text-lg font-bold tracking-tight">Established in 2021</p>
+      <p class="mt-1 text-sm text-[#647078]">Independent French automotive parts company.</p>
     </div>
-    <p class="text-sm text-gray-500 mt-6">Not sure it is the mechatronic? Send us your fault codes on <a href="<%= waUrl %>" target="_blank" rel="noopener" data-cta="symptoms_whatsapp" class="text-brand-red font-semibold hover:underline">WhatsApp</a>. A technician will tell you honestly.</p>
+    <div class="sm:px-6">
+      <p class="text-lg font-bold tracking-tight">1,000+ parts delivered</p>
+      <p class="mt-1 text-sm text-[#647078]">Automotive parts supplied to customers across Europe.</p>
+    </div>
+    <div class="sm:pl-6">
+      <p class="text-lg font-bold tracking-tight">A real workshop</p>
+      <a href="<%= mapsUrl %>" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-sm text-[#174b5b] underline underline-offset-4">Find Autoliva on Google Maps</a>
+    </div>
   </div>
 </section>
 
-<!-- ─────────────── DANS LA BOÎTE ─────────────── -->
-<section class="bg-brand-gray">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-    <div class="bg-white rounded-2xl overflow-hidden border border-gray-200">
-      <img src="<%= images.pack %>" alt="Reconditioned DSG7 DQ200 mechatronic unit with 1 litre of oil and the T10407 removal tool" class="w-full h-auto" width="1254" height="1254" loading="lazy">
+<!-- TECHNICAL PROOF -->
+<section id="testing" class="page-container py-14 lg:py-20">
+  <div class="max-w-3xl">
+    <p class="mb-3 text-xs font-semibold tracking-[0.12em] text-[#647078]">OUR PROCESS</p>
+    <h2 class="section-heading">Prepared for your vehicle.<br class="hidden sm:block"> Tested before it leaves our workshop.</h2>
+    <p class="body-copy mt-4">Your mechatronic is not simply taken from a shelf and sent to you. Each unit is prepared for the vehicle it is intended to fit.</p>
+  </div>
+
+  <div class="mt-8 grid items-start gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+    <div>
+      <div class="aspect-video overflow-hidden rounded-md bg-[#18252c]">
+        <a href="https://www.youtube-nocookie.com/embed/EyZbdJosmr0" class="video-trigger" data-video data-title="Autoliva mechatronic reconditioning and bench testing" target="_blank" rel="noopener noreferrer" aria-label="Play video: mechatronic reconditioning and bench testing">
+          <img src="/images/video-reconditionnement.webp" alt="Inside the Autoliva workshop" class="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async">
+          <span class="absolute inset-0 bg-black/20"></span>
+          <span class="absolute inset-0 flex items-center justify-center"><span class="play-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span>
+          <span class="absolute bottom-4 left-4 rounded bg-black/65 px-3 py-2 text-xs font-semibold">Watch the video</span>
+        </a>
+      </div>
+      <p class="mt-3 text-sm text-[#647078]">A look at mechatronic reconditioning and bench testing.</p>
+    </div>
+
+    <div class="divide-y divide-[#e1e6e8] border-y border-[#e1e6e8]">
+      <div class="flex gap-4 py-5">
+        <span class="pt-0.5 text-sm font-semibold text-[#647078]">01</span>
+        <div>
+          <h3 class="text-base font-bold">Remanufactured by a specialist partner</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#536169]">The complete mechatronic, including the valve body and TCU, is remanufactured by our ISO 9001-certified partner workshop. Wear components in the valve body are replaced.</p>
+        </div>
+      </div>
+      <div class="flex gap-4 py-5">
+        <span class="pt-0.5 text-sm font-semibold text-[#647078]">02</span>
+        <div>
+          <h3 class="text-base font-bold">Vehicle-specific programming</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#536169]">At Autoliva, we programme the unit using your VIN. Your garage does not need to clone the old TCU or carry out additional coding.</p>
+        </div>
+      </div>
+      <div class="flex gap-4 py-5">
+        <span class="pt-0.5 text-sm font-semibold text-[#647078]">03</span>
+        <div>
+          <h3 class="text-base font-bold">Individual functional bench test</h3>
+          <p class="mt-2 text-sm leading-relaxed text-[#536169]">We activate each solenoid individually and verify that it responds. The unit is identified by its engraved serial number, visible in its test video.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-9 grid items-center gap-6 rounded-md border border-[#e1e6e8] bg-[#f5f7f7] p-5 sm:grid-cols-[190px_1fr] sm:p-7 lg:gap-10">
+    <div class="mx-auto aspect-[9/16] w-full max-w-[190px] overflow-hidden rounded-md bg-[#18252c] sm:mx-0">
+      <a href="https://www.youtube-nocookie.com/embed/gxFTwanXX0I" class="video-trigger" data-video data-title="DQ200 mechatronic functional solenoid bench test" target="_blank" rel="noopener noreferrer" aria-label="Play short video of the DQ200 functional bench test">
+        <span class="flex h-full flex-col items-center justify-center gap-5 px-4 text-center">
+          <span class="text-[11px] font-semibold tracking-[0.15em] text-white/60">AUTOLIVA WORKSHOP</span>
+          <span class="play-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+          <span class="text-sm font-semibold">DQ200<br>Bench test</span>
+          <span class="text-xs text-white/60">Play video</span>
+        </span>
+      </a>
     </div>
     <div>
-      <h2 class="text-2xl lg:text-3xl font-bold mb-6">Everything your garage needs, in one box</h2>
-      <ul class="space-y-4">
-        <li class="flex gap-4"><span class="w-8 h-8 rounded-full bg-brand-red text-white text-sm font-bold flex items-center justify-center shrink-0">1</span><div><p class="font-bold">Reconditioned mechatronic unit</p><p class="text-sm text-gray-600">Valve body and control unit (TCU), programmed to your VIN.</p></div></li>
-        <li class="flex gap-4"><span class="w-8 h-8 rounded-full bg-brand-red text-white text-sm font-bold flex items-center justify-center shrink-0">2</span><div><p class="font-bold">1 litre of mechatronic oil</p><p class="text-sm text-gray-600">The right hydraulic oil for the DQ200.</p></div></li>
-        <li class="flex gap-4"><span class="w-8 h-8 rounded-full bg-brand-red text-white text-sm font-bold flex items-center justify-center shrink-0">3</span><div><p class="font-bold">Removal tool T10407</p><p class="text-sm text-gray-600">The special tool needed to remove and fit the unit.</p></div></li>
-      </ul>
-      <div class="mt-8 grid grid-cols-2 gap-3">
-        <img src="<%= images.top %>" alt="DQ200 mechatronic unit, top view" class="rounded-xl border border-gray-200 bg-white w-full h-auto" width="1254" height="1254" loading="lazy">
-        <img src="<%= images.side %>" alt="DQ200 mechatronic unit, side view with part number" class="rounded-xl border border-gray-200 bg-white w-full h-auto" width="1254" height="1254" loading="lazy">
+      <h3 class="text-2xl font-bold tracking-tight">See the solenoids in operation.</h3>
+      <p class="body-copy mt-3 max-w-xl">This short video shows a functional test on our mechatronic bench. Each solenoid is activated and checked for a response. We carry out this check on every unit before dispatch.</p>
+      <a href="#quote" class="mt-5 inline-block text-sm font-semibold text-[#174b5b] underline underline-offset-4">Send us your VIN to get started</a>
+    </div>
+  </div>
+</section>
+
+<!-- INSTALLATION -->
+<section class="border-y border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container py-12 lg:py-16">
+    <div class="grid items-center gap-8 lg:grid-cols-[1fr_0.85fr] lg:gap-16">
+      <div>
+        <h2 class="section-heading">Keep your usual garage.</h2>
+        <p class="body-copy mt-4">You do not need to bring your vehicle to France. We supply the replacement mechatronic directly to you or your garage.</p>
+        <p class="body-copy mt-3">Because the unit is programmed for your vehicle before shipping, your garage does not need to transfer the software from your old mechatronic.</p>
+        <div class="mt-6 space-y-4">
+          <% [
+            ['Remove the old mechatronic.', 'The T10407 removal tool is included.'],
+            ['Install the replacement unit.', 'No cloning or additional coding required.'],
+            ['Perform the basic settings.', 'Using suitable diagnostic equipment such as VCDS or ODIS.']
+          ].forEach(function (s, i) { %>
+          <div class="flex items-start gap-3">
+            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#cbd5d9] text-xs font-bold"><%= i + 1 %></span>
+            <div>
+              <p class="text-sm font-semibold"><%= s[0] %></p>
+              <p class="mt-1 text-sm text-[#647078]"><%= s[1] %></p>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+        <p class="mt-6 text-xs leading-relaxed text-[#647078]">Professional installation is required. Installation and labour costs are not included in the product price. Please have your vehicle's fault diagnosed before ordering.</p>
+      </div>
+      <figure>
+        <img src="/images/temoignages/installation-sun-motors.webp" alt="Autoliva technician working at a customer workshop" class="aspect-[4/3] w-full rounded-md object-cover" loading="lazy" decoding="async" width="1200" height="900">
+        <figcaption class="mt-3 text-xs leading-relaxed text-[#647078]">Autoliva technician at a customer's workshop.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT IS INCLUDED -->
+<section id="package" class="page-container py-14 lg:py-20">
+  <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+    <figure>
+      <div class="flex aspect-[5/4] items-center justify-center rounded-md border border-[#e1e6e8] bg-white p-5">
+        <img src="<%= images.pack %>" alt="Complete DQ200 replacement package with mechatronic, hydraulic oil and T10407 tool" class="h-full w-full object-contain" loading="lazy" decoding="async">
+      </div>
+      <figcaption class="mt-3 text-sm text-[#647078]">The complete replacement package supplied by Autoliva.</figcaption>
+    </figure>
+    <div>
+      <h2 class="section-heading">What's included in your order?</h2>
+      <p class="body-copy mt-3">One complete replacement package, with vehicle-specific programming already carried out before delivery.</p>
+      <div class="mt-6 divide-y divide-[#e1e6e8] border-y border-[#e1e6e8]">
+        <div class="flex items-start justify-between gap-4 py-4">
+          <div>
+            <p class="text-sm font-semibold">Complete DQ200 mechatronic</p>
+            <p class="mt-1 text-sm text-[#647078]">Remanufactured valve body and TCU</p>
+          </div>
+          <span class="shrink-0 text-sm font-medium text-[#174b5b]">Included</span>
+        </div>
+        <% [
+          ['1 litre of hydraulic oil', 'Included'], ['T10407 removal tool', 'Included'], ['VIN programming', 'Included'],
+          ['Individual functional bench test', 'Included'], ['Delivery to NL / BE', 'Free'], ['Prepaid return of your old unit', 'Free']
+        ].forEach(function (r) { %>
+        <div class="flex justify-between gap-4 py-4">
+          <span class="text-sm font-semibold"><%= r[0] %></span>
+          <span class="shrink-0 text-sm font-medium text-[#174b5b]"><%= r[1] %></span>
+        </div>
+        <% }) %>
+      </div>
+      <div class="mt-5 flex items-end justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold">Product price</p>
+          <p class="mt-1 text-xs text-[#647078]">Including VAT</p>
+        </div>
+        <p class="text-[36px] font-bold leading-none tracking-tight">€<%= price %></p>
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-4 text-sm text-[#647078]">
+        <span>Refundable core deposit</span><span>€<%= offer.deposit %></span>
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-4 border-t border-[#e1e6e8] pt-3">
+        <span class="text-sm font-semibold">Total payable</span><span class="text-xl font-bold">€<%= total %></span>
+      </div>
+      <a href="#quote" class="primary-button mt-6 w-full" data-cta="package_quote">Check compatibility &amp; get a quote</a>
+    </div>
+  </div>
+</section>
+
+<!-- CORE RETURN -->
+<section id="core-return" class="border-y border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container py-14 lg:py-16">
+    <div class="grid items-start gap-10 lg:grid-cols-[1fr_0.75fr] lg:gap-20">
+      <div>
+        <h2 class="section-heading">Receive your new unit first.<br class="hidden sm:block"> Return the old one afterwards.</h2>
+        <p class="body-copy mt-4">Our mechatronics are supplied on an exchange basis. You do not need to send us your old unit before ordering. Your garage can replace it once the new one arrives.</p>
+        <div class="mt-7 space-y-6">
+          <% [
+            ['Receive your replacement', 'Delivered within ' + offer.deliveryDays + ' working days after payment in the Netherlands or Belgium.'],
+            ['Send back your old mechatronic', 'Return your old unit within ' + offer.depositReturnDays + ' days using the prepaid return label we provide. Return shipping is free.'],
+            ['Receive your €' + offer.deposit + ' deposit refund', 'We refund your deposit within 48–72 hours after receiving and inspecting your old unit.']
+          ].forEach(function (s, i) { %>
+          <div class="flex items-start gap-4">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#cbd5d9] bg-white text-sm font-bold"><%= i + 1 %></span>
+            <div>
+              <h3 class="text-base font-semibold"><%= s[0] %></h3>
+              <p class="mt-1 text-sm leading-relaxed text-[#647078]"><%= s[1] %></p>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+      </div>
+      <div class="rounded-md border border-[#dce3e5] bg-white p-6 sm:p-8">
+        <h3 class="text-lg font-bold">How much do you actually pay?</h3>
+        <div class="mt-6 space-y-4">
+          <div class="flex justify-between gap-4 text-sm"><span class="text-[#536169]">Mechatronic package</span><span class="font-semibold">€<%= price %></span></div>
+          <div class="flex justify-between gap-4 text-sm"><span class="text-[#536169]">Refundable deposit</span><span class="font-semibold">€<%= offer.deposit %></span></div>
+          <div class="flex justify-between gap-4 text-sm"><span class="text-[#536169]">Delivery and core return</span><span class="font-semibold">€0</span></div>
+        </div>
+        <div class="mt-5 flex items-center justify-between gap-4 border-t border-[#e1e6e8] pt-5">
+          <span class="text-sm font-semibold">Initial payment</span><span class="text-2xl font-bold">€<%= total %></span>
+        </div>
+        <div class="mt-4 flex items-center justify-between gap-4 text-sm">
+          <span class="text-[#536169]">Deposit refunded</span><span class="font-semibold text-[#174b5b]">− €<%= offer.deposit %></span>
+        </div>
+        <div class="mt-5 border-t border-[#e1e6e8] pt-5">
+          <p class="text-xs font-semibold uppercase tracking-wide text-[#647078]">Final product cost</p>
+          <p class="mt-2 text-[42px] font-bold leading-none tracking-tight text-[#174b5b]">€<%= price %></p>
+          <p class="mt-2 text-xs leading-relaxed text-[#647078]">Incl. VAT, after the core deposit is refunded. Garage labour is not included.</p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ─────────────── COMMENT ÇA MARCHE ─────────────── -->
-<section class="bg-white">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-10">How it works</h2>
-    <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-      <li class="rounded-2xl border border-gray-200 p-6">
-        <p class="text-brand-red font-bold text-sm mb-2">STEP 1</p>
-        <p class="font-bold text-lg mb-2">Send your VIN</p>
-        <p class="text-sm text-gray-600">Fill in the form or message us on WhatsApp. It takes one minute.</p>
-      </li>
-      <li class="rounded-2xl border border-gray-200 p-6">
-        <p class="text-brand-red font-bold text-sm mb-2">STEP 2</p>
-        <p class="font-bold text-lg mb-2">Get your quote</p>
-        <p class="text-sm text-gray-600">Within 24 working hours: the exact unit for your car and the final price, in English.</p>
-      </li>
-      <li class="rounded-2xl border border-gray-200 p-6">
-        <p class="text-brand-red font-bold text-sm mb-2">STEP 3</p>
-        <p class="font-bold text-lg mb-2">We program and ship</p>
-        <p class="text-sm text-gray-600">After payment, we program the unit to your VIN and ship it. Free delivery in <%= offer.deliveryDays %> working days.</p>
-      </li>
-      <li class="rounded-2xl border border-gray-200 p-6">
-        <p class="text-brand-red font-bold text-sm mb-2">STEP 4</p>
-        <p class="font-bold text-lg mb-2">Fit and return</p>
-        <p class="text-sm text-gray-600">Your garage fits it and runs the basic settings. You send back the old unit in the same box: we refund the €<%= offer.deposit %> deposit.</p>
-      </li>
-    </ol>
+<!-- ORDER PROCESS -->
+<section id="ordering" class="page-container py-14 lg:py-20">
+  <div class="max-w-2xl">
+    <h2 class="section-heading">From VIN to delivery.</h2>
+    <p class="body-copy mt-3">We confirm the correct reference before asking you to make a payment.</p>
+  </div>
+  <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+    <% [
+      ['Send your VIN', 'We check compatibility and identify the correct mechatronic reference for your vehicle.'],
+      ['Receive your quote', 'We confirm the reference in writing and send your quote and payment link in English within 24 working hours.'],
+      ['We prepare your unit', 'We programme your mechatronic using your VIN, carry out the functional bench test and prepare it for dispatch.'],
+      ['Your garage fits it', 'Receive your unit within ' + offer.deliveryDays + ' working days after payment. Once fitted, return the old mechatronic free of charge.']
+    ].forEach(function (s, i) { %>
+    <div class="border-t-2 border-[#174b5b] pt-5">
+      <p class="text-xs font-semibold text-[#647078]">STEP 0<%= i + 1 %></p>
+      <h3 class="mt-2 text-lg font-bold tracking-tight"><%= s[0] %></h3>
+      <p class="mt-2 text-sm leading-relaxed text-[#536169]"><%= s[1] %></p>
+    </div>
+    <% }) %>
   </div>
 </section>
 
-<!-- ─────────────── CONFIANCE / ACHETER EN FRANCE ─────────────── -->
-<section class="bg-brand-dark text-white">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-3">Buying from France? Here is what protects you.</h2>
-    <p class="text-gray-300 max-w-2xl mb-10">We are a French company, inside the EU. Same rules, same euro, no customs.</p>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-      <div class="bg-brand-card rounded-2xl p-6 border border-gray-800">
-        <p class="font-bold mb-2">2-year warranty</p>
-        <p class="text-sm text-gray-300">On every unit. If there is a problem, you deal with a real team that speaks English.</p>
+<!-- WARRANTY -->
+<section id="warranty" class="bg-[#182c34] text-white">
+  <div class="page-container py-14 lg:py-16">
+    <div class="grid gap-8 lg:grid-cols-[1fr_0.85fr] lg:gap-16">
+      <div>
+        <p class="mb-4 text-xs font-semibold tracking-[0.12em] text-white/65">AFTER-SALES SUPPORT</p>
+        <h2 class="section-heading">What happens if something goes wrong?</h2>
+        <p class="mt-5 text-[15px] leading-[1.8] text-white/80">Buying a technical part from another country should not leave you or your garage without support.</p>
+        <p class="mt-3 text-[15px] leading-[1.8] text-white/80">If you experience a problem with your mechatronic, contact us directly. Our technical support is available in English via WhatsApp.</p>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex min-h-[46px] items-center justify-center rounded-md border border-white/30 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10" data-cta="warranty_whatsapp">Contact technical support</a>
+        <p class="mt-4 text-xs leading-relaxed text-white/65"><%= whatsapp.display %><br>Monday–Friday, 09:00–12:00 and 14:00–18:00 (local time in France, the Netherlands and Belgium).</p>
       </div>
-      <div class="bg-brand-card rounded-2xl p-6 border border-gray-800">
-        <p class="font-bold mb-2">You pay after the quote</p>
-        <p class="text-sm text-gray-300">Nothing to pay to ask. Then a secure card payment link, or a SEPA bank transfer.</p>
-      </div>
-      <div class="bg-brand-card rounded-2xl p-6 border border-gray-800">
-        <p class="font-bold mb-2">Tested before shipping</p>
-        <p class="text-sm text-gray-300">Each unit is tested on our bench: every solenoid valve is checked before it leaves the workshop.</p>
-      </div>
-      <div class="bg-brand-card rounded-2xl p-6 border border-gray-800">
-        <p class="font-bold mb-2">A real company</p>
-        <p class="text-sm text-gray-300">Autoliva (Car Parts France), since 2021. Over 1,000 parts delivered across Europe.</p>
+      <div class="rounded-md border border-white/20 p-6 sm:p-8">
+        <div class="flex items-baseline gap-2">
+          <span class="text-[60px] font-bold leading-none tracking-tight"><%= offer.warrantyYears %></span>
+          <span class="text-2xl font-semibold">years</span>
+        </div>
+        <p class="mt-1 text-lg font-semibold">Commercial warranty</p>
+        <div class="mt-6 divide-y divide-white/15 border-y border-white/15">
+          <div class="flex items-start gap-3 py-4">
+            <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <p class="text-sm leading-relaxed">Replacement mechatronic for faults covered by the warranty.</p>
+          </div>
+          <div class="flex items-start gap-3 py-4">
+            <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <p class="text-sm leading-relaxed">We cover transport costs in both directions for covered warranty claims.</p>
+          </div>
+          <div class="flex items-start gap-3 py-4">
+            <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+            <p class="text-sm leading-relaxed text-white/75">Garage labour, removal and installation costs are not covered by this commercial warranty.</p>
+          </div>
+        </div>
+        <p class="mt-5 text-xs leading-relaxed text-white/65">This commercial warranty does not affect your statutory rights.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ─────────────── ÉCHANGE VS RÉPARATION ─────────────── -->
-<section class="bg-white">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-3">Exchange unit or repair?</h2>
-    <p class="text-gray-600 max-w-2xl mb-8">With a repair, your car waits while your unit travels to the workshop and back. With an exchange unit, your car keeps running until the new unit arrives. One visit to the garage, that's it.</p>
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[520px] text-sm border border-gray-200 rounded-xl overflow-hidden">
-        <thead class="bg-gray-50 text-left">
-          <tr><th class="p-4 font-semibold text-gray-500"></th><th class="p-4 font-bold text-brand-red">Autoliva exchange unit</th><th class="p-4 font-semibold text-gray-500">Repair of your unit</th></tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          <tr><td class="p-4 font-semibold">Car off the road</td><td class="p-4">Only during fitting</td><td class="p-4 text-gray-600">Removal + shipping + repair + refitting</td></tr>
-          <tr><td class="p-4 font-semibold">Visits to the garage</td><td class="p-4">One</td><td class="p-4 text-gray-600">Usually two</td></tr>
-          <tr><td class="p-4 font-semibold">Programming</td><td class="p-4">Done by us, to your VIN</td><td class="p-4 text-gray-600">Your own unit</td></tr>
-          <tr><td class="p-4 font-semibold">Warranty</td><td class="p-4 font-semibold">2 years</td><td class="p-4 text-gray-600">Depends on the workshop</td></tr>
-        </tbody>
-      </table>
+<!-- REAL COMPANY -->
+<section id="about" class="page-container py-14 lg:py-20">
+  <div class="grid items-start gap-8 lg:grid-cols-[0.85fr_1fr] lg:gap-16">
+    <div>
+      <p class="mb-3 text-xs font-semibold tracking-[0.12em] text-[#647078]">ABOUT AUTOLIVA</p>
+      <h2 class="section-heading">Know who you're buying from.</h2>
+      <p class="body-copy mt-4">Autoliva is an independent French automotive parts company, established in 2021 and based in Rognac, near Marseille.</p>
+      <p class="body-copy mt-3">We supply remanufactured automotive parts to private customers and garages. Since our establishment, we have delivered more than 1,000 automotive parts across Europe.</p>
+      <p class="body-copy mt-3">Our DQ200 mechatronics are programmed and individually tested at our workshop before being dispatched to customers.</p>
+      <div class="mt-6 border-t border-[#e1e6e8] pt-5">
+        <p class="text-sm font-bold">Autoliva</p>
+        <address class="mt-2 text-sm leading-relaxed not-italic text-[#536169]">515 avenue Lavoisier<br>13340 Rognac<br>France</address>
+        <a href="<%= mapsUrl %>" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-[#174b5b] underline underline-offset-4">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          View our business on Google Maps
+        </a>
+      </div>
+    </div>
+    <figure>
+      <img src="/images/temoignages/livraison-concession-porsche.webp" alt="Autoliva employee delivering an Autoliva crate to a Porsche service centre" class="aspect-[4/3] w-full rounded-md object-cover" loading="lazy" decoding="async" width="1200" height="900">
+      <figcaption class="mt-3 text-xs leading-relaxed text-[#647078]">An Autoliva delivery to a Porsche service centre.</figcaption>
+    </figure>
+  </div>
+  <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+    <figure>
+      <img src="/images/temoignages/chargement-camion-autoliva.webp" alt="Automotive part being loaded onto a truck for dispatch by Autoliva" class="aspect-[16/10] w-full rounded-md object-cover" loading="lazy" decoding="async">
+      <figcaption class="mt-3 text-xs leading-relaxed text-[#647078]">Preparing an automotive parts shipment.</figcaption>
+    </figure>
+    <figure>
+      <img src="/images/video-reconditionnement.webp" alt="Autoliva workshop with automotive components" class="aspect-[16/10] w-full rounded-md object-cover" loading="lazy" decoding="async">
+      <figcaption class="mt-3 text-xs leading-relaxed text-[#647078]">Inside our workshop in Rognac, France.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- WORKSHOP OFFER -->
+<section id="workshops" class="border-y border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container py-14 lg:py-16">
+    <div class="grid items-center gap-8 lg:grid-cols-[1fr_0.65fr] lg:gap-20">
+      <div>
+        <p class="mb-3 text-xs font-semibold tracking-[0.12em] text-[#647078]">FOR GARAGES AND INDEPENDENT WORKSHOPS</p>
+        <h2 class="section-heading">You fit it.<br> We handle the programming.</h2>
+        <p class="body-copy mt-4">If you regularly repair Volkswagen Group vehicles, we can supply your workshop with complete DQ200 mechatronics programmed for your customers' vehicles.</p>
+        <div class="mt-6 space-y-3 text-sm leading-relaxed text-[#536169]">
+          <% ['Compatibility and reference confirmed before payment.', "No need to clone or recode the customer's old TCU.", 'Technical contact in English.', 'Free delivery and old-unit return for NL and BE.', 'Intra-EU invoicing with a verified, eligible EU VAT number.'].forEach(function (l) { %>
+          <p class="flex items-start gap-3"><span class="font-bold text-[#174b5b]" aria-hidden="true">✓</span><%= l %></p>
+          <% }) %>
+        </div>
+      </div>
+      <div class="rounded-md border border-[#dce3e5] bg-white p-7">
+        <p class="text-sm font-semibold text-[#536169]">Workshop price</p>
+        <div class="mt-3 flex flex-wrap items-baseline gap-2">
+          <span class="text-[46px] font-bold leading-none tracking-tight">€<%= priceHt %></span>
+          <span class="text-sm text-[#647078]">excl. VAT</span>
+        </div>
+        <p class="mt-3 text-sm text-[#647078]">+ €<%= offer.deposit %> refundable core deposit.</p>
+        <div class="my-5 border-t border-[#e1e6e8]"></div>
+        <p class="text-sm leading-relaxed text-[#536169]">Send us your customer's VIN and your EU VAT number. We will confirm compatibility and invoicing details before payment.</p>
+        <a href="#quote" data-workshop-quote data-cta="workshop_quote" class="primary-button mt-6 w-full">Request a workshop quote</a>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="mt-4 block text-center text-sm font-semibold text-[#174b5b] underline underline-offset-4" data-cta="workshop_whatsapp">Speak to our technical team</a>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- ─────────────── COMPATIBILITÉ ─────────────── -->
-<section class="bg-brand-gray">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-3">Which cars?</h2>
-    <p class="text-gray-600 max-w-2xl mb-8">Cars with the DSG7 DQ200 gearbox (0AM or 0CW), mostly 1.0 to 1.8 TSI and 1.6 TDI engines. One model can have different gearboxes, so <strong>we always check your VIN</strong> before you pay.</p>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-      <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="font-bold mb-2">Volkswagen</p><p class="text-gray-600">Golf V, VI, VII, VIII · Polo · Jetta · Passat · Scirocco · Touran · Caddy · Sharan · T-Roc · T-Cross</p></div>
-      <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="font-bold mb-2">Audi</p><p class="text-gray-600">A1 · A3 / S3 (8P, 8V)</p></div>
-      <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="font-bold mb-2">SEAT</p><p class="text-gray-600">Ibiza · Leon · Altea</p></div>
-      <div class="bg-white rounded-xl border border-gray-200 p-5"><p class="font-bold mb-2">Škoda</p><p class="text-gray-600">Fabia · Octavia · Rapid · Superb · Yeti</p></div>
+<!-- FAQ -->
+<section id="faq" class="page-container py-14 lg:py-20">
+  <div class="grid items-start gap-8 lg:grid-cols-[0.65fr_1fr] lg:gap-16">
+    <div>
+      <h2 class="section-heading">Before you order.</h2>
+      <p class="body-copy mt-4">Answers to common questions about compatibility, installation, delivery and warranty.</p>
+      <div class="mt-6">
+        <p class="text-sm font-semibold">Still unsure about your vehicle?</p>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-sm font-semibold text-[#174b5b] underline underline-offset-4" data-cta="faq_whatsapp">Ask our technical team on WhatsApp</a>
+      </div>
     </div>
-    <p class="text-xs text-gray-500 mt-6 leading-relaxed">Part numbers: 0AM 325 025 (D, H, S, T, X) · 0AM 927 769 D / E · 0CW 325 025 (A, B, E, L, N, P) · 0CW 927 769 E · 0AM 325 026 E</p>
-  </div>
-</section>
-
-<!-- ─────────────── FAQ ─────────────── -->
-<section class="bg-white">
-  <div class="max-w-[820px] mx-auto px-5 py-14 lg:py-20">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-8">Questions</h2>
-    <div class="divide-y divide-gray-200 border-y border-gray-200">
-      <% faq.forEach(function (f) { %>
-      <details class="group py-4">
-        <summary class="flex items-center justify-between gap-4 cursor-pointer font-semibold">
-          <span><%= f.q %></span>
-          <svg class="faq-chevron w-5 h-5 text-gray-400 shrink-0 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-        </summary>
-        <p class="text-gray-600 text-sm mt-3 leading-relaxed"><%= f.a %></p>
+    <div class="divide-y divide-[#e1e6e8] border-y border-[#e1e6e8]">
+      <% faq.forEach(function (item) { %>
+      <details class="faq">
+        <summary><%= item.q %></summary>
+        <div class="pb-5 text-sm leading-[1.8] text-[#536169]">
+          <% item.a.split('\n\n').forEach(function (para, i) { %><p class="<%= i ? 'mt-2' : '' %>"><%= para %></p><% }) %>
+          <% if (item.link) { %><a href="<%= item.link.href %>" class="mt-2 block font-semibold text-[#174b5b] underline underline-offset-4"><%= item.link.text %></a><% } %>
+        </div>
       </details>
       <% }) %>
     </div>
   </div>
 </section>
 
-<!-- ─────────────── CTA FINAL ─────────────── -->
-<section class="bg-brand-dark text-white">
-  <div class="max-w-[1200px] mx-auto px-5 py-14 lg:py-16 text-center">
-    <h2 class="text-2xl lg:text-3xl font-bold mb-3">Get your car back on the road</h2>
-    <p class="text-gray-300 mb-8">Send your VIN. We reply in English within 24 working hours.</p>
-    <div class="flex flex-col sm:flex-row justify-center gap-3">
-      <a href="#quote" data-cta="final_quote" class="inline-flex justify-center items-center bg-brand-red hover:bg-brand-redhover rounded-lg px-6 py-3.5 font-bold transition">Get my quote</a>
-      <a href="<%= waUrl %>" target="_blank" rel="noopener" data-cta="final_whatsapp" class="inline-flex justify-center items-center gap-2 border border-gray-600 hover:border-gray-400 rounded-lg px-6 py-3.5 font-bold transition">WhatsApp <%= whatsapp.display %></a>
+<!-- FINAL CONVERSION SECTION -->
+<section class="border-t border-[#e1e6e8] bg-[#f5f7f7]">
+  <div class="page-container py-14 text-center lg:py-[72px]">
+    <h2 class="section-heading">Start with your VIN.</h2>
+    <p class="body-copy mx-auto mt-4 max-w-xl">Send us your vehicle identification number. We will confirm the exact mechatronic reference and provide your quote in English before you make a payment.</p>
+    <div class="mt-6 flex flex-wrap items-baseline justify-center gap-x-2">
+      <span class="text-4xl font-bold tracking-tight">€<%= price %></span>
+      <span class="text-sm text-[#647078]">incl. VAT</span>
     </div>
-    <p class="text-xs text-brand-textgray mt-4">Monday to Friday, 9:00–18:00 (CET)</p>
+    <p class="mt-2 text-sm text-[#647078]">+ €<%= offer.deposit %> refundable deposit · Free delivery to NL &amp; BE</p>
+    <div class="mx-auto mt-7 flex max-w-xl flex-col justify-center gap-3 sm:flex-row">
+      <a href="#quote" class="primary-button" data-cta="final_quote">Check compatibility &amp; get a quote</a>
+      <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="secondary-button" data-cta="final_whatsapp">Ask a technician</a>
+    </div>
+    <p class="mt-4 text-xs text-[#647078]">No commitment. Reply within 24 working hours.</p>
   </div>
 </section>
 
 </main>
 
-<!-- ─────────────── FOOTER ─────────────── -->
-<footer class="bg-brand-darker text-white/60 text-xs pb-24 lg:pb-0">
-  <div class="max-w-[1200px] mx-auto px-5 py-8 flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
-    <p>Autoliva — Car Parts France · Rognac, France · EU VAT FR61907510838 · <a class="hover:text-white" href="mailto:<%= brand.EMAIL_CONTACT %>"><%= brand.EMAIL_CONTACT %></a></p>
-    <div class="flex flex-wrap gap-x-5 gap-y-2">
-      <a class="hover:text-white" href="/legal/cgv">Terms of sale (French)</a>
-      <a class="hover:text-white" href="/legal/mentions-legales">Legal notice (French)</a>
-      <a class="hover:text-white" href="/legal/confidentialite">Privacy (French)</a>
-      <button type="button" class="hover:text-white" onclick="window.cpfConsent && window.cpfConsent.open()">Cookies</button>
+<!-- FOOTER -->
+<footer class="border-t border-[#e1e6e8] bg-white">
+  <div class="page-container pt-10 pb-24 md:pb-10">
+    <div class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+      <div>
+        <p class="text-[30px] font-bold leading-none tracking-[-0.065em]">autoliva<span class="text-[#174b5b]">.</span></p>
+        <p class="mt-3 max-w-xs text-sm leading-relaxed text-[#647078]">Independent supplier of remanufactured automotive parts for private customers and professional workshops.</p>
+        <p class="mt-3 text-xs text-[#647078]">Established in 2021.</p>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold">Our workshop</h2>
+        <address class="mt-3 text-sm leading-relaxed not-italic text-[#536169]">Autoliva<br>515 avenue Lavoisier<br>13340 Rognac, France</address>
+        <a href="<%= mapsUrl %>" target="_blank" rel="noopener noreferrer" class="mt-3 inline-block text-xs font-semibold text-[#174b5b] underline underline-offset-4">Google Business profile</a>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold">Technical support</h2>
+        <a href="<%= waUrl %>" target="_blank" rel="noopener noreferrer" class="mt-3 block text-sm font-semibold text-[#174b5b]" data-cta="footer_whatsapp">WhatsApp: <%= whatsapp.display %></a>
+        <p class="mt-3 text-sm leading-relaxed text-[#536169]">Support in English<br>Monday–Friday<br>09:00–12:00 / 14:00–18:00</p>
+      </div>
+    </div>
+    <div class="mt-8 flex flex-wrap gap-x-5 gap-y-3 border-t border-[#e1e6e8] pt-5 text-xs text-[#647078]">
+      <a href="#package" class="hover:text-[#174b5b]">What's included</a>
+      <a href="#core-return" class="hover:text-[#174b5b]">Core return</a>
+      <a href="#warranty" class="hover:text-[#174b5b]">Warranty</a>
+      <a href="#faq" class="hover:text-[#174b5b]">FAQ</a>
+      <a href="#quote" class="hover:text-[#174b5b]">Request a quote</a>
+      <a href="/legal/cgv" class="hover:text-[#174b5b]">Terms of sale (French)</a>
+      <a href="/legal/mentions-legales" class="hover:text-[#174b5b]">Legal notice (French)</a>
+      <a href="/legal/confidentialite" class="hover:text-[#174b5b]">Privacy policy (French)</a>
+      <button type="button" class="hover:text-[#174b5b]" onclick="window.cpfConsent && window.cpfConsent.open()">Cookies</button>
+    </div>
+    <div class="mt-6 text-xs leading-relaxed text-slate-500">
+      <p>© <span id="copyright-year">2026</span> Autoliva (Car Parts France). EU VAT FR61907510838. All rights reserved.</p>
+      <p class="mt-2">Volkswagen, Audi, SEAT and Škoda trademarks are used for product identification and compatibility purposes.</p>
     </div>
   </div>
 </footer>
 
-<!-- Barre fixe mobile -->
-<div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 p-3 flex gap-2 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]" data-mobile-bar>
-  <a href="<%= waUrl %>" target="_blank" rel="noopener" data-cta="mobile_whatsapp" class="flex-1 inline-flex justify-center items-center gap-2 border border-gray-300 rounded-lg py-3 text-sm font-bold text-gray-800">WhatsApp</a>
-  <a href="#quote" data-cta="mobile_quote" class="flex-[2] inline-flex justify-center items-center bg-brand-red text-white rounded-lg py-3 text-sm font-bold">Get my quote — €<%= fmt(offer.priceTtc) %></a>
+<!-- MOBILE CONVERSION BAR : visible seulement après avoir dépassé le formulaire -->
+<div id="mobile-cta" class="mobile-cta fixed inset-x-0 bottom-0 z-40 border-t border-[#e1e6e8] bg-white px-4 pt-3 md:hidden" hidden>
+  <div class="mx-auto flex max-w-lg items-center gap-4">
+    <div class="shrink-0">
+      <p class="text-xl font-bold leading-none">€<%= price %></p>
+      <p class="mt-1 text-[10px] text-[#647078]">+ €<%= offer.deposit %> refundable</p>
+    </div>
+    <a href="#quote" class="primary-button min-h-[46px] flex-1 !px-3 !text-sm" data-cta="mobile_quote">Check my VIN</a>
+  </div>
 </div>
 
 </div><!-- /wrapper ouvert dans head.ejs -->
@@ -393,74 +716,116 @@ window.CPF_CONSENT_I18N = {
 </script>
 <script src="/js/consent-banner.js" defer></script>
 
-<% if (!successMessage) { %>
 <script>
 (function () {
-  var form = document.getElementById('quote-form');
-  if (!form) return;
-  var step1 = form.querySelector('[data-step="1"]');
-  var step2 = form.querySelector('[data-step="2"]');
-  var vin = form.querySelector('input[name="vin"]');
-  var email = form.querySelector('input[name="email"]');
-  var err1 = form.querySelector('[data-step1-error]');
-  var err2 = form.querySelector('[data-step2-error]');
-  var bar2 = document.querySelector('[data-step-bar="2"]');
-  var counter = document.querySelector('[data-step-counter]');
-  var subtitle = document.querySelector('[data-step-subtitle]');
-  var vatField = form.querySelector('[data-vat-field]');
-
+  'use strict';
   window.dataLayer = window.dataLayer || [];
   function track(ev, extra) {
     try { window.dataLayer.push(Object.assign({ event: ev, funnel: 'dsg7-mechatronic-en' }, extra || {})); } catch (e) {}
   }
-  var started = false;
-  form.addEventListener('focusin', function () { if (!started) { started = true; track('form_start'); } });
 
-  function goStep(n) {
-    var two = n === 2;
-    step1.classList.toggle('hidden', two);
-    step2.classList.toggle('hidden', !two);
-    bar2.classList.toggle('bg-brand-red', two);
-    bar2.classList.toggle('bg-gray-200', !two);
-    if (counter) counter.textContent = two ? '2 / 2' : '1 / 2';
-    if (subtitle) subtitle.textContent = two ? 'Step 2 — Where we send your quote' : 'Step 1 — Your car';
-    if (two) track('funnel_step2_view');
-    setTimeout(function () { (two ? email : vin).focus(); }, 50);
+  /* Galerie photo : sans JavaScript, chaque vignette reste un lien vers l'image. */
+  var mainImage = document.getElementById('main-product-image');
+  var imageCaption = document.getElementById('product-image-caption');
+  var galleryItems = document.querySelectorAll('[data-gallery]');
+  galleryItems.forEach(function (item) {
+    item.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      mainImage.src = item.getAttribute('href');
+      mainImage.alt = item.dataset.alt;
+      imageCaption.textContent = item.dataset.caption;
+      galleryItems.forEach(function (t) { t.removeAttribute('aria-current'); });
+      item.setAttribute('aria-current', 'true');
+    });
+  });
+
+  /* Vidéos YouTube (youtube-nocookie) chargées seulement au clic. */
+  document.querySelectorAll('[data-video]').forEach(function (trigger) {
+    trigger.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      var iframe = document.createElement('iframe');
+      var videoUrl = new URL(trigger.href);
+      videoUrl.searchParams.set('autoplay', '1');
+      videoUrl.searchParams.set('rel', '0');
+      videoUrl.searchParams.set('playsinline', '1');
+      iframe.src = videoUrl.toString();
+      iframe.title = trigger.dataset.title;
+      iframe.width = '100%';
+      iframe.height = '100%';
+      iframe.style.display = 'block';
+      iframe.style.border = '0';
+      iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      iframe.setAttribute('allowfullscreen', '');
+      trigger.replaceWith(iframe);
+      track('video_play', { video_title: trigger.dataset.title });
+    });
+  });
+
+  /* Formulaire (le serveur revalide tout). */
+  var quoteForm = document.getElementById('quote-form');
+  if (quoteForm) {
+    var vinInput = document.getElementById('vin');
+    var emailInput = document.getElementById('email');
+    var customerType = document.getElementById('customerType');
+    var vatField = document.getElementById('vat-field');
+    var vatNumber = document.getElementById('vatNumber');
+    var country = document.getElementById('country');
+    var otherCountryMessage = document.getElementById('other-country-message');
+
+    var normalizeVin = function () { vinInput.value = vinInput.value.replace(/\s/g, '').toUpperCase(); };
+    vinInput.addEventListener('input', normalizeVin);
+    emailInput.addEventListener('blur', function () { emailInput.value = emailInput.value.trim(); });
+    vatNumber.addEventListener('blur', function () { vatNumber.value = vatNumber.value.replace(/\s/g, '').toUpperCase(); });
+
+    var updateCustomerType = function () {
+      var isGarage = customerType.value === 'garage';
+      vatField.hidden = !isGarage;
+      vatNumber.disabled = !isGarage;
+    };
+    var updateCountry = function () { otherCountryMessage.hidden = country.value !== 'other'; };
+    customerType.addEventListener('change', updateCustomerType);
+    country.addEventListener('change', updateCountry);
+    updateCustomerType();
+    updateCountry();
+
+    document.querySelectorAll('[data-workshop-quote]').forEach(function (link) {
+      link.addEventListener('click', function () { customerType.value = 'garage'; updateCustomerType(); });
+    });
+
+    var started = false;
+    quoteForm.addEventListener('focusin', function () { if (!started) { started = true; track('form_start'); } });
+    quoteForm.addEventListener('submit', function () {
+      normalizeVin();
+      emailInput.value = emailInput.value.trim();
+      track('form_submit');
+    });
   }
 
-  form.querySelector('[data-step1-next]').addEventListener('click', function () {
-    if (vin.value.replace(/\s/g, '').length < 5) { err1.classList.remove('hidden'); vin.focus(); return; }
-    err1.classList.add('hidden');
-    goStep(2);
-  });
-  form.querySelectorAll('[data-step2-back]').forEach(function (b) { b.addEventListener('click', function () { goStep(1); }); });
-  vin.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); form.querySelector('[data-step1-next]').click(); }
-  });
-  form.querySelectorAll('[data-customer-type]').forEach(function (r) {
-    r.addEventListener('change', function () { vatField.classList.toggle('hidden', r.value !== 'garage' || !r.checked); });
-  });
-  form.addEventListener('submit', function (e) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) {
-      e.preventDefault(); err2.classList.remove('hidden'); email.focus(); return;
-    }
-    track('form_submit');
-  });
+  /* Barre mobile : seulement une fois le formulaire dépassé. */
+  var mobileCta = document.getElementById('mobile-cta');
+  var quoteSection = document.getElementById('quote');
+  if ('IntersectionObserver' in window && mobileCta && quoteSection) {
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        mobileCta.hidden = entry.isIntersecting || entry.boundingClientRect.bottom > 0;
+      });
+    }, { threshold: 0 }).observe(quoteSection);
+  }
 
-  // Erreur renvoyée par le serveur : on rouvre l'étape où se trouve le champ fautif.
-  <% if (errorMessage && form.vin && form.vin.length >= 5) { %>goStep(2);<% } %>
-})();
-</script>
-<% } %>
-
-<script>
-(function () {
-  window.dataLayer = window.dataLayer || [];
+  /* Clics sur les boutons (quel emplacement convertit le mieux). */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[data-cta]') : null;
-    if (!a) return;
-    try { window.dataLayer.push({ event: 'cta_click', funnel: 'dsg7-mechatronic-en', cta_location: a.getAttribute('data-cta') || 'unknown' }); } catch (err) {}
+    if (a) track('cta_click', { cta_location: a.getAttribute('data-cta') || 'unknown' });
   }, true);
+
+  document.getElementById('copyright-year').textContent = new Date().getFullYear();
+
+  <% if (errorMessage || successMessage) { %>
+  if (quoteSection && quoteSection.scrollIntoView) quoteSection.scrollIntoView({ block: 'start' });
+  <% } %>
 })();
 </script>
 
@@ -470,15 +835,13 @@ window.CPF_CONSENT_I18N = {
   var c = <%- JSON.stringify(typeof conversion !== 'undefined' && conversion ? conversion : null).replace(/</g, '\\u003c') %>;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: 'lead_submitted', lead_source: 'dsg7-mechatronic-en', lead_category: 'mecatronique_en', lead_ref: (c && c.ref) || '', page_path: window.location.pathname });
-  // Conversion Google Ads « Envoi form » : seulement pour un vrai lead (pas le honeypot).
+  // Conversion Google Ads « Envoi form » : seulement pour un vrai lead (pas le piège à robots).
   if (c && c.ref && typeof gtag === 'function') {
     if (c.email || c.phone) {
       gtag('set', 'user_data', { email: c.email || undefined, phone_number: c.phone || undefined });
     }
     gtag('event', 'conversion', { send_to: 'AW-16778404215/kK_sCIiYu70bEPfCyMA-', value: c.value || 1.0, currency: 'EUR', transaction_id: c.ref });
   }
-  var q = document.getElementById('quote');
-  if (q && q.scrollIntoView) q.scrollIntoView({ block: 'start' });
 })();
 </script>
 <% } %>

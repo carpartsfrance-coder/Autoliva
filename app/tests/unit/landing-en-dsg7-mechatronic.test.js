@@ -49,8 +49,10 @@ test('offre : prix de la fiche FR, livraison offerte NL/BE, programmée au VIN, 
   assert.strictEqual(OFFER.warrantyYears, 2);
   const view = lire('views/landing-en/dsg7-mechatronic.ejs');
   assert.ok(view.includes('Free delivery to NL &amp; BE'));
-  assert.ok(view.includes('pre-programmed to your VIN'));
-  assert.ok(view.includes('No cloning, no coding'));
+  assert.ok(view.includes('Programmed using your VIN'));
+  assert.ok(view.includes('No cloning or additional coding'));
+  assert.ok(view.includes('prepaid return label'), 'retour de l’ancienne pièce gratuit (décision du 29/11)');
+  assert.ok(view.includes('transport costs in both directions'), 'garantie : pièce + transports');
 });
 
 test('page autonome en anglais : ni header/footer FR, ni « Made in China », ni Royaume-Uni', () => {
@@ -59,6 +61,12 @@ test('page autonome en anglais : ni header/footer FR, ni « Made in China », ni
   assert.ok(!view.includes("include('../partials/footer')"));
   assert.ok(!/made in china/i.test(view + lire('controllers/dsg7MechatronicEnController.js')));
   assert.ok(!/United Kingdom|\bUK\b/.test(view));
+});
+
+test('banc de test : on ne promet qu’un test fonctionnel des électrovannes', () => {
+  const txt = lire('views/landing-en/dsg7-mechatronic.ejs') + lire('controllers/dsg7MechatronicEnController.js');
+  assert.ok(!/pressure test|hydraulic pressure|electronic checks/i.test(txt));
+  assert.ok(/activat\w+ each solenoid/i.test(txt));
 });
 
 test('téléphone : numéros locaux NL/BE convertis au format international', () => {
