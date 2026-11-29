@@ -614,6 +614,7 @@ function _safeMtime(relPath) {
 }
 const ASSET_VERSIONS = {
   mainCss: _safeMtime('css/styles.css'),
+  suiviJs: _safeMtime('js/suivi-complet.js'),
   adminCss: _safeMtime('admin/style.css'),
   adminCommandesCss: _safeMtime('admin/commandes.css'),
   adminCommandesJs: _safeMtime('js/admin-commandes.js'),
@@ -782,6 +783,31 @@ app.use(express.static(path.join(__dirname, '..', 'public'), staticOptions));
 // SAV : exposition statique des PDF de rapports et docs uploadés
 app.use('/uploads/sav-reports', express.static(path.join(__dirname, '..', '..', 'uploads', 'sav-reports')));
 app.use('/uploads/sav', express.static(path.join(__dirname, '..', '..', 'uploads', 'sav')));
+
+/* Suivi des visiteurs (services/suiviComplet.js, back-office → « Suivi des
+   visiteurs »). Sans SUIVI_COMPLET : rien n'est monté, aucun cookie ni script.
+   En ligne (SUIVI_COMPLET=accord, render.yaml) : seulement les visiteurs qui
+   acceptent « Mesure d'audience » dans le bandeau cookies (sans le texte
+   tapé), et les navigateurs testeurs. Après les fichiers statiques (qui ne
+   sont donc pas notés), avec son propre limiteur. Corps lu en octets : texte
+   JSON, ou gzip avec ?z=1 — express.json ne le touche pas. */
+const suiviComplet = require('./services/suiviComplet');
+app.locals.suiviCompletActif = suiviComplet.estActif();
+app.locals.suiviCompletMode = suiviComplet.mode();
+app.locals.suiviRetentionJours = Number(process.env.SUIVI_RETENTION_JOURS) || 30;
+if (suiviComplet.estActif()) {
+  const suiviCompletController = require('./controllers/suiviCompletController');
+  const limiteurSuivi = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+  app.get('/suivi/rrweb.js', suiviCompletController.getRrweb);
+  app.get('/suivi/testeur/:cle', limiteurSuivi, suiviCompletController.getDevenirTesteur);
+  app.get('/suivi/arreter', suiviCompletController.getArreterTesteur);
+  app.post('/api/suivi/collect', limiteurSuivi, express.raw({ type: () => true, limit: isProd ? '5mb' : '30mb' }), suiviCompletController.postCollecte);
+  app.use(suiviComplet.middleware);
+  if (process.env.NODE_ENV !== 'test') {
+    const qui = { tous: 'tous les visiteurs', testeurs: 'navigateurs testeurs seulement', accord: 'visiteurs qui acceptent la mesure d’audience, et testeurs' }[suiviComplet.mode()];
+    console.log(`[suivi] Suivi des visiteurs ACTIF (${qui}) — /admin/suivi`);
+  }
+}
 
 // ── Anti-scraping : limiteur de débit du site public ───────────────────────
 // Garde-fou anti-flood/abus par IP. Les assets statiques ci-dessus ne comptent

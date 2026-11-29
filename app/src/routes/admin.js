@@ -223,6 +223,16 @@ router.get('/charges/:id', requireAdminAuth, requireAbility('settings.billing'),
 router.post('/charges/:id', requireAdminAuth, requireAbility('settings.billing'), expenseController.postUpdate);
 router.post('/charges/:id/supprimer', requireAdminAuth, requireAbility('settings.billing'), expenseController.postDelete);
 
+// Suivi des visiteurs (SUIVI_COMPLET, services/suiviComplet.js) — 404 sans la variable.
+const suiviCompletController = require('../controllers/suiviCompletController');
+router.get('/suivi', requireAdminAuth, suiviCompletController.getListe);
+router.get('/suivi/lecteur.js', requireAdminAuth, suiviCompletController.getLecteurJs);
+router.get('/suivi/lecteur.css', requireAdminAuth, suiviCompletController.getLecteurCss);
+router.get('/suivi/v/:vid', requireAdminAuth, suiviCompletController.getVisiteur);
+router.get('/suivi/s/:sid/replay', requireAdminAuth, suiviCompletController.getReplay);
+router.post('/suivi/effacer', requireAdminAuth, suiviCompletController.postEffacer);
+router.post('/suivi/testeur', requireAdminAuth, suiviCompletController.postTesteur);
+
 router.get('/visiteurs', requireAdminAuth, adminController.getAdminVisitorsListPage);
 router.get('/visiteurs/:sessionId', requireAdminAuth, adminController.getAdminVisitorDetailPage);
 router.get('/visiteurs/:sessionId/events', requireAdminAuth, adminController.getAdminVisitorEventsApi);

@@ -10,3 +10,14 @@ services:
         value: production
       - key: MCP_BEARER_TOKEN
         sync: false
+      # Suivi des visiteurs (back-office → « Suivi des visiteurs ») : les
+      # visiteurs qui acceptent « Mesure d’audience » dans le bandeau cookies
+      # (sans le texte tapé ni empreinte) et les navigateurs testeurs (suivi
+      # complet). Sans accord : rien. Gardé 7 jours ; tout le suivi plafonné à
+      # 300 Mo (replays arrêtés à 70 %). Supprimer SUIVI_COMPLET pour tout couper.
+      - key: SUIVI_COMPLET
+        value: accord
+      - key: SUIVI_RETENTION_JOURS
+        value: "7"
+      - key: SUIVI_PLAFOND_MO
+        value: "300"

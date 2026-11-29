@@ -48,6 +48,11 @@ async function appliquerMigrations() {
   await repairRefundedOrdersReopened(mongoose.connection);
   const { archiveBlogSpamLeads } = require('./migrations/archiveBlogSpamLeads');
   await archiveBlogSpamLeads(mongoose.connection);
+  // Suivi des visiteurs : passage « Mesure d’audience » de la politique de
+  // confidentialité, puis index d'expiration (conservation) en place.
+  const { autolivaSuiviAudience } = require('./migrations/autolivaSuiviAudience');
+  await autolivaSuiviAudience(mongoose.connection);
+  await require('./services/suiviComplet').preparerIndex(mongoose.connection);
 }
 
 async function connecterBase(mongoUri, delai = RECONNEXION_DELAI_MS) {

@@ -9,6 +9,10 @@
 <title><%= typeof title !== 'undefined' ? title : brand.NAME %></title>
 <link rel="icon" type="image/png" href="<%= brand.FAVICON_URL %>" />
 <% if (brand.APPLE_TOUCH_ICON_URL) { %><link rel="apple-touch-icon" sizes="180x180" href="<%= brand.APPLE_TOUCH_ICON_URL %>" /><% } %>
+<%# Suivi des visiteurs (services/suiviComplet.js) : en tête de page pour tout
+    noter dès le début. data-niveau : complet (local, testeur), accord (mesure
+    d'audience acceptée) ou attente (rien tant que le visiteur n'a pas accepté). %>
+<% if (typeof suiviComplet !== 'undefined' && suiviComplet) { %><script src="/js/suivi-complet.js?v=<%= (typeof assetVersions !== 'undefined' && assetVersions.suiviJs) || '' %>" data-niveau="<%= (typeof suiviNiveau !== 'undefined' && suiviNiveau) || 'complet' %>" async></script><% } %>
 <!-- Consent Mode V2 default state (MUST be before GTM) -->
 <script>
 window.dataLayer = window.dataLayer || [];
