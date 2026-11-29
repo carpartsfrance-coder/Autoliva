@@ -1,0 +1,293 @@
+<%- include('./partials/head') %>
+<link rel="stylesheet" href="/admin/suivi/lecteur.css" />
+
+<%- include('./partials/sidebar', { active: 'suivi' }) %>
+
+<%
+  var v = visiteur;
+  var a = v.appareil || {};
+  var i = v.identite || {};
+  function dateFr(d) {
+    if (!d) return '—';
+    return new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+  function heure(d) { return d ? new Date(d).toLocaleTimeString('fr-FR') : ''; }
+  function nomVisiteur() {
+    var nom = [i.prenom, i.nom].filter(Boolean).join(' ');
+    return nom || i.email || i.telephone || ('Visiteur ' + v._id.slice(1, 7));
+  }
+  function ligne(libelle, valeur) {
+    if (valeur === undefined || valeur === null || valeur === '' || (Array.isArray(valeur) && !valeur.length)) return '';
+    return '<div class="flex justify-between gap-4 py-1.5 border-b border-slate-100 last:border-0"><span class="text-slate-500 shrink-0">' + libelle + '</span><span class="text-slate-900 font-medium text-right break-all">' + String(valeur).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span></div>';
+  }
+  function sourceDetail(s) {
+    if (!s) return '—';
+    return [s.canal, s.utmSource && ('utm : ' + [s.utmSource, s.utmMedium, s.utmCampaign].filter(Boolean).join(' / ')), s.hoteReferent && ('depuis ' + s.hoteReferent), s.gclid && 'gclid', s.fbclid && 'fbclid'].filter(Boolean).join(' · ');
+  }
+  var tons = {
+    bleu: 'bg-blue-50 text-blue-600', vert: 'bg-emerald-50 text-emerald-600', orange: 'bg-amber-50 text-amber-600',
+    rouge: 'bg-red-50 text-red-600', violet: 'bg-purple-50 text-purple-600', gris: 'bg-slate-100 text-slate-500',
+  };
+  var debutSession = choisie ? new Date(choisie.debut).getTime() : 0;
+  function decalage(t) {
+    var s = Math.max(0, Math.round((new Date(t).getTime() - debutSession) / 1000));
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  var pagesVues = evenements.filter(function (e) { return e.type === 'page_vue'; });
+  var sorties = {};
+  evenements.forEach(function (e) { if (e.type === 'page_quittee' && e.page) sorties[e.page] = e.donnees || {}; });
+%>
+
+<main class="flex-1 min-w-0 relative">
+  <div class="px-6 lg:px-10 py-8">
+    <%- include('./partials/breadcrumb', { breadcrumbs: [{ label: 'Suivi des visiteurs', url: '/admin/suivi' }, { label: nomVisiteur() }] }) %>
+
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div>
+        <div class="text-2xl md:text-3xl font-semibold text-slate-900"><%= nomVisiteur() %></div>
+        <div class="mt-1 text-sm text-slate-500">
+          <code class="bg-slate-100 px-1 rounded text-xs"><%= v._id %></code>
+          · vu la 1re fois le <%= dateFr(v.premiereVisite) %> · dernière activité <%= dateFr(v.derniereVisite) %>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-1">
+          <% if (v.nbSessions > 1) { %><span class="text-[11px] font-semibold px-2 py-0.5 rounded border bg-blue-50 text-blue-700 border-blue-200">Revenu <%= v.nbSessions %> fois</span><% } %>
+          <% if (v.commandes && v.commandes.length) { %><span class="text-[11px] font-semibold px-2 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">Acheteur</span><% } %>
+          <% if (v.estAdmin) { %><span class="text-[11px] font-semibold px-2 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200">Admin connecté</span><% } %>
+          <% if (v.estRobot) { %><span class="text-[11px] font-semibold px-2 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200">Robot</span><% } %>
+          <% if (a.automatise) { %><span class="text-[11px] font-semibold px-2 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">Navigateur piloté (webdriver)</span><% } %>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <a href="/admin/suivi/v/<%= v._id %><%= choisie ? '?s=' + choisie._id : '' %>" class="btn btn-secondary flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:16px">refresh</span>Actualiser</a>
+        <a href="/admin/suivi" class="btn btn-secondary">Tous les visiteurs</a>
+      </div>
+    </div>
+
+    <%/* Fiches : qui, quel appareil, d'où */%>
+    <div class="mt-6 grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 text-sm">
+        <div class="font-semibold text-slate-900 flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-slate-400">badge</span>Ce qu’on sait de lui</div>
+        <%- ligne('E-mail', i.email) %>
+        <%- ligne('Téléphone', i.telephone) %>
+        <%- ligne('Prénom', i.prenom) %>
+        <%- ligne('Nom', i.nom) %>
+        <%- ligne('Code postal / ville', [i.codePostal, i.ville].filter(Boolean).join(' ')) %>
+        <%- ligne('Compte client', i.userId) %>
+        <%- ligne('Panier', v.panierArticles ? v.panierArticles + ' article(s)' + (v.panierCents ? ' · ' + suivi.euros(v.panierCents / 100) : '') : '') %>
+        <% (v.commandes || []).forEach(function (c) { %><%- ligne('Commande ' + (c.id || ''), suivi.euros(c.valeurCents / 100) + ' · ' + dateFr(c.le)) %><% }) %>
+        <%- ligne('Visites', v.nbSessions) %>
+        <%- ligne('Pages vues', v.nbPages) %>
+        <%- ligne('Temps actif total', suivi.duree(v.tempsTotalMs)) %>
+        <%- ligne('Actions notées', v.nbEvenements) %>
+        <% if (!i.email && !i.telephone && !i.nom && !i.prenom) { %><div class="mt-2 text-xs text-slate-400">Anonyme pour l’instant : l’identité se remplit dès qu’il tape un e-mail, un nom ou un téléphone, ou se connecte à son compte.</div><% } %>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 text-sm">
+        <div class="font-semibold text-slate-900 flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-slate-400">devices</span>Appareil</div>
+        <%- ligne('Type', a.type) %>
+        <%- ligne('Navigateur', [a.navigateur, a.version].filter(Boolean).join(' ')) %>
+        <%- ligne('Système', a.os) %>
+        <%- ligne('Écran', a.ecran ? a.ecran.l + ' × ' + a.ecran.h + ' (' + a.ecran.couleurs + ' bits)' + (a.dpr && a.dpr !== 1 ? ' · densité ×' + a.dpr : '') : '') %>
+        <%- ligne('Fenêtre', a.fenetre ? a.fenetre.l + ' × ' + a.fenetre.h : '') %>
+        <%- ligne('Langues', (a.langues || []).join(', ') || a.langue) %>
+        <%- ligne('Fuseau horaire', a.fuseau ? a.fuseau + ' (UTC' + (a.decalageMin >= 0 ? '+' : '') + (a.decalageMin / 60) + ')' : '') %>
+        <%- ligne('Plateforme', a.plateforme) %>
+        <%- ligne('Processeur', a.coeurs ? a.coeurs + ' cœurs' : '') %>
+        <%- ligne('Mémoire', a.memoireGo ? a.memoireGo + ' Go' : '') %>
+        <%- ligne('Carte graphique', a.gpu) %>
+        <%- ligne('Connexion', a.connexion ? [a.connexion.type, a.connexion.debitMbps && a.connexion.debitMbps + ' Mb/s', a.connexion.rttMs && a.connexion.rttMs + ' ms'].filter(Boolean).join(' · ') : '') %>
+        <%- ligne('Écran tactile', a.tactile ? a.tactile + ' points' : 'non') %>
+        <%- ligne('Mode sombre', a.sombre ? 'oui' : 'non') %>
+        <%- ligne('Do Not Track', a.dnt) %>
+        <%- ligne('Adresses IP', (v.ips || []).join(', ')) %>
+        <%- ligne('Empreinte', v.empreinte) %>
+        <details class="mt-2"><summary class="text-xs text-slate-500 cursor-pointer">User-Agent complet</summary><div class="mt-1 text-xs text-slate-600 break-all"><%= v.userAgent %></div></details>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 text-sm">
+        <div class="font-semibold text-slate-900 flex items-center gap-2 mb-2"><span class="material-symbols-outlined text-slate-400">language</span>D’où il vient</div>
+        <%- ligne('Première arrivée', sourceDetail(v.premiereSource)) %>
+        <%- ligne('Référent', v.premiereSource && v.premiereSource.referrer) %>
+        <%- ligne('Campagne', v.premiereSource && v.premiereSource.utmCampaign) %>
+        <%- ligne('Page d’entrée', v.pageEntree) %>
+        <%- ligne('Dernière source', v.derniereSource ? sourceDetail(v.derniereSource) : '') %>
+        <%- ligne('Dernière page', v.dernierePage) %>
+        <% if (memeAppareil.length) { %>
+          <div class="mt-4 font-semibold text-slate-900 flex items-center gap-2"><span class="material-symbols-outlined text-slate-400">devices</span>Même appareil, autre identifiant</div>
+          <div class="text-xs text-slate-500 mb-1">Même empreinte : probablement la même personne (navigation privée, cookies effacés, autre session).</div>
+          <% memeAppareil.forEach(function (m) { %>
+            <a class="block py-1 text-primary font-semibold hover:underline" href="/admin/suivi/v/<%= m._id %>"><%= (m.identite && (m.identite.email || m.identite.nom)) || ('Visiteur ' + m._id.slice(1, 7)) %></a>
+          <% }) %>
+        <% } %>
+      </div>
+    </div>
+
+    <%/* Visites */%>
+    <div class="mt-6 bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 font-semibold text-slate-900"><%= sessions.length %> visite<%= sessions.length > 1 ? 's' : '' %></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-[11px] uppercase tracking-widest text-slate-400 border-b border-slate-100">
+              <th class="px-6 py-2 font-semibold">Début</th>
+              <th class="px-3 py-2 font-semibold text-right">Durée</th>
+              <th class="px-3 py-2 font-semibold text-right">Pages</th>
+              <th class="px-3 py-2 font-semibold text-right">Clics</th>
+              <th class="px-3 py-2 font-semibold">Arrivé par</th>
+              <th class="px-3 py-2 font-semibold">Entrée → sortie</th>
+              <th class="px-6 py-2 font-semibold">Replay</th>
+            </tr>
+          </thead>
+          <tbody>
+          <% sessions.forEach(function (s) { var actif = choisie && s._id === choisie._id; %>
+            <tr class="border-b border-slate-100 cursor-pointer <%= actif ? 'bg-red-50/60' : 'hover:bg-slate-50' %>" onclick="location.href='/admin/suivi/v/<%= v._id %>?s=<%= s._id %>#visite'">
+              <td class="px-6 py-2.5 font-semibold text-slate-900 whitespace-nowrap"><%= dateFr(s.debut) %></td>
+              <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap"><%= suivi.duree(new Date(s.fin) - new Date(s.debut)) %></td>
+              <td class="px-3 py-2.5 text-right text-slate-900"><%= s.nbPages %></td>
+              <td class="px-3 py-2.5 text-right text-slate-900"><%= s.nbClics %></td>
+              <td class="px-3 py-2.5 text-slate-600"><%= suivi.libelleSource(s.source) %></td>
+              <td class="px-3 py-2.5 text-slate-600 max-w-[320px] truncate" title="<%= s.pageEntree %> → <%= s.pageSortie %>"><%= s.pageEntree || '—' %> → <%= s.pageSortie || '—' %></td>
+              <td class="px-6 py-2.5 whitespace-nowrap">
+                <% if (s.replayEvenements) { %><span class="text-emerald-700 font-semibold flex items-center gap-1"><span class="material-symbols-outlined" style="font-size:16px">smart_display</span><%= Math.max(1, Math.round(s.replayOctets / 1024)) %> Ko</span><% } else { %><span class="text-slate-400">—</span><% } %>
+                <% if (s.commande) { %><span class="ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">Achat <%= suivi.euros(s.commande.valeurCents / 100) %></span><% } %>
+                <% if (s.erreurs) { %><span class="ml-2 text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-red-50 text-red-700 border-red-200"><%= s.erreurs %> erreur<%= s.erreurs > 1 ? 's' : '' %></span><% } %>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <% if (choisie) { %>
+    <div id="visite" class="mt-6 grid grid-cols-1 2xl:grid-cols-5 gap-4">
+      <div class="2xl:col-span-3 bg-white rounded-2xl border border-slate-200 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="font-semibold text-slate-900 flex items-center gap-2"><span class="material-symbols-outlined text-slate-400">smart_display</span>Replay de la visite du <%= dateFr(choisie.debut) %></div>
+          <div class="text-xs text-slate-500">Cliquez une ligne de la chronologie pour y sauter.</div>
+        </div>
+        <div id="lecteur" class="w-full rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-sm text-slate-500" style="min-height:360px" data-replay="/admin/suivi/s/<%= choisie._id %>/replay" data-a-replay="<%= choisie.replayEvenements ? '1' : '' %>">
+          <%= choisie.replayEvenements ? 'Chargement de l’enregistrement…' : 'Pas d’enregistrement pour cette visite (JavaScript non exécuté : robot, ou page quittée avant le chargement).' %>
+        </div>
+
+        <% if (pagesVues.length) { %>
+        <div class="mt-5 font-semibold text-slate-900 flex items-center gap-2"><span class="material-symbols-outlined text-slate-400">route</span>Parcours</div>
+        <ol class="mt-2 space-y-1 text-sm">
+          <% pagesVues.forEach(function (p, idx) { var q = sorties[p.page] || {}; %>
+            <li class="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-slate-50 cursor-pointer suivi-saut" data-t="<%= new Date(p.t).getTime() %>">
+              <span class="w-6 h-6 rounded-full bg-slate-900 text-white text-xs font-semibold flex items-center justify-center shrink-0"><%= idx + 1 %></span>
+              <span class="min-w-0 flex-1"><span class="font-semibold text-slate-900"><%= (p.donnees && p.donnees.titre) || p.chemin %></span> <span class="text-slate-400 text-xs break-all"><%= p.chemin %></span></span>
+              <span class="text-xs text-slate-500 whitespace-nowrap"><%= q.dureeMs !== undefined ? suivi.duree(q.dureeMs) + ' · descendu à ' + (q.defilementMax || 0) + ' %' : '' %></span>
+            </li>
+          <% }) %>
+        </ol>
+        <% } %>
+      </div>
+
+      <div class="2xl:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col" style="max-height:1100px">
+        <div class="px-5 py-3 bg-slate-50 flex items-center justify-between">
+          <div class="font-semibold text-slate-900">Chronologie · <%= evenements.length %> actions</div>
+          <label class="text-xs text-slate-500 flex items-center gap-1.5"><input type="checkbox" id="voir-serveur" class="rounded border-slate-300"> requêtes serveur</label>
+        </div>
+        <ol id="chronologie" class="overflow-y-auto divide-y divide-slate-100 text-sm">
+          <% evenements.forEach(function (e) { var vue = e.vue; %>
+            <li class="suivi-saut px-4 py-2.5 flex gap-3 cursor-pointer hover:bg-slate-50 <%= e.type === 'requete' ? 'suivi-serveur hidden' : '' %>" data-t="<%= new Date(e.t).getTime() %>">
+              <span class="text-[11px] text-slate-400 font-mono pt-1 w-10 shrink-0" title="<%= heure(e.t) %>"><%= decalage(e.t) %></span>
+              <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 <%= tons[vue.ton] || tons.gris %>"><span class="material-symbols-outlined" style="font-size:17px"><%= vue.icone %></span></span>
+              <span class="min-w-0">
+                <span class="block font-medium text-slate-900 break-words"><%= vue.titre %></span>
+                <% if (vue.detail) { %><span class="block text-xs text-slate-500 break-all"><%= vue.detail %></span><% } %>
+              </span>
+            </li>
+          <% }) %>
+        </ol>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</main>
+
+<script src="/admin/suivi/lecteur.js"></script>
+<script>
+(function () {
+  var boite = document.getElementById('lecteur');
+  var lecteur = null;
+  var debut = 0;
+  var lignes = Array.prototype.slice.call(document.querySelectorAll('#chronologie .suivi-saut'));
+
+  var caseServeur = document.getElementById('voir-serveur');
+  if (caseServeur) caseServeur.addEventListener('change', function () {
+    document.querySelectorAll('.suivi-serveur').forEach(function (li) { li.classList.toggle('hidden', !caseServeur.checked); });
+  });
+
+  document.querySelectorAll('.suivi-saut').forEach(function (li) {
+    li.addEventListener('click', function () {
+      if (!lecteur || !debut) return;
+      var t = Number(li.getAttribute('data-t')) - debut;
+      lecteur.goto(Math.max(0, t), true);
+      boite.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  var surligne = null;
+  function suivre(ms) {
+    var abs = debut + ms;
+    var cur = null;
+    for (var k = 0; k < lignes.length; k++) {
+      if (lignes[k].classList.contains('hidden')) continue;
+      if (Number(lignes[k].getAttribute('data-t')) <= abs) cur = lignes[k]; else break;
+    }
+    if (cur === surligne) return;
+    if (surligne) surligne.classList.remove('bg-amber-50');
+    surligne = cur;
+    if (cur) {
+      cur.classList.add('bg-amber-50');
+      var liste = document.getElementById('chronologie');
+      if (liste && !liste.matches(':hover')) {
+        var haut = cur.offsetTop - liste.offsetTop - liste.clientHeight / 2;
+        liste.scrollTop = Math.max(0, haut);
+      }
+    }
+  }
+
+  if (!boite || !boite.getAttribute('data-a-replay')) return;
+  fetch(boite.getAttribute('data-replay'), { credentials: 'same-origin' })
+    .then(function (r) { return r.json(); })
+    .then(function (evs) {
+      if (!evs || evs.length < 2 || !evs.some(function (e) { return e.type === 2; })) {
+        boite.textContent = 'Enregistrement incomplet : la page a été quittée avant la première capture.';
+        return;
+      }
+      // Le lecteur commence à la première capture complète de page.
+      var i0 = evs.findIndex(function (e) { return e.type === 4 || e.type === 2; });
+      evs = evs.slice(Math.max(0, i0));
+      // Capture prise dans une fenêtre de 0 px (onglet en arrière-plan) : on
+      // reprend la taille du redimensionnement suivant.
+      evs.forEach(function (e, k) {
+        if (e.type !== 4 || !e.data || (e.data.width > 0 && e.data.height > 0)) return;
+        var suivant = evs.slice(k + 1).find(function (x) { return (x.type === 4 || (x.type === 3 && x.data && x.data.source === 4)) && x.data.width > 0; });
+        e.data.width = suivant ? suivant.data.width : 1280;
+        e.data.height = suivant ? suivant.data.height : 800;
+      });
+      debut = evs[0].timestamp;
+      boite.textContent = '';
+      boite.style.minHeight = '';
+      // Le lecteur rrweb flotte à gauche : flow-root le garde dans sa boîte.
+      boite.style.display = 'flow-root';
+      boite.classList.remove('flex', 'items-center', 'justify-center', 'bg-slate-50', 'border', 'border-slate-100');
+      var Lecteur = window.rrwebPlayer && (window.rrwebPlayer.default || window.rrwebPlayer);
+      var largeur = Math.max(320, boite.clientWidth);
+      var hauteur = Math.round(Math.min(window.innerHeight * 0.62, largeur * 0.6));
+      lecteur = new Lecteur({
+        target: boite,
+        props: { events: evs, width: largeur, height: hauteur, autoPlay: false, skipInactive: true, showController: true, mouseTail: { strokeStyle: '#D32F2F', lineWidth: 2 }, speedOption: [1, 2, 4, 8], tags: {} }
+      });
+      lecteur.addEventListener('ui-update-current-time', function (e) { suivre(e.payload); });
+    })
+    .catch(function (err) {
+      boite.textContent = 'Lecture impossible : ' + (err && err.message ? err.message : err);
+    });
+})();
+</script>
+
+<%- include('./partials/footer') %>
