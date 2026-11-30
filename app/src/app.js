@@ -679,6 +679,11 @@ app.use((req, res, next) => {
      sur les pages véhicule, et une seule d'entre elles laissée en place
      promettrait un moyen de paiement qui n'existe plus au moment de payer. */
   res.locals.scalapayActif = require('./services/scalapay').estActif();
+  /* Popup « code promo » (partials/exit-intent.ejs) : RETIRÉ DE TOUT LE SITE
+     le 30/11/2026 sur décision de Killian (il faisait fuir les clients).
+     `POPUP_SORTIE_ENABLED=on` sur Render le remet, sans redéploiement — mais
+     jamais sur les landings de devis, exclues dans le partiel lui-même. */
+  res.locals.popupSortieActif = String(process.env.POPUP_SORTIE_ENABLED || '').trim().toLowerCase() === 'on';
   next();
 });
 
