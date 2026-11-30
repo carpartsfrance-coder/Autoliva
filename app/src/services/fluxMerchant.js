@@ -740,6 +740,39 @@ function categorieGoogle(fiche) {
   return CATEGORIE_PAR_TYPE[typeDePiece(fiche)] || CATEGORIE_PAR_DEFAUT;
 }
 
+/* ─── Étiquettes personnalisées (campagnes Shopping) ──────────────────────── */
+
+/* Moteurs utilitaires les plus demandés (recherches Google en France + devis
+   reçus ; choix de Killian du 30/11/2026) : custom_label_0 « moteur-utilitaire »
+   et custom_label_1 = la gamme, pour isoler ces fiches dans la campagne Shopping
+   et régler les enchères gamme par gamme. Une fiche y entre quand son NOM
+   commence par le véhicule (« Moteur Renault Master III 2.3 dCi M9T 670… ») :
+   c'est le titre que Google affiche, la règle suit donc l'annonce. Un nom en
+   « Moteur Diesel M9T 670… » (fiche non retravaillée) n'entre pas. */
+const GAMMES_UTILITAIRES = [
+  ['kangoo', /^moteur (?:renault )?kangoo\b/],
+  ['trafic', /^moteur (?:renault trafic|opel vivaro|nissan primastar|nissan nv300|fiat talento)\b/],
+  ['master', /^moteur (?:renault master|opel movano|nissan nv400|nissan interstar)\b/],
+  ['boxer-jumper-ducato', /^moteur (?:peugeot boxer|citroen jumper|fiat ducato)\b/],
+  ['sprinter-vito', /^moteur mercedes(?:-benz)? (?:sprinter|vito|viano)\b/],
+  ['berlingo-partner', /^moteur (?:citroen berlingo|peugeot partner|peugeot rifter)\b/],
+];
+const ETIQUETTE_MOTEUR_UTILITAIRE = 'moteur-utilitaire';
+
+/** Gamme utilitaire d'un moteur (« kangoo », « master »…), sinon null. */
+function gammeUtilitaire(fiche) {
+  if (typeDePiece(fiche) !== 'moteur') return null;
+  const nom = normaliser(fiche && fiche.name).replace(/\s+/g, ' ').trim();
+  for (const [gamme, rx] of GAMMES_UTILITAIRES) if (rx.test(nom)) return gamme;
+  return null;
+}
+
+/** custom_label_0/1 de l'article ; objet vide hors gammes utilitaires. */
+function etiquettesPersonnalisees(fiche) {
+  const gamme = gammeUtilitaire(fiche);
+  return gamme ? { custom_label_0: ETIQUETTE_MOTEUR_UTILITAIRE, custom_label_1: gamme } : {};
+}
+
 /* ─── Délais ──────────────────────────────────────────────────────────────── */
 
 /* CGV art. 7.2 (version du 08/09/2026), en jours ouvrés :
@@ -947,6 +980,8 @@ function articleXml(it) {
   balise('identifier_exists', it.identifier_exists);
   balise('google_product_category', it.google_product_category);
   balise('product_type', it.product_type);
+  balise('custom_label_0', it.custom_label_0);
+  balise('custom_label_1', it.custom_label_1);
   if (it.shipping) {
     const s = it.shipping;
     l.push('      <g:shipping>');
@@ -1009,8 +1044,12 @@ module.exports = {
   descriptionDuFlux,
   descriptionFactuelle,
   estLourd,
+  ETIQUETTE_MOTEUR_UTILITAIRE,
   etatContradictoire,
   etatDuProduit,
+  etiquettesPersonnalisees,
+  gammeUtilitaire,
+  GAMMES_UTILITAIRES,
   exclureTitresDupliques,
   imagesDeLaFiche,
   imagesPourFlux,

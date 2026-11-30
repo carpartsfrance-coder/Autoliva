@@ -86,6 +86,8 @@ function article({ fiche, images, titre }, { tarifs }) {
     identifier_exists: mpn ? null : 'no',
     google_product_category: flux.categorieGoogle(fiche),
     product_type: typeof fiche.category === 'string' ? fiche.category.trim() : '',
+    /* custom_label_0/1 : moteurs utilitaires par gamme (campagne Shopping). */
+    ...flux.etiquettesPersonnalisees(fiche),
     shipping: {
       country: PAYS,
       service: t('fr', 'shipping.homeTitle'),
