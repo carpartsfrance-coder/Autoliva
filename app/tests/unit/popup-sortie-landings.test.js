@@ -1,7 +1,10 @@
 /**
- * Tests unitaires — le popup « code promo » (intention de sortie) n'apparaît
- * JAMAIS sur les landings de demande de devis (décision du 30/11/2026 : il
- * faisait fuir les visiteurs venus d'une annonce pour remplir le formulaire).
+ * Tests unitaires — le popup « code promo » (intention de sortie).
+ *
+ * Décisions de Killian du 30/11/2026 (il faisait fuir les clients) :
+ *   - coupé sur TOUT le site tant que POPUP_SORTIE_ENABLED ≠ on
+ *     (res.locals.popupSortieActif, posé dans app.js) ;
+ *   - même rallumé, JAMAIS sur les landings de demande de devis.
  *
  * Lancé par : npm test  (aucune base de données, aucun appel réseau)
  *
@@ -25,9 +28,35 @@ function rendu(locals) {
     t: (cle, params) => t('fr', cle, params),
     lang: 'fr',
     currentUser: null,
+    popupSortieActif: true, // les règles par page ; l'interrupteur a son propre test
     ...locals,
   });
 }
+
+test('coupé sur tout le site tant que l\'interrupteur n\'est pas posé', async () => {
+  for (const chemin of ['/', '/blog', '/contact', '/produits', '/boites-de-vitesses-occasion']) {
+    for (const valeur of [false, undefined]) {
+      const html = await rendu({ currentPathWithoutLang: chemin, popupSortieActif: valeur });
+      assert.ok(!html.includes(MARQUEUR), `le popup est servi sur ${chemin} (popupSortieActif=${valeur})`);
+    }
+  }
+});
+
+test('l\'interrupteur suit POPUP_SORTIE_ENABLED (coupé par défaut)', () => {
+  const src = require('fs').readFileSync(path.join(__dirname, '../../src/app.js'), 'utf8');
+  const ligne = src.split('\n').find((l) => l.includes('res.locals.popupSortieActif'));
+  assert.ok(ligne, 'res.locals.popupSortieActif absent de app.js');
+  const calcul = ligne.slice(ligne.indexOf('=') + 1).trim().replace(/;$/, '');
+  const evaluer = (v) => {
+    const env = v === undefined ? {} : { POPUP_SORTIE_ENABLED: v };
+    return new Function('process', `return ${calcul};`)({ env });
+  };
+  assert.strictEqual(evaluer(undefined), false);
+  assert.strictEqual(evaluer(''), false);
+  assert.strictEqual(evaluer('off'), false);
+  assert.strictEqual(evaluer('on'), true);
+  assert.strictEqual(evaluer(' ON '), true);
+});
 
 const LANDINGS_DEVIS = [
   '/moteurs',
@@ -55,7 +84,7 @@ test('pas de popup sur une future landing du tunnel devis (variable `landing`)',
   assert.ok(!html.includes(MARQUEUR));
 });
 
-test('le popup reste servi sur le reste du site', async () => {
+test('rallumé, le popup revient sur le reste du site', async () => {
   for (const chemin of ['/', '/blog', '/contact', '/notre-histoire', '/boites-de-vitesses-occasion']) {
     const html = await rendu({ currentPathWithoutLang: chemin });
     assert.ok(html.includes(MARQUEUR), `le popup a disparu de ${chemin}`);
