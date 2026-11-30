@@ -34,7 +34,10 @@
  *   reference   : toute /reference/<réf> hors des 3 gardées, en noindex ;
  *   pieces-auto : toute /pieces-auto/* hors des 242 pages gardées, en noindex
  *                 (la racine /pieces-auto, page statique, n'est pas concernée) ;
- *   de          : toute la couche /de en noindex, pages gardées en ligne ;
+ *   de          : toute la couche /de en noindex, pages gardées en ligne —
+ *                 sauf la sélection de keep-de.txt (accueil, sommaire, 4
+ *                 catégories, fiches qui se vendent), remise dans Google le
+ *                 30/11/2026 pour le lancement en Allemagne ;
  *   products    : les fiches d'import sans signal (liste d'_id) et toutes les
  *                 copies distrimotor (préfixe SKU « DM- », décision de Killian
  *                 du 14/09/2026), en noindex. N'est allumée qu'après le contrôle
@@ -108,6 +111,11 @@ const REFERENCES_GARDER = new Set(POLITIQUE.references.garder);
 const REFERENCES_GARDER_LISTE = POLITIQUE.references.garder.slice();
 const PRODUITS_NOINDEX = new Set(POLITIQUE.produits.noindex);
 const PREFIXES_SKU = POLITIQUE.produits.prefixesSku.map((p) => String(p).trim().toUpperCase()).filter(Boolean);
+/* Pages allemandes gardées dans Google malgré « de » (listes/keep-de.txt). */
+const DE_GARDER_CHEMINS = new Set((POLITIQUE.de && POLITIQUE.de.garderChemins) || []);
+const DE_GARDER_CHEMINS_LISTE = ((POLITIQUE.de && POLITIQUE.de.garderChemins) || []).slice();
+const DE_GARDER_FICHES = new Set((POLITIQUE.de && POLITIQUE.de.garderFiches) || []);
+const DE_GARDER_FICHES_LISTE = ((POLITIQUE.de && POLITIQUE.de.garderFiches) || []).slice();
 
 /* ─── Familles actives ─────────────────────────────────────────────────────── */
 
@@ -213,6 +221,24 @@ function normaliserChemin(chemin) {
 }
 
 /**
+ * La page allemande fait-elle partie de la sélection remise dans Google
+ * (listes/keep-de.txt) ? Accepte un chemin ou une URL absolue — head.ejs
+ * l'appelle avec les href des hreflang. Une fiche se reconnaît à son _id
+ * final : le slug allemand est décoratif (la route résout par l'identifiant),
+ * le renommer ne doit pas la faire sortir de Google.
+ */
+function pageDeGardee(cheminOuUrl) {
+  let s = String(cheminOuUrl || '');
+  if (/^https?:\/\//i.test(s)) {
+    try { s = new URL(s).pathname; } catch (_) { return false; }
+  }
+  const bas = normaliserChemin(s).toLowerCase();
+  if (DE_GARDER_CHEMINS.has(bas)) return true;
+  const m = bas.match(/^\/de\/produits\/(?:[^/]*-)?([a-f0-9]{24})$/);
+  return Boolean(m && DE_GARDER_FICHES.has(m[1]));
+}
+
+/**
  * Décision pour une adresse du site :
  *   { famille: 'gone', statut: 410, lang } — l'article n'est plus servi ;
  *   { famille, noindex: true }             — la page sort de Google ;
@@ -233,6 +259,7 @@ function decisionChemin(chemin, familles = famillesActives()) {
   }
 
   if (familles.has('de') && (bas === '/de' || bas.startsWith('/de/'))) {
+    if (pageDeGardee(p)) return null;
     return { famille: 'de', noindex: true };
   }
 
@@ -340,10 +367,15 @@ function middleware(req, res, next) {
   if (!familles.size) return next();
 
   /* hreflang : quand la couche allemande sort de Google, les pages ne la
-     déclarent plus comme alternative (head.ejs). Les données hreflangTags
-     restent entières : le sélecteur FR/DE de l'en-tête et la bannière de
-     suggestion de langue en vivent. x-default reste le français. */
-  if (familles.has('de')) res.locals.seoHreflangSansDe = true;
+     déclarent plus comme alternative (head.ejs) — sauf les pages gardées
+     (keep-de.txt), que leur jumelle française continue d'annoncer et qui
+     l'annoncent en retour. Les données hreflangTags restent entières : le
+     sélecteur FR/DE de l'en-tête et la bannière de suggestion de langue en
+     vivent. x-default reste le français. */
+  if (familles.has('de')) {
+    res.locals.seoHreflangSansDe = true;
+    res.locals.seoDeGardee = pageDeGardee;
+  }
 
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   const decision = decisionChemin(req.path, familles);
@@ -543,6 +575,7 @@ module.exports = {
   retraitsEnCours,
   famillesEnRetrait,
   normaliserChemin,
+  pageDeGardee,
   decisionChemin,
   normaliserOverride,
   motifProduit,
@@ -563,5 +596,7 @@ module.exports = {
   cheminsDisparus,
   referencesGardees: () => REFERENCES_GARDER_LISTE.slice(),
   articlesGardes: () => BLOG_GARDER_LISTE.slice(),
+  cheminsDeGardes: () => DE_GARDER_CHEMINS_LISTE.slice(),
+  fichesDeGardees: () => DE_GARDER_FICHES_LISTE.slice(),
   viderCaches,
 };

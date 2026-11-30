@@ -531,6 +531,9 @@ app.get('/sitemap-vehicles.xml', seoController.getSitemapVehicles);
 app.get('/sitemap-references.xml', seoController.getSitemapReferences);
 app.get('/sitemap-blog.xml', seoController.getSitemapBlog);
 app.get('/sitemap-blog-de.xml', seoController.getSitemapBlogDe);
+/* Pages allemandes remises dans Google (keep-de.txt) : servi seulement quand
+   la famille « de » de SEO_PRUNE retire le reste de la couche allemande. */
+app.get('/sitemap-de-selection.xml', seoController.getSitemapDeSelection);
 /* Sitemaps de retrait (plan de reprise SEO, action A5.6) : ils n'existent que
    pendant les huit semaines qui suivent l'allumage d'une famille de SEO_PRUNE ;
    sinon la requête continue son chemin jusqu'au 404, comme avant. */

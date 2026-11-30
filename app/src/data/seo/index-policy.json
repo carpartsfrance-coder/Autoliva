@@ -6,6 +6,7 @@
   "blog.garder et piecesAuto.garder et references.garder sont des LISTES BLANCHES : quand leur famille est active, toute autre page de la famille passe en noindex, follow.",
   "disparus : adresses servies en 410 quand « gone » est actif (le contenu reste en base). produits.noindex + produits.prefixesSku : fiches en noindex quand « products » est actif ; le choix fait fiche par fiche dans l’admin (seo.indexOverride) passe devant.",
   "produits.rouverts : fiches de la liste du plan remises dans Google par lots (listes/products-fr-rouverts.tsv) ; elles ne sont plus dans produits.noindex.",
+  "de.garderChemins + de.garderFiches : pages allemandes qui RESTENT dans Google quand « de » est actif (listes/keep-de.txt) ; tout le reste de /de passe en noindex, follow.",
   "Les dates de bascule (lastmod des sitemaps de retrait) sont dans dates-bascule.json ou dans les variables SEO_PRUNE_SINCE_<FAMILLE>."
  ],
  "sources": {
@@ -36,6 +37,10 @@
   "products-fr-rouverts.tsv": {
    "lignes": 51,
    "sha256": "5129c0e9599953d95a33e31fe49224bc946beec40adb502edefa2d742eaf4bbb"
+  },
+  "keep-de.txt": {
+   "lignes": 54,
+   "sha256": "530f539aa64455874d81fe81bf8cf847f6e6c0eb3eea7e6363ed2897a38c6bc4"
   }
  },
  "disparus": {
@@ -12114,6 +12119,66 @@
    "6a90a7a80b34a4ae918c1e41",
    "6a90a7ac0b34a4ae918c1f6a",
    "6a90a7ae0b34a4ae918c1fce"
+  ]
+ },
+ "de": {
+  "garderChemins": [
+   "/de",
+   "/de/categorie",
+   "/de/categorie/achsen-differentiale",
+   "/de/categorie/getriebe",
+   "/de/categorie/mechatronik-steuergeraete",
+   "/de/categorie/transfergetriebe"
+  ],
+  "garderFiches": [
+   "689b8566dc12fd26168572be",
+   "6988d15b707eef3255a72556",
+   "6988d15b707eef3255a7255a",
+   "6988d15b707eef3255a7255d",
+   "6988d15b707eef3255a7256d",
+   "6988d15b707eef3255a72584",
+   "6988d15b707eef3255a72594",
+   "6988d15c707eef3255a72605",
+   "6988d15c707eef3255a7260c",
+   "6988d15c707eef3255a7260f",
+   "6988d15c707eef3255a7261f",
+   "6988d15c707eef3255a72627",
+   "6988d15c707eef3255a72636",
+   "6988d15c707eef3255a72637",
+   "6988d15c707eef3255a72639",
+   "6988d15c707eef3255a7264f",
+   "6988d15c707eef3255a72652",
+   "6988d15c707eef3255a72655",
+   "6988d15c707eef3255a72656",
+   "6988d15c707eef3255a72658",
+   "6988d15c707eef3255a72659",
+   "6988d15c707eef3255a72661",
+   "6988d15c707eef3255a72664",
+   "6988d15c707eef3255a7266d",
+   "6988d15c707eef3255a7266e",
+   "6988d15c707eef3255a72685",
+   "6988d15c707eef3255a7268b",
+   "6988d15c707eef3255a7268c",
+   "6988d15c707eef3255a7268d",
+   "6988d15c707eef3255a72698",
+   "6988d15c707eef3255a726a7",
+   "6988d15c707eef3255a726b1",
+   "6988d15c707eef3255a726b2",
+   "6988d15c707eef3255a726b3",
+   "6988d15c707eef3255a726b6",
+   "69ca49ca6fbd77c2c9a4cda5",
+   "69fc31033d06e328bcf66333",
+   "6a01fc78130ab38e827274df",
+   "6a17d276c294a3ab903231a9",
+   "6a31394866f755d18cbd6c7d",
+   "6a5203b452aab26c778103dd",
+   "6a67b15ca58249543763a177",
+   "6a905f710b34a4ae91879f04",
+   "6a905fe10b34a4ae9187aa68",
+   "6a905fe30b34a4ae9187aab9",
+   "6a905fe50b34a4ae9187ab10",
+   "6a90a78c0b34a4ae918c19c5",
+   "6a90a7af0b34a4ae918c2016"
   ]
  }
 }
