@@ -2,6 +2,12 @@
   Popup d'intention de sortie : email contre code promo BIENVENUE3.
   - Ne s'affiche QUE :
     * sur les pages publiques (pas /admin, /commande, /panier, /compte)
+    * JAMAIS sur les landings de demande de devis (moteurs, boîtes, ponts,
+      boîtes de transfert, suspension, 2→5 places, /devis) : le visiteur
+      vient d'une annonce pour remplir le formulaire, le popup « code promo »
+      le coupait dans son élan et le faisait partir (décision de Killian,
+      30/11/2026). Toute vue qui reçoit `landing` (tunnel devis commun) est
+      aussi exclue, pour que la prochaine landing le soit sans y penser.
     * pour les visiteurs anonymes (pas connectés)
     * une fois par 7 jours (cookie + sessionStorage)
     * après un délai minimum sur la page (5s) pour ne pas saouler
@@ -10,7 +16,8 @@
     * Mobile  : scroll-up rapide après scroll-down (proxy de "user about to leave")
 */%>
 <% var _eiPath = (typeof currentPathWithoutLang !== 'undefined' ? currentPathWithoutLang : (typeof currentPath === 'string' ? currentPath : '')).split('?')[0].split('#')[0]; %>
-<% var _showExitIntent = !/^\/(admin|commande|panier|compte|legal|sav|moteurs|transformation-5-places)(\/|$)/.test(_eiPath) && !(typeof currentUser !== 'undefined' && currentUser); %>
+<% var _eiLeadLanding = /^\/(moteurs|moteurs-reconditionnes|boites-vitesse|boites-vitesse-reconditionnees|ponts-differentiels|boites-de-transfert|suspension-pneumatique|suspension-pneumatique-camping-car|transformation-5-places|devis)(\/|$)/.test(_eiPath) || (typeof landing !== 'undefined' && !!landing); %>
+<% var _showExitIntent = !_eiLeadLanding && !/^\/(admin|commande|panier|compte|legal|sav)(\/|$)/.test(_eiPath) && !(typeof currentUser !== 'undefined' && currentUser); %>
 
 <% if (_showExitIntent) { %>
 <div id="exit-intent-popup" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ei-title">
