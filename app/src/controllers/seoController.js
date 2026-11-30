@@ -570,11 +570,15 @@ async function buildCategoryUrlsDe(req, baseUrl, dbConnected) {
   return urls;
 }
 
-async function buildProductUrlsDe(req, baseUrl, dbConnected) {
+/* `ids` : seulement ces fiches (sélection allemande de keep-de.txt) — on ne
+   relit pas 13 000 fiches pour en garder 48. */
+async function buildProductUrlsDe(req, baseUrl, dbConnected, { ids = null } = {}) {
   if (!dbConnected) return [];
+  if (Array.isArray(ids) && !ids.length) return [];
   const products = await Product.find({
     isPublished: { $ne: false },
     'localizations.de.translatedAt': { $ne: null },
+    ...(Array.isArray(ids) ? { _id: { $in: ids } } : {}),
   })
     .select('_id slug sku name imageUrl galleryUrls galleryTypes seo.indexOverride localizations.de.translatedAt localizations.de.slug localizations.de.name')
     .sort({ updatedAt: -1 })
@@ -712,8 +716,44 @@ const ENFANTS_DE = new Set(['sitemap-categories-de.xml', 'sitemap-products-de.xm
 function enfantsAnnonces() {
   const sansDe = seoIndexPolicy.familleActive('de');
   const enfants = ENFANTS.filter((e) => !(sansDe && ENFANTS_DE.has(e)));
+  /* « de » allumée : les pages allemandes gardées (keep-de.txt) ont leur
+     propre sitemap, à la place des trois sitemaps allemands complets. */
+  if (sansDe && selectionDeNonVide()) enfants.push(SITEMAP_SELECTION_DE);
   for (const famille of seoIndexPolicy.famillesEnRetrait()) enfants.push(`sitemap-retraits-${famille}.xml`);
   return enfants;
+}
+
+const SITEMAP_SELECTION_DE = 'sitemap-de-selection.xml';
+
+function selectionDeNonVide() {
+  return seoIndexPolicy.cheminsDeGardes().length + seoIndexPolicy.fichesDeGardees().length > 0;
+}
+
+/* Une adresse de sitemap qui reste dans Google malgré « de ». */
+function gardeeEnAllemand(u) {
+  return seoIndexPolicy.pageDeGardee(cheminDe(u.loc));
+}
+
+/**
+ * Contenu de sitemap-de-selection.xml : les pages de keep-de.txt qui existent
+ * vraiment en allemand. Une catégorie inactive ou une fiche non traduite (sa
+ * page allemande repart en 301 vers le français) n'y entre pas. L'accueil est
+ * annoncé sous sa canonique, avec la barre finale (/de/).
+ */
+async function buildSelectionDe(req, baseUrl, dbConnected) {
+  const abs = (p) => (baseUrl ? `${baseUrl}${p}` : p);
+  const chemins = seoIndexPolicy.cheminsDeGardes();
+  const pages = chemins
+    .filter((c) => !c.startsWith('/de/categorie/'))
+    .map((c) => ({ loc: abs(c === '/de' ? '/de/' : c), lastmod: '' }));
+  const [categories, fiches] = await Promise.all([
+    chemins.some((c) => c.startsWith('/de/categorie/')) ? buildCategoryUrlsDe(req, baseUrl, dbConnected) : [],
+    buildProductUrlsDe(req, baseUrl, dbConnected, { ids: seoIndexPolicy.fichesDeGardees() }),
+  ]);
+  const fichesIndexables = seoIndexPolicy.familleActive('products')
+    ? fiches.filter((u) => !seoIndexPolicy.produitNoindex(u.produit))
+    : fiches;
+  return [...pages, ...categories.filter(gardeeEnAllemand), ...fichesIndexables.filter(gardeeEnAllemand)];
 }
 
 /**
@@ -726,7 +766,10 @@ function servirSitemapDeRetire(req, res, next, urls) {
   if (!seoIndexPolicy.familleActive('de')) return false;
   if (!seoIndexPolicy.retraitsEnCours('de')) { next(); return true; }
   const jour = seoIndexPolicy.dateBascule('de');
-  sendXml(res, renderUrlset(urls.map((u) => ({ ...u, lastmod: jour })), { withImages: true }));
+  /* Les pages gardées (keep-de.txt) ne sortent pas : elles vivent dans
+     sitemap-de-selection.xml, avec leur vraie date. */
+  const retirees = urls.filter((u) => !gardeeEnAllemand(u));
+  sendXml(res, renderUrlset(retirees.map((u) => ({ ...u, lastmod: jour })), { withImages: true }));
   return true;
 }
 
@@ -777,7 +820,8 @@ const RETRAITS = {
       buildProductUrlsDe(req, baseUrl, dbConnected),
       buildBlogUrlsDe(baseUrl, dbConnected),
     ]);
-    return [...pages, ...categories, ...fiches, ...articles];
+    /* Les pages gardées (keep-de.txt) restent dans Google : pas de retrait. */
+    return [...pages, ...categories, ...fiches, ...articles].filter((u) => !gardeeEnAllemand(u));
   },
   async products(req, baseUrl, dbConnected) {
     const toutes = await buildProductsUrlsToutes(req, baseUrl, dbConnected);
@@ -967,6 +1011,22 @@ async function getSitemapProductsDe(req, res, next) {
   }
 }
 
+/* GET /sitemap-de-selection.xml — les pages allemandes remises dans Google
+   (keep-de.txt). N'existe que quand « de » est allumée : sans elle, les trois
+   sitemaps allemands complets les annoncent déjà ; la requête continue alors
+   vers le 404. */
+async function getSitemapDeSelection(req, res, next) {
+  try {
+    if (!seoIndexPolicy.familleActive('de') || !selectionDeNonVide()) return next();
+    const dbConnected = mongoose.connection.readyState === 1;
+    const baseUrl = getPublicBaseUrlFromReq(req);
+    const urls = await buildSelectionDe(req, baseUrl, dbConnected);
+    return sendXml(res, renderUrlset(urls, { withImages: true }));
+  } catch (err) {
+    return next(err);
+  }
+}
+
 function getRobotsTxt(req, res) {
   /* Même pollution Set-Cookie que sur sitemap : on nettoie. */
   res.removeHeader('Set-Cookie');
@@ -1105,6 +1165,7 @@ module.exports = {
   getSitemapReferences,
   getSitemapBlog,
   getSitemapBlogDe,
+  getSitemapDeSelection,
   getSitemapRetraits,
 };
 

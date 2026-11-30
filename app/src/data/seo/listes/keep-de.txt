@@ -1,0 +1,67 @@
+# Pages allemandes REMISES dans Google alors que la famille « de » de SEO_PRUNE
+# garde le reste de la couche /de hors de l'index (noindex, follow).
+#
+# Lot 1 — 30/11/2026 (lancement Allemagne) : l'accueil, le sommaire des
+# catégories, les 4 familles qui font les ventes (mécatroniques & calculateurs,
+# boîtes de vitesses, ponts & différentiels, boîtes de transfert) et les fiches
+# vendues au moins une fois depuis 12 mois, en stock, traduites, et indexables
+# en français. Écartées : moteurs, pièces uniques d'occasion, ruptures, service
+# de clonage, et la fiche 530003B500 (noindex côté français).
+#
+# Une ligne = une adresse absolue. Formes acceptées : /de, /de/categorie,
+# /de/categorie/<slug-de>, /de/produits/<slug-de>-<_id> (seul l'_id compte : le
+# slug allemand est décoratif). Puis : node scripts/generer-index-policy.js
+https://autoliva.com/de
+https://autoliva.com/de/categorie
+https://autoliva.com/de/categorie/mechatronik-steuergeraete
+https://autoliva.com/de/categorie/getriebe
+https://autoliva.com/de/categorie/achsen-differentiale
+https://autoliva.com/de/categorie/transfergetriebe
+https://autoliva.com/de/produits/mechatronik-dsg7-dq200-0am-0cw-generalueberholt-vag-mit-oel-und-hebel-0am325065-6988d15c707eef3255a726b6
+https://autoliva.com/de/produits/mechatronik-dsg6-dq250-generalueberholt-02e927770ad-aq-aj-02e325025-am-at-as-ae--6988d15c707eef3255a7264f
+https://autoliva.com/de/produits/edc-6dct250-dc4-continental-steuergeraet-generalueberholt-auf-vin-programmiert-6988d15c707eef3255a726b1
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-mercedes-4matic-fuer-klasse-a-cla-und-gl-6988d15b707eef3255a7255d
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-fuer-renault-kadjar-koleos-ii-und-nissan-6988d15b707eef3255a72584
+https://autoliva.com/de/produits/mechatronik-dsg7-dq380-dq381-0de-0gc-generalueberholt-mit-tcu-und-vin-programmie-6988d15b707eef3255a7255a
+https://autoliva.com/de/produits/generalueberholtes-verteilergetriebe-im-austausch-porsche-macan-95b-95b341010-6988d15c707eef3255a72658
+https://autoliva.com/de/produits/hinterachsdifferential-haldex-audi-volkswagen-seat-skoda-0cq525010h-0cq525010n-0-6988d15c707eef3255a7266e
+https://autoliva.com/de/produits/automatikgetriebe-multitronic-0aw-audi-a4-b8-a5-2-0-tdi-mmv-lla-ksr-lat-komplett-6988d15b707eef3255a7256d
+https://autoliva.com/de/produits/mechatronik-dsg7-dq500-0bh-im-austausch-fuer-volkswagen-audi-seat-und-skoda-6988d15c707eef3255a72652
+https://autoliva.com/de/produits/verteilergetriebe-atc400-generalueberholt-fuer-bmw-x3-e83-6988d15c707eef3255a7260f
+https://autoliva.com/de/produits/tcu-generalueberholt-dsg7-dq200-0am-0cw-fuer-vag-im-austausch-69fc31033d06e328bcf66333
+https://autoliva.com/de/produits/mechatronik-s-tronic-0b5-dl501-generalueberholt-fuer-audi-69ca49ca6fbd77c2c9a4cda5
+https://autoliva.com/de/produits/vorderachsdifferential-4matic-generalueberholt-mercedes-benz-gle-gle-coupe-gls-a-6988d15c707eef3255a726b3
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-ford-kuga-ii-2-0-tdci-awd-cv6w-4000-db-i-6988d15c707eef3255a72639
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-bmw-x5-e70-uebersetzung-3-64-6988d15c707eef3255a7260c
+https://autoliva.com/de/produits/verteilergetriebe-bmw-atc35l-generalueberholt-im-austausch-6988d15c707eef3255a72637
+https://autoliva.com/de/produits/generalueberholtes-verteilergetriebe-porsche-cayenne-958-3-0-3-6-4-8-s-gts-turbo-6988d15c707eef3255a72659
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-ford-edge-galaxy-mondeo-awd-ea1w-4000-aa-6988d15c707eef3255a72636
+https://autoliva.com/de/produits/mechatronik-dsg7-dq380-0de927711-generalueberholt-dsg7-dq380-dq381-nasskupplunge-6a905fe50b34a4ae9187ab10
+https://autoliva.com/de/produits/hinterachsdifferential-0cr525010s-generalueberholt-audi-volkswagen-6a31394866f755d18cbd6c7d
+https://autoliva.com/de/produits/getriebe-multitronic-0aw-gebraucht-fuer-audi-a4-b8-a5-8t-2-7-tdi-6988d15b707eef3255a72556
+https://autoliva.com/de/produits/generalueberholtes-austauschgetriebe-s-tronic-7-fuer-audi-s5-3-0-tfsi-v6-quattro-6988d15c707eef3255a72605
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-bmw-m2-m3-m4-f87-f80-f82-f83-uebersetzun-6988d15c707eef3255a7261f
+https://autoliva.com/de/produits/generalueberholtes-austauschgetriebe-audi-a1-1-4-tfsi-s-tronic-7-dq200-6a5203b452aab26c778103dd
+https://autoliva.com/de/produits/verteilergetriebe-jeep-cherokee-kl-4x4-generalueberholt-im-austausch-2-jahre-gar-6a01fc78130ab38e827274df
+https://autoliva.com/de/produits/hinterachse-hinterdifferential-generalueberholt-fuer-chevrolet-captiva-und-opel--6988d15c707eef3255a7268c
+https://autoliva.com/de/produits/mechatronik-dsg7-dq381-0gc927711-generalueberholt-dsg7-dq380-dq381-nasse-kupplun-6a905fe30b34a4ae9187aab9
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-bmw-x3-f25-x4-f26-uebersetzung-3-08-im-a-6988d15c707eef3255a726a7
+https://autoliva.com/de/produits/vorderachsdifferential-generalueberholt-bmw-x3-f25-x4-f26-x5-f15-x6-f16-31507592-6a90a78c0b34a4ae918c19c5
+https://autoliva.com/de/produits/generalueberholtes-verteilergetriebe-maserati-ghibli-levante-quattroporte-ref-67-6988d15c707eef3255a72685
+https://autoliva.com/de/produits/verteilergetriebe-bmw-atc45l-generalueberholt-fuer-x3-x4-x5-x6-6988d15c707eef3255a72655
+https://autoliva.com/de/produits/mechatronik-dsg6-dq250-02e927770aj-generalueberholt-dsg6-dq250-nasskupplungen-im-6a905fe10b34a4ae9187aa68
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-cadillac-ats-ref-23156307-im-austausch-m-6988d15c707eef3255a72698
+https://autoliva.com/de/produits/hinterachsdifferential-bmw-2-81-generalueberholt-im-austausch-6988d15c707eef3255a72627
+https://autoliva.com/de/produits/tcu-dl382-0ck927156s-generalueberholt-s-tronic-dl382-7-gaenge-im-austausch-6a905f710b34a4ae91879f04
+https://autoliva.com/de/produits/verteilergetriebe-bmw-atc13-generalueberholt-im-austausch-6988d15c707eef3255a72656
+https://autoliva.com/de/produits/hinterachsdifferential-generalueberholt-hyundai-kia-im-austausch-2-jahre-garanti-6988d15c707eef3255a7268d
+https://autoliva.com/de/produits/hinterachsdifferential-bmw-x3-f25-x4-f26-2-81-33107592014-generalueberholter-aus-6988d15c707eef3255a7268b
+https://autoliva.com/de/produits/generalueberholtes-verteilergetriebe-land-rover-freelander-2-2-2d-im-austausch-7-6988d15b707eef3255a72594
+https://autoliva.com/de/produits/verteilergetriebe-bmw-atc13-1-generalueberholt-serie-3-g20-serie-5-g30-und-x3-g0-6988d15c707eef3255a72661
+https://autoliva.com/de/produits/generalueberholtes-austauschgetriebe-bmw-x3-x5-e70-x6-e71-atc450-27107619776-6a90a7af0b34a4ae918c2016
+https://autoliva.com/de/produits/steuergeraet-getriebe-dsg-dq381-0gc927711-neu-originalhersteller-6a17d276c294a3ab903231a9
+https://autoliva.com/de/produits/verteilergetriebe-winkelgetriebe-audi-0av-409-053-generalueberholt-im-austausch--6988d15c707eef3255a726b2
+https://autoliva.com/de/produits/reparatursatz-mechatronik-dq200-0am-dsg7-neu-akkumulator-filter-und-dichtungen-o-6a67b15ca58249543763a177
+https://autoliva.com/de/produits/verteilergetriebe-bmw-atc700-fuer-x5-e70-und-x6-e71-e72-689b8566dc12fd26168572be
+https://autoliva.com/de/produits/verteilergetriebe-aktuator-bmw-atc400-atc500-atc700-generalueberholt-im-austausc-6988d15c707eef3255a7266d
+https://autoliva.com/de/produits/aktuator-fuer-verteilergetriebe-atc450-bmw-xdrive-generalueberholt-6988d15c707eef3255a72664
