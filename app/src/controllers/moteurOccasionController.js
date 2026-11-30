@@ -160,9 +160,70 @@ function generateQuoteRef() {
   return `AUT-${year}-${month}-${suffix}`;
 }
 
+/* Textes de l'accusé de réception, par type de demande. OCCASION = textes
+ * historiques (inchangés). RECOND = landing /moteurs-reconditionnes. */
+const ACK_TEXTS_OCCASION = {
+  preheader: "Retour d'un technicien sous 24h ouvrées.",
+  intro: 'Merci pour votre demande. Un technicien Autoliva va analyser votre véhicule et vous recontacter <strong>sous 24 heures ouvrées</strong>, par email ou téléphone.',
+  delayLabel: 'Délai de retour',
+  delayValue: '24h ouvrées max.',
+  trust: "Banc d'essai obligatoire · Kilométrage certifié · Garantie incluse sans franchise",
+  footer: "Autoliva — Spécialiste moteurs d'occasion testés et garantis.",
+};
+const ACK_TEXTS_RECOND = {
+  preheader: 'Un conseiller vous recontacte avec votre devis détaillé.',
+  intro: 'Merci pour votre demande. Un conseiller Autoliva vérifie la référence de votre moteur et vous recontacte <strong>par e-mail ou par téléphone</strong> avec votre devis détaillé.',
+  delayLabel: 'Livraison',
+  delayValue: '5 à 10 jours selon le moteur',
+  trust: 'Moteur reconditionné · Garantie 1 an · Livraison en 5 à 10 jours selon le moteur, sur palette ou en caisse',
+  footer: 'Autoliva — Moteurs reconditionnés en échange standard.',
+  stepsHtml: `        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">1</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Vérification de la référence.</strong> On identifie le code moteur de votre véhicule à partir de votre plaque, de votre VIN ou de votre code moteur.</p>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">2</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Devis détaillé par e-mail.</strong> Prix, transport, consigne (sur une ligne séparée), garantie de 1 an et délai de livraison.</p>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">3</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Échange standard.</strong> Vous recevez un moteur déjà remis à neuf, prêt à monter, puis vous nous renvoyez votre ancien moteur selon les modalités du devis. La consigne est remboursée après réception et contrôle.</p>
+            </td>
+          </tr>
+        </table>`,
+  text: (brandObj) => [
+    "Un conseiller vérifie la référence de votre moteur et vous recontacte par e-mail ou par téléphone avec votre devis détaillé.",
+    '',
+    'La suite :',
+    '• Vérification de la référence à partir de votre plaque, VIN ou code moteur',
+    '• Devis détaillé par e-mail : prix, transport, consigne (ligne séparée), garantie 1 an, délai',
+    "• Échange standard : vous recevez un moteur déjà remis à neuf, prêt à monter, puis vous renvoyez l'ancien moteur selon les modalités du devis",
+    '',
+    'Livraison en 5 à 10 jours selon le moteur, sur palette ou en caisse.',
+    '',
+    `Une question ? ${brandObj.PHONE_MOTEUR}`,
+  ],
+};
+
 /* Template HTML brandé pour l'accusé réception client.
  * Utilise des tables inline (compat email client maximale). */
-function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUrl, brandObj }) {
+function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUrl, brandObj, recond = false }) {
   const safeFirstName = firstName ? String(firstName).replace(/[<>&"]/g, '') : '';
   const safePlate = plate ? String(plate).replace(/[<>&"]/g, '') : '';
   const safeEngineType = engineTypeLabel || '—';
@@ -175,6 +236,10 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
   const phoneIntl = brandObj.PHONE_MOTEUR_INTL || '+33465848539';
   const phoneDisplay = brandObj.PHONE_MOTEUR || '04 65 84 85 39';
   const greeting = safeFirstName ? `Bonjour ${safeFirstName},` : 'Bonjour,';
+  // Demande venue de /moteurs-reconditionnes : textes propres au reconditionné en
+  // échange standard (garantie 1 an, livraison 5 à 10 jours, consigne). Sans
+  // `recond`, l'e-mail reste celui des moteurs d'occasion, inchangé.
+  const T = recond ? ACK_TEXTS_RECOND : ACK_TEXTS_OCCASION;
 
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -185,7 +250,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
 </head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#1f2937;">
 <!-- Preheader -->
-<div style="display:none;font-size:1px;color:#f4f5f7;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Demande ${quoteRef} bien reçue · Retour d'un technicien sous 24h ouvrées.</div>
+<div style="display:none;font-size:1px;color:#f4f5f7;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Demande ${quoteRef} bien reçue · ${T.preheader}</div>
 
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f4f5f7;padding:32px 12px;">
   <tr><td align="center">
@@ -209,7 +274,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <tr><td style="padding:36px 32px 24px;">
         <p style="margin:0 0 6px;font-size:13px;color:#10b981;font-weight:600;letter-spacing:0.02em;">Demande reçue le ${dateOnly} à ${timeOnly}</p>
         <h1 style="margin:0 0 14px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:#0f172a;">${greeting}</h1>
-        <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">Merci pour votre demande. Un technicien Autoliva va analyser votre véhicule et vous recontacter <strong>sous 24 heures ouvrées</strong>, par email ou téléphone.</p>
+        <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">${T.intro}</p>
       </td></tr>
 
       <!-- RÉCAP 2 COLONNES (4 fields, 2 par ligne) -->
@@ -228,11 +293,11 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
           <tr>
             <td style="padding:18px 20px;width:50%;border-right:1px solid #eef0f3;">
               <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">Type demandé</p>
-              <p style="margin:0;font-size:14px;color:#0f172a;">${safeEngineType}</p>
+              <p style="margin:0;font-size:14px;color:#0f172a;">${recond ? 'Moteur reconditionné (échange standard)' : safeEngineType}</p>
             </td>
             <td style="padding:18px 20px;width:50%;">
-              <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">Délai de retour</p>
-              <p style="margin:0;font-size:14px;color:#0f172a;">24h ouvrées max.</p>
+              <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">${T.delayLabel}</p>
+              <p style="margin:0;font-size:14px;color:#0f172a;">${T.delayValue}</p>
             </td>
           </tr>
         </table>
@@ -242,7 +307,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <tr><td style="padding:8px 32px 8px;">
         <h2 style="margin:0 0 16px;font-size:14px;font-weight:600;color:#475569;letter-spacing:-0.01em;">Comment ça se passe maintenant</h2>
 
-        <!-- Étape 1 -->
+${recond ? ACK_TEXTS_RECOND.stepsHtml : `        <!-- Étape 1 -->
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
           <tr>
             <td valign="top" width="28" style="padding-right:14px;">
@@ -292,13 +357,13 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
               <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Aucun moteur n'est expédié sans banc d'essai.</strong> Compression, étanchéité, endoscopie — même quand on doit sourcer le moteur pour vous.</p>
             </td>
           </tr>
-        </table>
+        </table>`}
       </td></tr>
 
       <!-- TRUST STRIP : une ligne discrète au lieu d'un gros bloc -->
       <tr><td style="padding:24px 32px 8px;">
         <p style="margin:0;padding:14px 18px;background:#fafbfc;border:1px solid #eef0f3;border-radius:8px;font-size:13px;color:#475569;text-align:center;line-height:1.5;">
-          Banc d'essai obligatoire · Kilométrage certifié · Garantie incluse sans franchise
+          ${T.trust}
         </p>
       </td></tr>
 
@@ -317,7 +382,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <!-- FOOTER -->
       <tr><td style="padding:18px 32px 28px;">
         <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
-          Autoliva — Spécialiste moteurs d'occasion testés et garantis.<br>
+          ${T.footer}<br>
           <a href="mailto:contact@autoliva.com" style="color:#94a3b8;text-decoration:underline;">contact@autoliva.com</a> · <a href="tel:${phoneIntl}" style="color:#94a3b8;text-decoration:none;">${phoneDisplay}</a> · <a href="${publicSite}" style="color:#94a3b8;text-decoration:underline;">autoliva.com</a><br>
           Vos données sont confidentielles et traitées conformément au RGPD. Référence à conserver : <strong style="color:#475569;font-family:'SF Mono',monospace;">${quoteRef}</strong>
         </p>
@@ -674,8 +739,19 @@ async function postDevis(req, res, next) {
           engineTypeLabel,
           baseUrl,
           brandObj: brand,
+          recond: isReconVariant,
         });
-        const ackText = [
+        const ackText = isReconVariant ? [
+          `Votre demande de devis Autoliva est bien reçue.`,
+          ``,
+          `N° de dossier : ${quoteRef}`,
+          form.plate ? `Véhicule : ${form.plate}` : null,
+          `Type demandé : Moteur reconditionné (échange standard)`,
+          ``,
+          ...ACK_TEXTS_RECOND.text(brand),
+          ``,
+          `L'équipe Autoliva`,
+        ].filter((l) => l !== null).join('\n') : [
           `Votre demande de devis Autoliva est bien reçue.`,
           ``,
           `N° de dossier : ${quoteRef}`,
@@ -838,7 +914,9 @@ async function postDevis(req, res, next) {
 
     return await renderPage(res, req, {
       form: buildInitialForm({ query: {} }),
-      successMessage: `Merci ${firstName || ''} ! Votre demande est bien reçue. Un technicien ${brand.NAME} vous recontacte sous 24h.`,
+      successMessage: isReconVariant
+        ? `Merci ${firstName || ''} ! Votre demande est bien reçue. Un conseiller ${brand.NAME} vérifie la référence et vous recontacte avec votre devis détaillé.`
+        : `Merci ${firstName || ''} ! Votre demande est bien reçue. Un technicien ${brand.NAME} vous recontacte sous 24h.`,
       // Conversion Google Ads (lead) — déclenchée sur la page de succès. ref = dédoublonnage,
       // email/phone (E.164) = suivi avancé des conversions (matching sans cookie).
       conversion: { ref: quoteRef, email: cleanEmail || '', phone: cleanPhone || '', value: 1 },
