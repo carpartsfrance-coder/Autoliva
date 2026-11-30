@@ -34,28 +34,36 @@
 </div>
 
 <!-- PREUVES : sous le formulaire sur mobile (order-3), sous l'accroche sur desktop (colonne gauche, ligne 2) -->
+<%
+  // Textes des 3 preuves : surchargés par variante (copy.proofs), sinon textes historiques de /moteurs.
+  var _proofs = (Array.isArray(copy.proofs) && copy.proofs.length === 3) ? copy.proofs : [
+    { title: 'Moteurs testés et certifiés', desc: "Contrôlés sur banc d'essai" },
+    { title: 'Livraison rapide sous 48 à 72h', desc: 'Partout en Europe' },
+    { title: copy.warrantyLabel, desc: 'Sans franchise kilométrique' },
+  ];
+%>
 <div class="order-3 lg:col-span-7 lg:col-start-1 lg:row-start-2">
 <!-- Mobile : liste verticale icône+texte (lisible, alignée) · Desktop : grille 3 colonnes -->
 <div class="flex flex-col divide-y divide-gray-800 md:grid md:grid-cols-3 md:gap-6 md:divide-y-0 mb-8 border-t border-gray-800 pt-2 md:pt-8">
 <div class="flex items-center gap-4 py-4 md:flex-col md:items-start md:py-0 md:gap-0">
 <svg class="w-7 h-7 md:w-8 md:h-8 text-brand-red md:text-white shrink-0 md:mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
 <div>
-<h3 class="font-bold text-sm mb-0.5 md:mb-1">Moteurs testés et certifiés</h3>
-<p class="text-xs text-brand-textgray">Contrôlés sur banc d'essai</p>
+<h3 class="font-bold text-sm mb-0.5 md:mb-1"><%= _proofs[0].title %></h3>
+<p class="text-xs text-brand-textgray"><%= _proofs[0].desc %></p>
 </div>
 </div>
 <div class="flex items-center gap-4 py-4 md:flex-col md:items-start md:py-0 md:gap-0">
 <svg class="w-7 h-7 md:w-8 md:h-8 text-brand-red md:text-white shrink-0 md:mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
 <div>
-<h3 class="font-bold text-sm mb-0.5 md:mb-1">Livraison rapide sous 48 à 72h</h3>
-<p class="text-xs text-brand-textgray">Partout en Europe</p>
+<h3 class="font-bold text-sm mb-0.5 md:mb-1"><%= _proofs[1].title %></h3>
+<p class="text-xs text-brand-textgray"><%= _proofs[1].desc %></p>
 </div>
 </div>
 <div class="flex items-center gap-4 py-4 md:flex-col md:items-start md:py-0 md:gap-0">
 <svg class="w-7 h-7 md:w-8 md:h-8 text-brand-red md:text-white shrink-0 md:mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
 <div>
-<h3 class="font-bold text-sm mb-0.5 md:mb-1"><%= copy.warrantyLabel %></h3>
-<p class="text-xs text-brand-textgray">Sans franchise kilométrique</p>
+<h3 class="font-bold text-sm mb-0.5 md:mb-1"><%= _proofs[2].title %></h3>
+<p class="text-xs text-brand-textgray"><%= _proofs[2].desc %></p>
 </div>
 </div>
 </div>
@@ -517,7 +525,7 @@ Envoyer ma demande
 <!-- BEGIN: Quality Promise Section -->
 <section class="py-20 bg-white text-center">
 <div class="max-w-[1400px] mx-auto px-6">
-<p class="text-brand-red font-bold text-sm tracking-wider uppercase mb-3">Notre promesse qualité</p>
+<p class="text-brand-red font-bold text-sm tracking-wider uppercase mb-3"><%= copy.qualityEyebrow || 'Notre promesse qualité' %></p>
 <h2 class="text-3xl font-bold mb-16"><%= copy.qualitySubtitle %></h2>
 <%
   var _stepIcons = {
@@ -527,7 +535,9 @@ Envoyer ma demande
     gear: 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4',
     cog: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z',
     shield: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
-    truck: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'
+    truck: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
+    check: 'M5 13l4 4L19 7',
+    swap: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4'
   };
   var _steps = (typeof copy !== 'undefined' && Array.isArray(copy.steps)) ? copy.steps : [];
 %>
@@ -555,6 +565,20 @@ Envoyer ma demande
 <% } %>
 <% }) %>
 </div>
+<% if (copy.showReprise) { %>
+<!-- Conditions de reprise de l'ancien moteur (échange standard) -->
+<div class="max-w-4xl mx-auto mt-14 text-left bg-brand-gray border border-gray-200 rounded-2xl p-6 md:p-8">
+<p class="text-brand-red font-bold text-sm tracking-wider uppercase mb-3">Consigne</p>
+<h3 class="text-2xl font-bold mb-3">Les conditions de reprise de votre ancien moteur</h3>
+<p class="text-sm md:text-base text-gray-600 mb-5 leading-relaxed">Une consigne est liée au retour de votre ancien moteur. Son montant, le délai de retour et le remboursement sont indiqués sur votre devis. L'ancien moteur n'est pas repris, et la consigne n'est pas remboursée, s'il présente :</p>
+<ul class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+<li class="bg-white border border-gray-200 border-l-4 border-l-brand-red rounded-lg px-4 py-3 text-sm font-bold text-gray-800">un trou dans le bloc</li>
+<li class="bg-white border border-gray-200 border-l-4 border-l-brand-red rounded-lg px-4 py-3 text-sm font-bold text-gray-800">des microfissures</li>
+<li class="bg-white border border-gray-200 border-l-4 border-l-brand-red rounded-lg px-4 py-3 text-sm font-bold text-gray-800">un vilebrequin cassé</li>
+</ul>
+<p class="text-xs md:text-sm text-gray-500">Ces conditions concernent uniquement la reprise de l'ancien moteur. Elles ne changent rien à la <%= (copy.warrantyLabel || '').toLowerCase() %> de votre moteur reconditionné.</p>
+</div>
+<% } %>
 </div>
 </section>
 <!-- END: Quality Promise Section -->
@@ -563,14 +587,22 @@ Envoyer ma demande
 <section class="bg-brand-dark py-16 text-white border-t border-b border-gray-800">
 <div class="max-w-[1400px] mx-auto px-6">
 <h2 class="text-2xl font-bold text-center mb-12">Pourquoi nous faire confiance ?</h2>
+<%
+  var _trust = (Array.isArray(copy.trust) && copy.trust.length === 4) ? copy.trust : [
+    { title: copy.warrantyLabel, desc: 'Moteur complet (hors accéssoires).' },
+    { title: 'Livraison rapide', desc: 'Expédition sous 48 à 72h partout en Europe.' },
+    { title: 'Moteurs testés', desc: "Chaque moteur est testé sur banc d'essai." },
+    { title: 'Service client réactif', desc: 'Une équipe à votre écoute 5j/7.' },
+  ];
+%>
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
 <div class="flex items-start gap-4">
 <div class="w-12 h-12 shrink-0 rounded-full border-2 border-brand-red flex items-center justify-center text-brand-red bg-brand-darker">
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
 <div>
-<h4 class="font-bold mb-1"><%= copy.warrantyLabel %></h4>
-<p class="text-xs text-gray-400">Moteur complet (hors accéssoires).</p>
+<h4 class="font-bold mb-1"><%= _trust[0].title %></h4>
+<p class="text-xs text-gray-400"><%= _trust[0].desc %></p>
 </div>
 </div>
 <div class="flex items-start gap-4">
@@ -578,8 +610,8 @@ Envoyer ma demande
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
 <div>
-<h4 class="font-bold mb-1">Livraison rapide</h4>
-<p class="text-xs text-gray-400">Expédition sous 48 à 72h partout en Europe.</p>
+<h4 class="font-bold mb-1"><%= _trust[1].title %></h4>
+<p class="text-xs text-gray-400"><%= _trust[1].desc %></p>
 </div>
 </div>
 <div class="flex items-start gap-4">
@@ -587,8 +619,8 @@ Envoyer ma demande
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
 <div>
-<h4 class="font-bold mb-1">Moteurs testés</h4>
-<p class="text-xs text-gray-400">Chaque moteur est testé sur banc d'essai.</p>
+<h4 class="font-bold mb-1"><%= _trust[2].title %></h4>
+<p class="text-xs text-gray-400"><%= _trust[2].desc %></p>
 </div>
 </div>
 <div class="flex items-start gap-4">
@@ -596,8 +628,8 @@ Envoyer ma demande
 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
 </div>
 <div>
-<h4 class="font-bold mb-1">Service client réactif</h4>
-<p class="text-xs text-gray-400">Une équipe à votre écoute 5j/7.</p>
+<h4 class="font-bold mb-1"><%= _trust[3].title %></h4>
+<p class="text-xs text-gray-400"><%= _trust[3].desc %></p>
 </div>
 </div>
 </div>
@@ -679,20 +711,36 @@ const popularEngines = [
     price: '7 990,00 €',
   },
 ];
+// Variante reconditionnée : on ne montre que les moteurs reconditionnés.
+const _engines = copy.onlyReconditioned
+  ? (function () {
+      const recond = popularEngines.filter(function (e) { return (e.badge || '').toLowerCase().indexOf('recond') !== -1; });
+      recond.splice(1, 0, {
+        img: '/images/moteurs/cayenne-s-gts-m48-02-recond.webp',
+        alt: 'Moteur Porsche Cayenne S / GTS 4.8 V8 M48.02 reconditionné chemisé fonte',
+        title: 'Moteur Cayenne S / GTS 4.8',
+        spec: 'M48.02 · V8 Atmo',
+        years: '2010 - 2014 (958)',
+        state: 'Reconditionné chemisé fonte',
+        badge: 'Reconditionné',
+      });
+      return recond;
+    })()
+  : popularEngines;
 %>
 <section class="bg-brand-gray py-20">
 <div class="max-w-[1400px] mx-auto px-6">
 <div class="flex justify-between items-end mb-8">
 <div>
-<h2 class="text-2xl font-bold uppercase tracking-wide">QUELQUES MOTEURS PASSÉS PAR NOTRE ATELIER</h2>
-<p class="text-sm text-gray-500 mt-2">Aperçu des moteurs livrés à nos clients ces derniers mois</p>
+<h2 class="text-2xl font-bold uppercase tracking-wide"><%= copy.enginesTitle || 'QUELQUES MOTEURS PASSÉS PAR NOTRE ATELIER' %></h2>
+<p class="text-sm text-gray-500 mt-2"><%= copy.enginesSubtitle || 'Aperçu des moteurs livrés à nos clients ces derniers mois' %></p>
 </div>
 </div>
 <div class="relative">
 <button type="button" data-engines-prev class="absolute -left-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-gray-600 hover:text-brand-red z-10" aria-label="Précédent"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button>
 <button type="button" data-engines-next class="absolute -right-5 top-1/2 -translate-y-1/2 w-10 h-10 bg-white rounded-full shadow-md flex items-center justify-center text-gray-600 hover:text-brand-red z-10" aria-label="Suivant"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></button>
-<div id="engines-carousel" class="flex overflow-x-auto gap-6 pb-8 pt-2 px-2 no-scrollbar snap-x scroll-smooth">
-<% popularEngines.forEach(function(eng) { %>
+<div id="engines-carousel" class="flex overflow-x-auto gap-6 pb-8 pt-2 px-2 no-scrollbar snap-x scroll-smooth<%= copy.onlyReconditioned ? ' md:justify-center' : '' %>">
+<% _engines.forEach(function(eng) { %>
 <div class="bg-white rounded-xl border border-gray-200 p-5 min-w-[280px] w-[280px] shrink-0 snap-start hover:shadow-lg transition relative">
 <% if (eng.badge) { %>
 <% const isRecond = eng.badge.toLowerCase().indexOf('recond') !== -1; %>
@@ -743,8 +791,8 @@ Demander mon devis
 <section class="bg-brand-gray pb-20 -mt-4 px-6">
 <div class="max-w-[1100px] mx-auto rounded-3xl bg-brand-dark text-white px-8 py-12 md:px-14 md:py-14 text-center shadow-xl">
 <p class="text-brand-red font-bold text-sm tracking-wider uppercase mb-3">Vous ne trouvez pas votre moteur ?</p>
-<h2 class="text-3xl md:text-4xl font-bold mb-4">On source votre moteur, même hors catalogue</h2>
-<p class="text-brand-textgray text-lg mb-9 max-w-2xl mx-auto">Donnez-nous votre plaque ou votre code moteur : on le trouve dans notre réseau et on vous envoie un devis personnalisé sous 24&nbsp;h.</p>
+<h2 class="text-3xl md:text-4xl font-bold mb-4"><%= copy.sourcingTitle || 'On source votre moteur, même hors catalogue' %></h2>
+<p class="text-brand-textgray text-lg mb-9 max-w-2xl mx-auto"><% if (copy.sourcingText) { %><%= copy.sourcingText %><% } else { %>Donnez-nous votre plaque ou votre code moteur : on le trouve dans notre réseau et on vous envoie un devis personnalisé sous 24&nbsp;h.<% } %></p>
 <div class="flex flex-col sm:flex-row gap-4 justify-center">
 <a href="#quote-form" data-cta="sourcing" class="inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-redhover text-white font-bold py-4 px-8 rounded-lg transition shadow-lg shadow-brand-red/30">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
@@ -799,7 +847,7 @@ Demander mon devis gratuit
 <img alt="Technicien Autoliva chargeant un moteur sur camion grue" class="w-full h-64 object-cover" src="/images/temoignages/chargement-camion-autoliva.webp" loading="lazy">
 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-5 pt-14">
 <h3 class="text-base sm:text-lg font-bold text-white leading-snug mb-1">Expédié partout en Europe</h3>
-<p class="text-xs sm:text-sm text-slate-300">Chargement atelier · 48-72h de livraison</p>
+<p class="text-xs sm:text-sm text-slate-300"><%= copy.deliveryCaption || 'Chargement atelier · 48-72h de livraison' %></p>
 </div>
 </div>
 </div>
@@ -820,6 +868,17 @@ Demander mon devis gratuit
 <a class="text-brand-red text-xs font-bold flex items-center gap-1 hover:underline" href="/faq">Voir toutes les FAQ <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></a>
 </div>
 <div class="space-y-4">
+<% if (Array.isArray(copy.faq) && copy.faq.length) { %>
+<% copy.faq.forEach(function (item, i) { %>
+<details class="<%= i < copy.faq.length - 1 ? 'border-b border-gray-100 pb-4 ' : '' %>group">
+<summary class="flex justify-between items-center cursor-pointer hover:text-brand-red transition list-none">
+<span class="text-sm font-semibold text-gray-700"><%= item.q %></span>
+<svg class="w-4 h-4 text-gray-400 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+</summary>
+<p class="text-xs text-gray-500 mt-3"><%= item.a %></p>
+</details>
+<% }) %>
+<% } else { %>
 <details class="border-b border-gray-100 pb-4 group">
 <summary class="flex justify-between items-center cursor-pointer hover:text-brand-red transition list-none">
 <span class="text-sm font-semibold text-gray-700">Les moteurs sont-ils vraiment testés ?</span>
@@ -855,6 +914,7 @@ Demander mon devis gratuit
 </summary>
 <p class="text-xs text-gray-500 mt-3">Oui — France, Belgique, Luxembourg, Allemagne, Espagne, Italie et toute l'Union Européenne.</p>
 </details>
+<% } %>
 </div>
 </div>
 
@@ -877,7 +937,7 @@ Demander mon devis gratuit
 <section class="bg-white pt-4 pb-16 px-6">
 <div class="max-w-[1100px] mx-auto rounded-3xl border border-gray-200 bg-brand-gray px-8 py-12 md:px-14 md:py-14 text-center">
 <h2 class="text-3xl md:text-4xl font-bold mb-4 text-gray-900">Une question sans réponse ?</h2>
-<p class="text-gray-600 text-lg mb-9 max-w-2xl mx-auto">Demandez votre devis gratuit : notre équipe technique vous répond sous 24&nbsp;h, par mail ou par téléphone, avec le prix, les photos et la disponibilité de votre moteur.</p>
+<p class="text-gray-600 text-lg mb-9 max-w-2xl mx-auto"><% if (copy.finalText) { %><%= copy.finalText %><% } else { %>Demandez votre devis gratuit : notre équipe technique vous répond sous 24&nbsp;h, par mail ou par téléphone, avec le prix, les photos et la disponibilité de votre moteur.<% } %></p>
 <div class="flex flex-col sm:flex-row gap-4 justify-center">
 <a href="#quote-form" data-cta="final-faq" class="inline-flex items-center justify-center gap-2 bg-brand-red hover:bg-brand-redhover text-white font-bold py-4 px-8 rounded-lg transition shadow-lg shadow-brand-red/30">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
@@ -888,7 +948,7 @@ Demander mon devis gratuit
 <%= brand.PHONE_MOTEUR %>
 </a>
 </div>
-<p class="text-xs text-gray-400 mt-6">Réponse sous 24&nbsp;h ouvrées · Devis 100&nbsp;% gratuit et sans engagement</p>
+<p class="text-xs text-gray-400 mt-6"><% if (copy.finalNote) { %><%= copy.finalNote %><% } else { %>Réponse sous 24&nbsp;h ouvrées · Devis 100&nbsp;% gratuit et sans engagement<% } %></p>
 </div>
 </section>
 <!-- END: CTA Final -->
