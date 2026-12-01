@@ -94,7 +94,24 @@ function getStatusBadge(status, manualStatus) {
   return badges[status] || { label: status || '—', className: 'bg-slate-100 text-slate-500' };
 }
 
-function getCaptureSourceLabel(captureSource) {
+/**
+ * Étiquette de la source d'un lead (liste « Leads à traiter », fiche, connecteur).
+ * `lead` (facultatif) : le document, pour les sources dont l'étiquette dépend de
+ * la demande.
+ *
+ * /moteurs et /moteurs-reconditionnes enregistrent tous deux
+ * captureSource = 'landing_moteurs' : l'étiquette suit donc ce que le client a
+ * demandé (« Type demandé » = requested.vehicle), pas la page. Sans ça, les
+ * demandes de moteur reconditionné de la campagne Google Ads s'affichaient
+ * « Moteur occasion » et ont été traitées comme des demandes d'occasion
+ * (constat du 01/12/2026).
+ */
+function getCaptureSourceLabel(captureSource, lead) {
+  if (captureSource === 'landing_moteurs' && lead) {
+    const demande = String((lead.requested && lead.requested.vehicle) || '').toLowerCase();
+    if (demande.includes('recondition')) return { label: 'Moteur reconditionné', className: 'bg-red-50 text-red-700' };
+    if (demande.includes('à préciser')) return { label: 'Moteur (état à préciser)', className: 'bg-red-50 text-red-700' };
+  }
   const labels = {
     user: { label: 'Compte', className: 'bg-indigo-50 text-indigo-700' },
     guest_checkout: { label: 'Guest checkout', className: 'bg-purple-50 text-purple-700' },
@@ -430,7 +447,7 @@ function toCardModel(c, now = new Date()) {
     totalAmount: formatEuro(c.totalAmountCents),
     totalAmountCents: c.totalAmountCents || 0,
     captureSource: c.captureSource || '',
-    captureBadge: getCaptureSourceLabel(c.captureSource),
+    captureBadge: getCaptureSourceLabel(c.captureSource, c),
     status: c.status,
     manualStatus: c.manualStatus || null,
     /* Leads devis moteur/boîte : le badge reflète le pipeline devis
@@ -834,7 +851,7 @@ async function getAdminLeadDetail(req, res, next) {
         firstName: cart.firstName,
         lastName: cart.lastName,
         captureSource: cart.captureSource,
-        captureSourceLabel: getCaptureSourceLabel(cart.captureSource).label,
+        captureSourceLabel: getCaptureSourceLabel(cart.captureSource, cart).label,
         requested: {
           vehicle: requested.vehicle || '',
           vin: requested.vin || '',

@@ -463,6 +463,47 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
+/* E-mail d'alerte interne d'une demande moteur. Son objet et son titre disent
+ * ce que le client a demandé (`conditionLabel` : « Moteur reconditionné »,
+ * « Moteur d'occasion », « Moteur (état à préciser) ») et la page d'où il
+ * vient : avant le 01/12/2026, toutes les demandes partaient en
+ * « [Moteur occasion] », y compris celles de /moteurs-reconditionnes. */
+function buildInternalNotification({ quoteRef, displayName, email, phone, plate, conditionLabel, engineTypeLabel, message, pagePath }) {
+  const demande = conditionLabel || "Moteur d'occasion";
+  const etiquette = /recondition/i.test(demande) ? 'Moteur reconditionné'
+    : /préciser/i.test(demande) ? 'Moteur — état à préciser'
+    : 'Moteur occasion';
+  const typeDemande = `${demande}${engineTypeLabel ? ' · ' + engineTypeLabel : ''}`;
+  const page = pagePath || LANDING_PATH;
+
+  const subject = `[${etiquette}] ${quoteRef} — ${displayName}${plate ? ` — ${plate}` : ''}`.slice(0, 180);
+  const html = `
+      <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">
+        <h2 style="margin:0 0 8px 0;">Nouveau lead — ${escapeHtml(demande)}</h2>
+        <p style="margin:0 0 12px 0;"><strong>N° de dossier :</strong> <code style="background:#f3f4f6;padding:2px 6px;border-radius:4px;">${escapeHtml(quoteRef)}</code></p>
+        <p style="margin:0 0 12px 0;"><strong>Type demandé :</strong> ${escapeHtml(typeDemande)}</p>
+        <p style="margin:0 0 12px 0;"><strong>Source :</strong> ${CAPTURE_SOURCE} (page ${escapeHtml(page)})</p>
+        <p style="margin:0 0 12px 0;"><strong>Nom :</strong> ${escapeHtml(displayName)}</p>
+        ${email ? `<p style="margin:0 0 12px 0;"><strong>Email :</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>` : ''}
+        ${phone ? `<p style="margin:0 0 12px 0;"><strong>Téléphone :</strong> <a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a></p>` : ''}
+        ${plate ? `<p style="margin:0 0 12px 0;"><strong>Immat/châssis/code :</strong> ${escapeHtml(plate)}</p>` : ''}
+        ${message ? `<hr/><p style="margin:0 0 8px 0;"><strong>Message :</strong></p><div style="font-size:14px;">${escapeHtml(message).replace(/\r?\n/g, '<br/>')}</div>` : ''}
+        <p style="margin-top:16px;color:#6b7280;font-size:12px;">Détails complets dans /admin/devis-moteurs et /admin/activite-panier (filtre : Landing moteurs).</p>
+      </div>`.trim();
+  const text = [
+    `Nouveau lead — ${demande}`,
+    `N° de dossier: ${quoteRef}`,
+    `Type demandé: ${typeDemande}`,
+    `Source: ${CAPTURE_SOURCE} (page ${page})`,
+    `Nom: ${displayName}`,
+    email ? `Email: ${email}` : '',
+    phone ? `Téléphone: ${phone}` : '',
+    plate ? `Immat/châssis/code: ${plate}` : '',
+    message ? `\nMessage:\n${message}` : '',
+  ].filter(Boolean).join('\n');
+  return { subject, html, text };
+}
+
 function getClientIp(req) {
   const xfwd = req && req.headers ? req.headers['x-forwarded-for'] : null;
   const fromHeader = Array.isArray(xfwd)
@@ -689,32 +730,17 @@ async function postDevis(req, res, next) {
     const quoteRef = generateQuoteRef();
 
     // 1) Email interne (notification commercial)
-    const internalSubject = `[Moteur occasion] ${quoteRef} — ${displayName}${form.plate ? ` — ${form.plate}` : ''}`.slice(0, 180);
-    const internalHtml = `
-      <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">
-        <h2 style="margin:0 0 8px 0;">Nouveau lead — Moteur d'occasion</h2>
-        <p style="margin:0 0 12px 0;"><strong>N° de dossier :</strong> <code style="background:#f3f4f6;padding:2px 6px;border-radius:4px;">${escapeHtml(quoteRef)}</code></p>
-        <p style="margin:0 0 12px 0;"><strong>Source :</strong> ${CAPTURE_SOURCE} (landing /moteurs)</p>
-        <p style="margin:0 0 12px 0;"><strong>Nom :</strong> ${escapeHtml(displayName)}</p>
-        ${cleanEmail ? `<p style="margin:0 0 12px 0;"><strong>Email :</strong> <a href="mailto:${escapeHtml(cleanEmail)}">${escapeHtml(cleanEmail)}</a></p>` : ''}
-        ${cleanPhone ? `<p style="margin:0 0 12px 0;"><strong>Téléphone :</strong> <a href="tel:${escapeHtml(cleanPhone)}">${escapeHtml(cleanPhone)}</a></p>` : ''}
-        ${form.plate ? `<p style="margin:0 0 12px 0;"><strong>Immat/châssis/code :</strong> ${escapeHtml(form.plate)}</p>` : ''}
-        ${engineTypeLabel ? `<p style="margin:0 0 12px 0;"><strong>Type demandé :</strong> ${escapeHtml(engineTypeLabel)}</p>` : ''}
-        ${form.message ? `<hr/><p style="margin:0 0 8px 0;"><strong>Message :</strong></p><div style="font-size:14px;">${escapeHtml(form.message).replace(/\r?\n/g, '<br/>')}</div>` : ''}
-        <p style="margin-top:16px;color:#6b7280;font-size:12px;">Détails complets dans /admin/activite-panier (filtre: Moteur occasion).</p>
-      </div>`.trim();
-
-    const internalText = [
-      `Nouveau lead — Moteur d'occasion`,
-      `N° de dossier: ${quoteRef}`,
-      `Source: ${CAPTURE_SOURCE} (landing /moteurs)`,
-      `Nom: ${displayName}`,
-      cleanEmail ? `Email: ${cleanEmail}` : '',
-      cleanPhone ? `Téléphone: ${cleanPhone}` : '',
-      form.plate ? `Immat/châssis/code: ${form.plate}` : '',
-      engineTypeLabel ? `Type demandé: ${engineTypeLabel}` : '',
-      form.message ? `\nMessage:\n${form.message}` : '',
-    ].filter(Boolean).join('\n');
+    const { subject: internalSubject, html: internalHtml, text: internalText } = buildInternalNotification({
+      quoteRef,
+      displayName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      plate: form.plate,
+      conditionLabel,
+      engineTypeLabel,
+      message: form.message,
+      pagePath: (VARIANTS[variant] || VARIANTS.occasion).path,
+    });
 
     try {
       await emailService.sendEmail({
@@ -930,5 +956,5 @@ module.exports = {
   getLanding,
   postDevis,
   buildAckEmailHtml,
-  _internal: { LANDING_DATA, CAPTURE_SOURCE, LANDING_PATH },
+  _internal: { LANDING_DATA, CAPTURE_SOURCE, LANDING_PATH, buildInternalNotification },
 };
