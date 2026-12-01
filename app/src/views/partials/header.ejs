@@ -180,16 +180,12 @@
 <div class="ml-auto flex items-center gap-3">
 <% if (currentUser) { %>
 <% const userAccountType = currentUser.accountType === 'pro' ? 'pro' : 'particulier'; %>
-<% const userDiscountPercent = typeof currentUser.discountPercent === 'number' ? currentUser.discountPercent : 0; %>
 <% const userDisplayName = userAccountType === 'pro' && currentUser.companyName ? currentUser.companyName : `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim(); %>
 <div class="hidden xl:flex items-center bg-slate-100 rounded-full px-4 py-2">
 <div class="flex flex-col leading-tight text-right">
 <div class="text-xs font-bold text-slate-900"><%= userDisplayName || t('nav.account') %></div>
 <div class="text-[10px] font-black uppercase tracking-widest <%= userAccountType === 'pro' ? 'text-primary' : 'text-slate-600' %>">
 <%= userAccountType === 'pro' ? t('header.pro') : t('header.individual') %>
-<% if (userDiscountPercent > 0) { %>
- • <%= t('header.discount') %> <%= userDiscountPercent %>%
-<% } %>
 </div>
 </div>
 </div>

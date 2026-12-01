@@ -10,6 +10,11 @@ function clampPercent(value) {
   return Math.min(100, Math.max(0, n));
 }
 
+/* Remise compte (pro) supprimée le 01/12/2026, décision de Killian : plus aucune
+   remise par compte client, même si un ancien taux reste en base
+   (User.discountPercent). Les codes promo restent actifs. */
+const REMISE_COMPTE_ACTIVE = false;
+
 function computeClientDiscountCents(itemsSubtotalCents, clientDiscountPercent) {
   const subtotal = clampCents(itemsSubtotalCents);
   const pct = clampPercent(clientDiscountPercent);
@@ -41,7 +46,8 @@ function computePricing({ itemsSubtotalCents, shippingCostCents, clientDiscountP
   // ne se remise pas et n'est jamais réduite par un code promo.
   const consigne = clampCents(consigneChargeCents);
 
-  const clientDiscountCents = computeClientDiscountCents(itemsSubtotal, clientDiscountPercent);
+  const clientPct = REMISE_COMPTE_ACTIVE ? clientDiscountPercent : 0;
+  const clientDiscountCents = computeClientDiscountCents(itemsSubtotal, clientPct);
   const afterClient = Math.max(0, itemsSubtotal - clientDiscountCents);
 
   const promoDiscountCents = computePromoDiscountCents(afterClient, promo);
@@ -52,7 +58,7 @@ function computePricing({ itemsSubtotalCents, shippingCostCents, clientDiscountP
   return {
     itemsSubtotalCents: itemsSubtotal,
     shippingCostCents: shipping,
-    clientDiscountPercent: clampPercent(clientDiscountPercent),
+    clientDiscountPercent: clampPercent(clientPct),
     clientDiscountCents,
     promoCode: promo && promo.code ? String(promo.code) : '',
     promoDiscountCents,

@@ -104,23 +104,10 @@
               <div class="text-sm font-semibold text-slate-900">Remise Client</div>
             </div>
 
-            <form action="/admin/clients/<%= customer.id %>/remise" class="mt-5" method="POST">
-              <div class="flex items-center justify-between">
-                <div class="text-[10px] font-semibold uppercase tracking-widest text-slate-400">Taux de remise (%)</div>
-                <div class="text-sm font-semibold text-primary" id="discountValue"><%= typeof customer.discountPercent !== 'undefined' ? customer.discountPercent : 0 %>%</div>
-              </div>
-
-              <div class="mt-4 flex items-center gap-4">
-                <input class="flex-1" id="discountRange" max="100" min="0" step="0.01" type="range" value="<%= typeof customer.discountPercent !== 'undefined' ? customer.discountPercent : 0 %>" />
-                <div class="w-24">
-                  <input class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900" id="discountNumber" max="100" min="0" name="discountPercent" step="0.01" type="number" value="<%= typeof customer.discountPercent !== 'undefined' ? customer.discountPercent : 0 %>" />
-                </div>
-              </div>
-
-              <button class="mt-5 w-full btn btn-primary" type="submit">
-                Enregistrer
-              </button>
-            </form>
+            <%# Remise compte supprimée le 01/12/2026 (décision de Killian) : le site
+                n'applique plus aucune remise par client (services/pricing.js), même si
+                un ancien taux reste en base. Pour un geste commercial : un code promo. %>
+            <p class="mt-4 text-sm text-slate-600">La remise par compte client est désactivée sur le site. Pour un geste commercial, créez un code promo.</p>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-6" data-notes-widget data-entity-type="client" data-entity-id="<%= customer ? customer.id : '' %>"></div>
