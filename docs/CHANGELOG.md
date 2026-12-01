@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 — SEO : lot 2, 50 fiches remises dans Google
+
+Suite de l'audit SEO du 11/11/2026 (problème 1 : fiches en stock cachées à Google). Le lot 1 (50 fiches, mis en ligne le 11/11) répond partout « index, follow ». Search Console : aucune action manuelle ; clics des 28 derniers jours 6,46 k contre 6,6 k avant (−2 %).
+
+- **50 fiches ajoutées** dans `src/data/seo/listes/products-fr-rouverts.tsv`, lot `2026-12-01-lot2` : 26 ponts et différentiels (BMW, Mercedes, Toyota Land Cruiser 80/100/Prado 120), 24 boîtes de transfert et coupleurs (BMW, Mercedes, Mini, Land Rover, Porsche, Volkswagen, Audi, Volvo, Jeep, Chevrolet/Opel, Mitsubishi, Jaguar, Alfa Romeo, Ford 8F35). Aucune mécatronique : toutes les candidates étaient dans le lot 1.
+- **Contrôle en ligne de chaque fiche** : réponse 200, balise robots encore « noindex », JSON-LD Product en stock avec un prix, au moins 120 mots de description.
+- **Écartées (9 fiches jumelles)** : leur référence (mpn) figure déjà dans une adresse de `sitemap-products.xml` — 33107572054, 33107524319, K2GW4000ED, 530003B500, 23156307, 2043500714, 0CP409053E, 331004BA0C, 331003KA0B.
+- **Gardées pour plus tard** : 120 fiches valides, dont 51 de modèles hors marché français (Hilux Vigo, Fortuner, Hiace, 4Runner, Palisade, Infiniti QX…) et 8 modèles Toyota peu vendus en France (Land Cruiser 70/105, Highlander 2.0T/3.5, Hilux essence), mis en dernier.
+- `index-policy.json` régénéré (`node scripts/generer-index-policy.js`) : 100 fiches rouvertes au total. `npm test` : 1 343 tests passent, 0 échec.
+
 ## 2026-11-21 — Pied de page : lien vers LEDVROOM
 
 ledvroom.com (éclairage LED auto et moto, ouvert le 8 novembre 2026) n'a aucun lien entrant : le 21 novembre, Search Console y comptait 384 pages indexées et 33 502 « détectées, actuellement non indexées ». Un lien depuis autoliva.com donne à Google une raison de plus de l'explorer.
