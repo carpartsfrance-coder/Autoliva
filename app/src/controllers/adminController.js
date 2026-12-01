@@ -12501,6 +12501,7 @@ function mapAndValidateImportProduct(raw, ctx) {
     if (resolved.unknown.length) warnings.push(`Bloc(s) d'information inconnu(s) ignoré(s) : ${resolved.unknown.join(', ')}.`);
   }
 
+  const optionsCreation = importOptionsAjouter(raw, ctx, [], errors);
   if (errors.length) return { errors, warnings, createData: null, statut };
 
   // Réserve le slug pour éviter les collisions intra-lot.
@@ -12544,6 +12545,8 @@ function mapAndValidateImportProduct(raw, ctx) {
     faqs,
     relatedBlogPostIds: [],
     infoBlockIds,
+    options: optionsCreation || [],
+    optionTemplateIds: extractProductOptionTemplateObjectIds(optionsCreation || []),
     media: { videoUrl: '' },
     seo: { metaTitle, metaDescription },
     isPublished,
@@ -12560,6 +12563,35 @@ function mapAndValidateImportProduct(raw, ctx) {
   };
 
   return { errors: [], warnings, createData, statut };
+}
+
+/* Options de la bibliothèque (« Options produit ») ajoutées par leur clé :
+   "options_ajouter": ["garantie_main_oeuvre"]. Les options déjà sur la fiche
+   sont gardées et une clé déjà présente n'est pas ajoutée deux fois. Renvoie
+   la liste complète, ou null s'il n'y a rien à ajouter. */
+function importOptionsAjouter(raw, ctx, existingOptions, errors) {
+  if (!importHas(raw, 'options_ajouter')) return null;
+  if (!Array.isArray(raw.options_ajouter)) {
+    errors.push('« options_ajouter » doit être un tableau de clés d\'options.');
+    return null;
+  }
+  const actuelles = productOptions.normalizeProductOptions(Array.isArray(existingOptions) ? existingOptions : []);
+  const presentes = new Set(actuelles.map((o) => importStr(o && o.key)));
+  const ajout = [];
+  for (const cle of importStrArray(raw.options_ajouter)) {
+    if (presentes.has(cle)) continue;
+    const modele = ctx.optionTemplatesByKey ? ctx.optionTemplatesByKey.get(cle) : null;
+    if (!modele) {
+      errors.push(`Option « ${cle} » introuvable dans la bibliothèque des options produit.`);
+      continue;
+    }
+    const option = productOptions.buildOptionFromTemplate(modele);
+    if (option) {
+      ajout.push(option);
+      presentes.add(cle);
+    }
+  }
+  return ajout.length ? [...actuelles, ...ajout] : null;
 }
 
 // Présence d'une clé dans le JSON (patch partiel : seuls les champs présents
@@ -12784,6 +12816,12 @@ function buildImportUpdate(raw, ctx, existing) {
   // IMAGES : téléchargées et appliquées dans la boucle d'import (asynchrone),
   // cf. postAdminImportProducts (champ `images` + `images_mode`).
 
+  const optionsMaj = importOptionsAjouter(raw, ctx, existing.options, errors);
+  if (optionsMaj) {
+    set.options = optionsMaj;
+    set.optionTemplateIds = extractProductOptionTemplateObjectIds(optionsMaj);
+  }
+
   return { errors, warnings, set };
 }
 
@@ -12822,7 +12860,12 @@ async function postAdminImportProducts(req, res) {
     const infoBlockDocs = await InfoBlock.find({}).select('_id slug').lean();
     const infoBlockBySlug = new Map(infoBlockDocs.map((b) => [importStr(b.slug).toLowerCase(), b._id]));
 
-    const ctx = { categoryNames, shippingByName, existingSlugById, infoBlockBySlug, batchSlugs: new Set() };
+    const optionTemplateDocs = await ProductOptionTemplate.find({}).lean();
+    const optionTemplatesByKey = new Map(
+      optionTemplateDocs.map((t) => [importStr(t.key), t]).filter(([k]) => k)
+    );
+
+    const ctx = { categoryNames, shippingByName, existingSlugById, infoBlockBySlug, optionTemplatesByKey, batchSlugs: new Set() };
 
     /* Politique d'indexation (plan de reprise SEO du 14/09/2026, action A5.7,
        décision 3) : un lot de plus de 3 fiches, c'est un catalogue fournisseur
