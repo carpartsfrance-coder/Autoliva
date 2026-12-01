@@ -56,7 +56,7 @@ function resumeLead(lead, work, now = new Date()) {
   return {
     id,
     received_at: iso(w.receivedAt),
-    source: getCaptureSourceLabel(l.captureSource).label,
+    source: getCaptureSourceLabel(l.captureSource, l).label,
     client: nomClient(l),
     client_email: l.email || null,
     has_phone: !!l.phone,

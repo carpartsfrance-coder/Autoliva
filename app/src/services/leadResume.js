@@ -44,8 +44,14 @@ function resumeDemande(c) {
      pas une pièce. */
   const ref = String(r.ref || '').trim();
   const refEstDossier = /^AUT-\d{4}-/i.test(ref) || ['landing_moteurs', 'landing_boites', 'landing_ponts'].includes(c.captureSource || '');
+  /* « reconditionné » est retiré là où tout l'est (landing ponts : redondant),
+     mais gardé pour les moteurs : /moteurs et /moteurs-reconditionnes partagent
+     la même source, l'état est la seule chose qui dit ce que veut le client. */
+  const garderEtat = c.captureSource === 'landing_moteurs';
   let piece = (m && m[1].trim()) || (refEstDossier ? '' : ref)
-    || (vehiculeEstPiece ? vehiculeBrut.replace(/\s*[—-]\s*échange standard$/i, '').replace(/\s+reconditionn[ée]e?(\(e\))?s?$/i, '') : '')
+    || (vehiculeEstPiece
+      ? (garderEtat ? vehiculeBrut : vehiculeBrut.replace(/\s*[—-]\s*échange standard$/i, '').replace(/\s+reconditionn[ée]e?(\(e\))?s?$/i, ''))
+      : '')
     || (items[0] && items[0].name) || '';
   if (!piece && msg) piece = msg.split('\n')[0].slice(0, 80);
   if (!piece) piece = PIECE_PAR_SOURCE[c.captureSource] || '';
