@@ -68,6 +68,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const dmRefaites = require('../src/services/dmRefaites');
 
 const RACINE = path.join(__dirname, '..');
 const DOSSIER_LISTES = path.join(RACINE, 'src', 'data', 'seo', 'listes');
@@ -190,7 +191,7 @@ function construirePolitique(brut) {
     if (skuParId.get(id) !== String(sku || '').trim()) {
       throw new Error(`${LISTE_ROUVERTS} : SKU différent de la liste du plan (${skuParId.get(id)}) : ${l}`);
     }
-    if (PREFIXES_SKU_NOINDEX.some((p) => String(sku || '').trim().toUpperCase().startsWith(p))) {
+    if (!dmRefaites.estRefaite(sku) && PREFIXES_SKU_NOINDEX.some((p) => String(sku || '').trim().toUpperCase().startsWith(p))) {
       throw new Error(`${LISTE_ROUVERTS} : préfixe toujours retiré, la fiche resterait hors de Google : ${l}`);
     }
     if (!String(lot || '').trim()) throw new Error(`${LISTE_ROUVERTS} : lot manquant : ${l}`);

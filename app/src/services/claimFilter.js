@@ -42,6 +42,7 @@
  */
 
 const POLITIQUE = require('../data/seo/claims-policy.json');
+const dmRefaites = require('./dmRefaites');
 
 const FAMILLE_PAR_DEFAUT = POLITIQUE.familleParDefaut || 'AUTRES';
 const FAMILLE_LANDING = POLITIQUE.familleLandingVehicule || 'PAGES-VEHICULE';
@@ -61,6 +62,8 @@ PREFIXES.sort((a, b) => b.prefixe.length - a.prefixe.length);
 function familleDuSku(sku) {
   const s = String(sku || '').trim().toUpperCase();
   if (!s) return FAMILLE_PAR_DEFAUT;
+  /* Copie distrimotor refaite (listes/dm-refaites.txt) : fiche ordinaire. */
+  if (dmRefaites.estRefaite(s)) return FAMILLE_PAR_DEFAUT;
   for (const { prefixe, cle } of PREFIXES) {
     if (s.startsWith(prefixe)) return cle;
   }

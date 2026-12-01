@@ -1,0 +1,6 @@
+# Copies distrimotor (SKU DM-) REFAITES : texte à nous, bon état (neuf ou
+# reconditionné), vraie photo, prix sous celui de Distrimotor.
+# Une ligne par SKU. Une fiche listée ici redevient une fiche ordinaire :
+# description affichée, plus de règle de préfixe DM- pour Google, flux Merchant
+# possible. Voir src/services/dmRefaites.js.
+# N'ajouter une fiche qu'une fois ses photos faites et sa relecture validée.
