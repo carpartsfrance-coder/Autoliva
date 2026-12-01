@@ -81,6 +81,7 @@
 
 const POLITIQUE = require('../data/seo/index-policy.json');
 const DATES_BASCULE = require('../data/seo/dates-bascule.json');
+const dmRefaites = require('./dmRefaites');
 
 const FAMILLES = ['gone', 'blog', 'reference', 'pieces-auto', 'de', 'products'];
 const ROBOTS_NOINDEX = 'noindex, follow';
@@ -304,7 +305,8 @@ function motifProduit(produit) {
   if (override) return override;
   if (PRODUITS_NOINDEX.has(String(produit._id))) return 'liste';
   const sku = String(produit.sku || '').trim().toUpperCase();
-  if (sku && PREFIXES_SKU.some((prefixe) => sku.startsWith(prefixe))) return 'prefixe';
+  /* Une copie DM- refaite (listes/dm-refaites.txt) n'est plus retirée par le préfixe. */
+  if (sku && !dmRefaites.estRefaite(sku) && PREFIXES_SKU.some((prefixe) => sku.startsWith(prefixe))) return 'prefixe';
   return '';
 }
 
