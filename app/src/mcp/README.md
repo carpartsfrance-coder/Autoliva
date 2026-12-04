@@ -65,7 +65,7 @@ Ce que les outils leads ne font **pas** :
 - **Rien n'est envoyé au client** : pas d'e-mail, pas de SMS, pas de WhatsApp. Ces envois restent dans le back-office.
 - Ne gagnent ni ne perdent un dossier, n'attribuent pas un dossier (il reste à celui qui le suit), et `setLeadNextAction` refuse un dossier gagné ou perdu.
 - **Pas de numéro de téléphone** dans les réponses (`has_phone`, `can_call` seulement).
-- Les mails envoyés directement depuis la boîte contact@autoliva.com (hors back-office) ne sont pas dans le journal du lead : les chercher dans la boîte avant de redemander un prix.
+- Les mails envoyés et reçus directement dans la boîte contact@autoliva.com (hors back-office) sont dans le journal du lead (`source: mailbox`), relus toutes les 10 minutes par le job `services/boiteMail.js`. Un mail de moins de 10 minutes peut encore manquer.
 
 #### Fichiers piégés
 

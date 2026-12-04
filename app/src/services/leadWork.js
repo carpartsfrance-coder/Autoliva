@@ -155,6 +155,11 @@ function minDate(list) {
   return best;
 }
 
+/** Mail échangé avec un fournisseur (boîte contact@), pas avec le client. */
+function estFournisseur(c) {
+  return !!(c && c.meta && c.meta.fournisseur);
+}
+
 /**
  * Premières et dernières actions HUMAINES sur le dossier. Les envois
  * automatiques (accusé de réception, « hameçon disponibilité », relances
@@ -167,6 +172,10 @@ function actionsHumaines(lead) {
     if (!c || c.auto) return;
     if (c.sens === 'entrant') return;
     if (c.statut === 'echec') return;
+    /* Une demande de prix au fournisseur (mail de la boîte contact@ rattaché
+       par la plaque ou le VIN) fait avancer le dossier, mais n'est pas un
+       contact avec le client. */
+    if (estFournisseur(c)) return;
     dates.push(c.at);
   });
   if (lead.lastCallOutcome && lead.lastCallOutcome.at) dates.push(lead.lastCallOutcome.at);
@@ -199,6 +208,7 @@ function derniereReponse(lead) {
   let best = null;
   comms.forEach((c) => {
     if (!c || c.sens !== 'entrant') return;
+    if (estFournisseur(c)) return; // la réponse d'un fournisseur n'est pas celle du client
     if (ARRET.test(String(c.corps || ''))) return;
     const t = d(c.at);
     if (t && (!best || t > d(best.at))) best = c;

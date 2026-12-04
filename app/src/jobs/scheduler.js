@@ -16,6 +16,7 @@ const { sendRepurchaseReminders } = require('./sendRepurchaseReminders');
 const { processScheduledAutoDevis } = require('./processScheduledAutoDevis');
 const { syncConversions } = require('../services/googleAdsConversionSync');
 const { isConfigured: googleAdsConfigured } = require('../services/googleAdsConversions');
+const { synchroniserBoiteMail } = require('../services/boiteMail');
 
 function startScheduler() {
   // Detect abandoned carts every hour (at minute 0)
@@ -214,6 +215,24 @@ function startScheduler() {
       console.log('[scheduler] Google Ads conversions:', JSON.stringify({ leads: r.leads, quotes: r.quotes, sales: r.sales, purchases: r.purchases, ventesCommandes: r.ventesCommandes, ajustements: r.ajustements }));
     } catch (err) {
       console.error('[scheduler] Erreur sync conversions Google Ads:', err.message || err);
+    }
+  });
+
+  // Boîte contact@autoliva.com → journal des leads, toutes les 10 min (à :03,
+  // :13…, décalé des autres jobs). Lecture SEULE (EXAMINE + BODY.PEEK) :
+  // aucun mail n'est marqué lu, déplacé ni supprimé. No-op TOTAL tant que
+  // MAILBOX_SYNC_ENABLED=true, MAILBOX_IMAP_USER et MAILBOX_IMAP_PASSWORD ne
+  // sont pas posés sur Render. Verrou en base : une seule instance lit.
+  cron.schedule('3-59/10 * * * *', async () => {
+    try {
+      const r = await synchroniserBoiteMail();
+      if (r && r.ok === false) console.error('[scheduler] Boîte mail :', r.erreur || r.ignore);
+      else if (r && r.stats && (r.stats.nouveaux || r.stats.restants)) {
+        console.log('[scheduler] Boîte mail : ' + r.stats.nouveaux + ' mail(s) rangé(s) dans les leads'
+          + (r.stats.restants ? ', ' + r.stats.restants + ' restant(s) au prochain passage' : ''));
+      }
+    } catch (err) {
+      console.error('[scheduler] Erreur boîte mail:', err.message || err);
     }
   });
 
