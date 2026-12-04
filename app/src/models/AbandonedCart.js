@@ -452,5 +452,10 @@ abandonedCartSchema.index({ status: 1, abandonedAt: 1 });
 abandonedCartSchema.index({ email: 1, status: 1 });
 abandonedCartSchema.index({ manualStatus: 1, lastActivityAt: -1 });
 abandonedCartSchema.index({ captureSource: 1, lastActivityAt: -1 });
+/* Rattachement des mails de la boîte contact@ (services/boiteMail.js) : un
+   mail qui cite une plaque ou un VIN retrouve son lead sans parcourir toute
+   la collection. */
+abandonedCartSchema.index({ 'requested.plate': 1 });
+abandonedCartSchema.index({ 'requested.vin': 1 });
 
 module.exports = mongoose.model('AbandonedCart', abandonedCartSchema);

@@ -608,6 +608,9 @@ async function getAdminLeadsPage(req, res, next) {
       pagination: { page: 1, perPage, totalItems: 0, totalPages: 1, from: 0, to: 0, hasPrev: false, hasNext: false, prevPage: 1, nextPage: 1 },
       emailTemplates: mergedTemplates.email,
       smsTemplates: mergedTemplates.sms,
+      /* Adresse du site pour le bouton « Ajouter un article » : la même que
+         celle de {lien_produit} dans le mail (PUBLIC_BASE_URL). */
+      lienBaseUrl: getBaseUrl(req),
       /* Plages d'ouverture à venir : le navigateur garde « Retard 2 h » et
          « attend 2 h 10 » à l'heure sans recharger la page. */
       horloge: fenetreOuvree(maintenant),
@@ -906,6 +909,12 @@ async function getAdminLeadDetail(req, res, next) {
           atIso: l.at ? new Date(l.at).toISOString() : '',
           reconstitue: !!l.reconstitue,
           partiel: !!l.partiel,
+          /* « boite_mail » : lu dans contact@autoliva.com (envoyé ou reçu
+             hors back-office). Expéditeur et pièces jointes à plat pour les
+             lecteurs du JSON ; le détail reste dans `meta`. */
+          origine: (l.meta && l.meta.origine) || '',
+          de: (l.meta && l.meta.de) || null,
+          piecesJointes: (l.meta && l.meta.piecesJointes) || [],
           meta: l.meta || {},
         })),
         commResume: resumeComm,
@@ -1053,6 +1062,11 @@ async function postLeadSendEmail(req, res, next) {
       text,
       lang: cart.lang === 'de' ? 'de' : 'fr',
       replyTo: admin.email ? { email: admin.email, name: admin.name } : undefined,
+      /* Le compte MailerSend suit les clics : il réécrirait chaque lien du
+         message vers son domaine de redirection. Le client doit voir
+         autoliva.com, comme dans un mail écrit depuis la boîte. Coupé pour CE
+         message seulement (ouvertures comprises), le compte n'est pas touché. */
+      sansSuivi: true,
     });
 
     if (!sendResult || !sendResult.ok) {
