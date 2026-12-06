@@ -16,6 +16,7 @@ const adminController = require('../controllers/adminController');
 const savAdminController = require('../controllers/savAdminController');
 const smsSettingsAdminController = require('../controllers/smsSettingsAdminController');
 const avisAdminController = require('../controllers/avisAdminController');
+const productReviewAdminController = require('../controllers/productReviewAdminController');
 const leadTemplatesAdminController = require('../controllers/leadTemplatesAdminController');
 const abandonedCartAdminController = require('../controllers/abandonedCartAdminController');
 const leadWorkController = require('../controllers/leadWorkController');
@@ -177,6 +178,14 @@ router.post('/parametres/sms/test', requireAdminAuth, requireAbility('settings.s
    commerciaux, pas un réglage. */
 router.get('/avis', requireAdminAuth, avisAdminController.getAvisRetoursPage);
 router.post('/avis/:id/traiter', requireAdminAuth, avisAdminController.postTraiterRetour);
+/* Avis produits saisis à la main : affichés sur la fiche + étoiles Google. */
+router.get('/avis-produits', requireAdminAuth, productReviewAdminController.getListe);
+router.get('/avis-produits/nouveau', requireAdminAuth, productReviewAdminController.getNouveau);
+router.post('/avis-produits', requireAdminAuth, productReviewAdminController.postCreer);
+router.get('/avis-produits/:id', requireAdminAuth, productReviewAdminController.getModifier);
+router.post('/avis-produits/:id', requireAdminAuth, productReviewAdminController.postModifier);
+router.post('/avis-produits/:id/publication', requireAdminAuth, productReviewAdminController.postPublication);
+router.post('/avis-produits/:id/supprimer', requireAdminAuth, productReviewAdminController.postSupprimer);
 router.get('/parametres/avis', requireAdminAuth, requireAbility('settings.site'), avisAdminController.getAvisSettingsPage);
 router.post('/parametres/avis', requireAdminAuth, requireAbility('settings.site'), avisAdminController.postAvisSettings);
 // Éditables par TOUT admin (propriétaire + commerciaux « employe »), comme la

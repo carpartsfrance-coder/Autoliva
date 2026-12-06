@@ -570,6 +570,17 @@
           <input type="hidden" name="qty" value="1" data-qty-input />
           <h1 style="font-size: 30px; font-weight: 800; line-height: 1.22; letter-spacing: -0.015em; margin: 0 0 10px 0; color: #0F1626; text-wrap: pretty;"><%= product.name %></h1>
 
+          <%# Note des avis clients saisis dans le back-office (/admin/avis-produits). Uniquement
+              s'il y en a : c'est la même note que le JSON-LD, donc celle des étoiles Google. %>
+          <% var _avis = (typeof avisProduit !== 'undefined' && avisProduit && avisProduit.count) ? avisProduit : null; %>
+          <% if (_avis) { %>
+          <a href="#avis-clients" data-avis-resume style="display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; text-decoration: none;" aria-label="<%= t('product.reviewsStarsAria', { rating: String(_avis.moyenne).replace('.', ',') }) %>">
+            <span style="font-size: 16px; letter-spacing: 1px; line-height: 1;"><% for (var _s = 1; _s <= 5; _s++) { %><span style="color: <%= _avis.moyenne >= _s - 0.25 ? '#F5A623' : '#DEE2E9' %>;">★</span><% } %></span>
+            <span style="font-size: 12.5px; font-weight: 800; color: #0F1626;"><%= String(_avis.moyenne).replace('.', ',') %></span>
+            <span style="font-size: 12.5px; font-weight: 600; color: #6B7482; text-decoration: underline;"><%= t(_avis.count > 1 ? 'product.reviewsCountMany' : 'product.reviewsCountOne', { count: _avis.count }) %></span>
+          </a>
+          <% } %>
+
           <%# Les cinq carrés verts à étoile (le visuel de Trustpilot) suivis de « Qualité Premium :
               ISO 9001 » se lisaient comme une note d'avis clients, qui n'existe pas, et ne disaient
               pas QUI est certifié (audit du 16/11/2026). Une ligne factuelle à la place, avec la
@@ -1120,6 +1131,44 @@
           </div>
         </div>
       </div>
+      <% } %>
+
+      <%# ═══ Avis clients ═══ %>
+      <%# Saisis à la main dans /admin/avis-produits ; les mêmes que le JSON-LD (Review +
+          AggregateRating). Date affichée et mode de collecte expliqué : obligations
+          d'information sur les avis en ligne (art. L111-7-2 et D111-17 du Code de la consommation). %>
+      <% var _avisS = (typeof avisProduit !== 'undefined' && avisProduit && avisProduit.count) ? avisProduit : null; %>
+      <% if (_avisS) { %>
+      <section id="avis-clients" style="max-width: 780px; margin: 72px auto 0 auto; scroll-margin-top: 90px;">
+        <div style="font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #ED1C24; margin-bottom: 8px;"><%= t('product.reviewsKicker') %></div>
+        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px;">
+          <h2 style="font-size: 19px; font-weight: 800; color: #0F1626; margin: 0;"><%= t('product.reviewsTitle') %></h2>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 18px; letter-spacing: 1px; line-height: 1;"><% for (var _s2 = 1; _s2 <= 5; _s2++) { %><span style="color: <%= _avisS.moyenne >= _s2 - 0.25 ? '#F5A623' : '#DEE2E9' %>;">★</span><% } %></span>
+            <span style="font-size: 15px; font-weight: 800; color: #0F1626;"><%= String(_avisS.moyenne).replace('.', ',') %></span>
+            <span style="font-size: 12.5px; font-weight: 600; color: #6B7482;"><%= t('product.reviewsOutOf') %> · <%= t(_avisS.count > 1 ? 'product.reviewsCountMany' : 'product.reviewsCountOne', { count: _avisS.count }) %></span>
+          </div>
+        </div>
+        <% _avisS.avis.forEach(function (a, i) { %>
+          <article data-avis style="border-top: 1px solid #F0F2F6;<%= i === _avisS.avis.length - 1 ? ' border-bottom: 1px solid #F0F2F6;' : '' %> padding: 16px 10px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 14px; letter-spacing: 1px; line-height: 1;" aria-label="<%= t('product.reviewsStarsAria', { rating: a.note }) %>"><% for (var _s3 = 1; _s3 <= 5; _s3++) { %><span style="color: <%= a.note >= _s3 ? '#F5A623' : '#DEE2E9' %>;">★</span><% } %></span>
+                <span style="font-size: 13px; font-weight: 800; color: #0F1626;"><%= a.auteur %></span>
+                <% if (a.ville) { %><span style="font-size: 12px; font-weight: 600; color: #99A1B0;"><%= a.ville %></span><% } %>
+                <% if (a.achatVerifie) { %>
+                  <span style="display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: #128A52;"><span class="material-symbols-outlined ap-fill" style="font-size: 14px;">verified</span><%= t('product.reviewsVerified') %></span>
+                <% } %>
+              </div>
+              <time datetime="<%= new Date(a.date).toISOString().slice(0, 10) %>" style="font-size: 12px; font-weight: 600; color: #99A1B0;"><%= new Date(a.date).toLocaleDateString(lang === 'de' ? 'de-DE' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) %></time>
+            </div>
+            <% if (a.vehicule) { %><div style="font-size: 12px; font-weight: 600; color: #6B7482; margin-top: 4px;"><%= a.vehicule %></div><% } %>
+            <% if (a.titre) { %><div style="font-size: 13.5px; font-weight: 800; color: #0F1626; margin-top: 8px;"><%= a.titre %></div><% } %>
+            <p style="font-size: 13px; font-weight: 500; color: #3D4656; line-height: 1.65; margin: <%= a.titre ? '4px' : '8px' %> 0 0 0; white-space: pre-line;"><%= a.texte %></p>
+          </article>
+        <% }) %>
+        <p style="font-size: 11.5px; font-weight: 500; color: #99A1B0; line-height: 1.55; margin: 12px 10px 0 10px;"><%= t('product.reviewsDisclosure') %></p>
+      </section>
       <% } %>
 
       <%# ═══ FAQ ═══ %>

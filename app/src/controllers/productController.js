@@ -39,6 +39,7 @@ const scalapay = require('../services/scalapay');
 const produitsDisparus = require('../services/produitsDisparus');
 const { avecRequete } = require('../services/redirection');
 const seoIndexPolicy = require('../services/seoIndexPolicy');
+const productReviews = require('../services/productReviews');
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -948,21 +949,13 @@ async function getProduct(req, res, next) {
 
     const categoryNameForSchema = typeof product.category === 'string' ? product.category.trim() : '';
 
-    // aggregateRating : on n'émet le bloc que si on a des avis RÉELS
-    // en DB. Les valeurs hardcodées (4.2 / 37) étaient flaggées invalides par
-    // Semrush et exposaient à un manual action Google (rich snippet trompeur).
-    const realRatings = product.ratings || product.reviews || null;
-    const realRatingValue = realRatings && (realRatings.average || realRatings.value);
-    const realRatingCount = realRatings && (realRatings.count || realRatings.total);
-    const aggregateRatingBlock = (realRatingValue && realRatingCount && Number(realRatingCount) > 0)
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: String(realRatingValue),
-          ratingCount: String(realRatingCount),
-          bestRating: '5',
-          worstRating: '1',
-        }
-      : undefined;
+    /* Avis clients : ceux saisis dans le back-office (/admin/avis-produits),
+       affichés sur la fiche ET balisés (AggregateRating + Review) — ce sont
+       eux qui font apparaître les étoiles dans Google. Sans avis publié, aucun
+       bloc : l'ancienne note en dur (4.2 / 37) avait été retirée en 07/2026,
+       risque d'action manuelle pour données structurées trompeuses. */
+    const avisProduit = await productReviews.pourFiche(product._id);
+    const avisJsonLd = productReviews.jsonLd(avisProduit);
 
     /* Port réel vers le pays de la page (audit du 25/09/2026). Le JSON-LD
        annonçait « livraison gratuite en 1 à 3 jours » sur toutes les fiches,
@@ -1028,7 +1021,8 @@ async function getProduct(req, res, next) {
          échange standard), alors que les CGV (art. 9) prévoient 14 jours, frais
          de retour à la charge du client. La politique réelle est déclarée une
          fois, sur l'organisation (services/organisationSchema.js). */
-      aggregateRating: aggregateRatingBlock,
+      aggregateRating: avisJsonLd.aggregateRating,
+      review: avisJsonLd.review,
       offers: price
         ? {
             '@type': 'Offer',
@@ -1422,6 +1416,7 @@ async function getProduct(req, res, next) {
       productAccessories,
       productLinking,
       versandDeCents,
+      avisProduit,
     });
   } catch (err) {
     return next(err);
