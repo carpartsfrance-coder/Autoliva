@@ -193,6 +193,21 @@
           </a>
         <% }) %>
       </div>
+      <% /* Lien vers VAGCENTRE (vagcentre.fr), la boutique de pièces NEUVES Volkswagen, Audi, Seat et Skoda de Car Parts
+            France (demande de Killian du 07/12/2026) : un vrai lien dans le contenu de l'accueil, suivi par les moteurs
+            (pas de nofollow), avec un texte qui dit ce qu'on y trouve. Version française seulement : le site VAGCENTRE
+            n'existe qu'en français. */ %>
+      <% if (typeof lang === 'undefined' || lang === 'fr') { %>
+        <div class="mt-6 sm:mt-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark p-5 sm:p-6 shadow-sm flex items-start gap-4">
+          <span class="material-symbols-rounded text-primary text-2xl" aria-hidden="true">inventory_2</span>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Besoin d&rsquo;une <strong class="text-slate-900 dark:text-white">pièce neuve pour Volkswagen, Audi, Seat ou Skoda</strong> ?
+            Notre boutique spécialisée <a class="text-primary font-bold underline underline-offset-2 hover:no-underline" href="https://vagcentre.fr/">VAGCENTRE propose plus de 9 000 pièces neuves VAG, d&rsquo;origine et adaptables</a> :
+            mécatroniques DSG, embrayages, distribution, freinage, carrosserie… avec la référence constructeur sur chaque fiche
+            et la compatibilité vérifiée sur VIN ou plaque d&rsquo;immatriculation.
+          </p>
+        </div>
+      <% } %>
     </div>
 
     <div class="mb-10 sm:mb-16">
