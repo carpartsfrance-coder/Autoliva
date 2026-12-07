@@ -9,7 +9,8 @@
  *   node scripts/archive-spam-leads.js --appliquer → archive pour de vrai
  *
  * Le classement utilise exactement le même filtre que le formulaire
- * (services/leadSpamFilter.js) : deux signaux concordants minimum. Mesuré sur
+ * (services/leadSpamFilter.js) : deux signaux concordants minimum, ou un lien
+ * dans le nom (décisif seul depuis 12/2026). Mesuré sur
  * les 3 027 leads de production au moment de l'écriture : 72 spams détectés,
  * 0 lead légitime touché. Depuis le 18/11/2026, les leads « Article blog »
  * passent par le filtre de ce formulaire (signauxBlog) : 209 robots sur 230,
@@ -62,7 +63,7 @@ function champs(lead) {
     const sigs = l.captureSource === 'blog_cta'
       ? filtre.signauxBlog({ phone: l.phone, vehicle: r.vehicle, vin: r.vin, plate: r.plate })
       : filtre.signaux(champs(l));
-    if (sigs.length >= 2) spams.push({ lead: l, sigs });
+    if (filtre.suffisant(sigs)) spams.push({ lead: l, sigs });
   }
 
   console.log(`${leads.length} leads actifs examinés — ${spams.length} classés spam`);

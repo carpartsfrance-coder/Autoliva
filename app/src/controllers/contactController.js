@@ -199,7 +199,7 @@ async function postContact(req, res, next) {
       ref: form.partRef,
       hasFormTimestamp: formTimestamp.lire(req) !== null,
     });
-    if (form.website || signauxSpam.length >= 2) {
+    if (form.website || leadSpamFilter.suffisant(signauxSpam)) {
       if (!form.website) {
         console.warn('[contact] spam écarté —', signauxSpam.join('+'), '|', String(form.email || '').slice(0, 60));
       }
