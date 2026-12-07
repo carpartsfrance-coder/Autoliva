@@ -45,8 +45,33 @@ function telephoneEtranger(brut) {
   return /^[1-9][0-9]{9,14}$/.test(s);       // suite de chiffres nue, longueur d'un numéro
 }
 
+/* ── Lien dans le nom (12/2026) ─────────────────────────────────────────────
+ *
+ * Troisième robot, apparu le 06/12/2026 : 72 faux contacts en 18 heures, un
+ * toutes les deux minutes, chacun sur une adresse Gmail différente. Il met sa
+ * phrase d'appât DANS le nom, lien compris (« Sofia_plus started a chat:
+ * https://share.google/… »), et la recopie en message.
+ *
+ * Il ne réunissait qu'un signal (« demande creuse ») : son téléphone a l'air
+ * français et le formulaire a bien été affiché. Il passait donc le filtre.
+ *
+ * Ce signal-là suffit SEUL : personne ne s'appelle « https://… ». Vérifié le
+ * 07/12/2026 sur les 6 185 leads de la base : 73 noms contiennent un lien,
+ * les 73 sont des robots, aucun vrai client. Le lien n'est cherché que dans
+ * le nom — un vrai client peut coller le lien d'une annonce dans son message.
+ */
+const LIEN = /:\/\/|www\.|\b[a-z0-9-]+(\.[a-z0-9-]+)+\/\S/i;
+
+function lienDansLeNom(prenom, nom) {
+  return LIEN.test(`${prenom || ''} ${nom || ''}`);
+}
+
+/** Signaux qui suffisent seuls à écarter l'envoi. */
+const SIGNAUX_DECISIFS = new Set(['lien_dans_le_nom']);
+
 /**
- * Signaux observés, chacun insuffisant seul.
+ * Signaux observés. Chacun est insuffisant seul, sauf ceux de
+ * SIGNAUX_DECISIFS.
  * @returns {string[]} les noms des signaux déclenchés
  */
 function signaux({ firstName, lastName, phone, message, vehicle, plate, ref, hasFormTimestamp } = {}) {
@@ -74,12 +99,22 @@ function signaux({ firstName, lastName, phone, message, vehicle, plate, ref, has
      tomberait dessus. */
   if (hasFormTimestamp === false) trouves.push('formulaire_jamais_affiche');
 
+  if (lienDansLeNom(prenom, nom)) trouves.push('lien_dans_le_nom');
+
   return trouves;
 }
 
-/** Deux signaux concordants = spam. Seuil validé sur les 3 027 leads existants. */
+/**
+ * Verdict à partir des signaux : deux concordants (seuil validé sur les 3 027
+ * leads de 09/2026), ou un seul s'il est décisif.
+ */
+function suffisant(liste) {
+  const s = Array.isArray(liste) ? liste : [];
+  return s.length >= 2 || s.some((nom) => SIGNAUX_DECISIFS.has(nom));
+}
+
 function estSpam(champs) {
-  return signaux(champs).length >= 2;
+  return suffisant(signaux(champs));
 }
 
 /* ── Formulaire « Conseil expert » des articles de blog (11/2026) ───────────
@@ -125,4 +160,7 @@ function estSpamBlog(champs) {
   return signauxBlog(champs).length >= 2;
 }
 
-module.exports = { estSpam, signaux, telephoneEtranger, estSpamBlog, signauxBlog, telephoneHorsZone };
+module.exports = {
+  estSpam, signaux, suffisant, telephoneEtranger, lienDansLeNom,
+  estSpamBlog, signauxBlog, telephoneHorsZone,
+};
