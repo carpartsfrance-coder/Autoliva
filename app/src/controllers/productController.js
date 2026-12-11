@@ -26,7 +26,14 @@ const {
   buildProductPublicUrl,
   getPublicBaseUrlFromReq,
 } = require('../services/productPublic');
-const { buildHreflangSet, t, redirectionFrGardantLaLangue } = require('../services/i18n');
+const { buildHreflangSet, listeHreflang, t, redirectionFrGardantLaLangue } = require('../services/i18n');
+const langues = require('../config/langues');
+const politiqueAnglais = require('../services/politiqueAnglais');
+
+/* Pays de livraison supposé d'une page traduite : sert au port affiché sur la
+   fiche (« Versand nach Deutschland », « Delivery to the UK ») et au JSON-LD.
+   Le français n'en a pas : la fiche française annonce la France. */
+const PAYS_DE_LA_LANGUE = { de: 'DE', en: 'GB' };
 const productI18n = require('../services/productI18n');
 const blogI18n = require('../services/blogI18n');
 const categoryI18n = require('../services/categoryI18n');
@@ -594,18 +601,18 @@ async function listProducts(req, res, next) {
     // l'URL allemande de la fiche. Les libellés d'UI sont traduits via t()
     // dans la vue (lang-aware). basePath en /de pour garder filtres/pagination
     // dans la langue.
-    const isDe = req.lang === 'de' && productI18n.isSupportedLang('de');
-    if (isDe) {
+    const langCalque = productI18n.isSupportedLang(req.lang) ? req.lang : null;
+    if (langCalque) {
       data.products = (data.products || []).map((p) => {
-        const lp = productI18n.localizeProduct(p, 'de');
-        lp.publicPath = '/de/produits/' + encodeURIComponent(productI18n.localizedSlug(p, 'de')) + '-' + p._id;
+        const lp = productI18n.localizeProduct(p, langCalque);
+        lp.publicPath = langues.prefixe(langCalque) + '/produits/' + encodeURIComponent(productI18n.localizedSlug(p, langCalque)) + '-' + p._id;
         return lp;
       });
     }
 
     return res.render('products/index', {
       ...data,
-      basePath: isDe ? '/de/produits' : '/produits', // pour buildUrl côté template
+      basePath: langCalque ? langues.prefixe(langCalque) + '/produits' : '/produits', // pour buildUrl côté template
     });
   } catch (err) {
     return next(err);
@@ -701,7 +708,7 @@ async function getProduct(req, res, next) {
     // req.lang est posé par le middleware i18n d'après le préfixe /de/. Tant
     // qu'une fiche n'a pas de traduction publiée (translatedAt), on 301 vers la
     // fiche FR → jamais de page à moitié traduite indexée (leçon du /en).
-    const pageLang = (req.lang === 'de' && productI18n.isSupportedLang('de')) ? 'de' : 'fr';
+    const pageLang = productI18n.isSupportedLang(req.lang) ? req.lang : 'fr';
     const isLocalized = pageLang !== 'fr';
     /* Nom FRANÇAIS de la catégorie, gardé pour le port affiché plus bas : la
        classe d'expédition d'une catégorie se retrouve par Category.name
@@ -709,21 +716,23 @@ async function getProduct(req, res, next) {
        trouvée et la fiche allemande annonçait le tarif de la classe par
        défaut, plus bas que le port encaissé au paiement. */
     const categorieFr = product.category;
-    if (pageLang === 'de') {
-      if (!productI18n.isTranslated(product, 'de')) {
+    if (isLocalized) {
+      if (!productI18n.isTranslated(product, pageLang)) {
         if (req.session) delete req.session.cartError;
         /* → fiche FR, sans perdre l'allemand : le catalogue /de liste aussi les
            fiches non traduites, et ce 301 renvoyait le visiteur sur une page
            française dont le GET remettait la session en « fr ». */
         return res.redirect(301, redirectionFrGardantLaLangue(req, buildProductPublicPath(product)));
       }
-      product = productI18n.localizeProduct(product, 'de'); // calque DE non destructif
+      /* Traduction anglaise non relue : servie, jamais indexée. */
+      politiqueAnglais.appliquerContenu(req, res, product.localizations && product.localizations[pageLang]);
+      product = productI18n.localizeProduct(product, pageLang); // calque non destructif
       /* La catégorie n'est PAS un champ traduisible de la fiche : elle est
          recopiée en clair sur le produit. Les 67 catégories, elles, sont
          traduites dans Category.localizations.de — on rapproche les deux ici,
          sinon « Typ » et le fil d'Ariane restaient en français sous un titre
          allemand. */
-      product.category = await categoryI18n.traduire(product.category, 'de');
+      product.category = await categoryI18n.traduire(product.category, pageLang);
       // Pas de fuite de contenu FR : les blocs info ne sont pas (encore) traduits.
       product.infoBlocksByPosition = INFO_BLOCK_EMPTY_GROUPS;
     }
@@ -764,7 +773,7 @@ async function getProduct(req, res, next) {
        page au lieu de pointer vers la nouvelle. On renvoie vers l'adresse
        canonique, celle que déclare déjà la balise. */
     if (isLocalized && product._localizedSlug) {
-      const attendu = `/de/produits/${encodeURIComponent(product._localizedSlug)}-${id}`;
+      const attendu = `${langues.prefixe(pageLang)}/produits/${encodeURIComponent(product._localizedSlug)}-${id}`;
       const demande = `${req.baseUrl || ''}${req.path || ''}`.replace(/\/+$/, '');
       if (demande && demande !== attendu) {
         const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
@@ -773,7 +782,7 @@ async function getProduct(req, res, next) {
     }
 
     const canonicalUrl = isLocalized
-      ? `${getPublicBaseUrlFromReq(req)}/de/produits/${encodeURIComponent(product._localizedSlug || product.slug || id)}-${id}`
+      ? `${getPublicBaseUrlFromReq(req)}${langues.prefixe(pageLang)}/produits/${encodeURIComponent(product._localizedSlug || product.slug || id)}-${id}`
       : buildProductPublicUrl(product, { req });
     const brandText = typeof product.brand === 'string' ? product.brand.trim() : '';
     const skuText = typeof product.sku === 'string' ? product.sku.trim() : '';
@@ -956,7 +965,7 @@ async function getProduct(req, res, next) {
        Même fonction que le panier : le montant annoncé est celui qui sera
        encaissé (0 pour le service de clonage, aller-retour inclus). Aucun
        délai : il dépend de la pièce et du stock, la fiche l'affiche. */
-    const paysPage = pageLang === 'de' ? 'DE' : 'FR';
+    const paysPage = PAYS_DE_LA_LANGUE[pageLang] || 'FR';
     let portDomicileCents = null;
     const clePort = [paysPage, product.serviceType || '', product.shippingClassId ? String(product.shippingClassId) : '', categorieFr || ''].join('|');
     const portEnCache = cachePortJsonLd.get(clePort);
@@ -1085,13 +1094,13 @@ async function getProduct(req, res, next) {
         /* Le fil VISIBLE était traduit, celui des données structurées non —
            et c'est celui-là que Google lit. */
         name: t(req.lang, 'breadcrumb.homeLd'),
-        item: baseUrl ? `${baseUrl}${req.lang === 'de' ? '/de' : ''}/` : '/',
+        item: baseUrl ? `${baseUrl}${langues.prefixe(pageLang)}/` : '/',
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: t(req.lang, 'breadcrumb.catalogLd'),
-        item: baseUrl ? `${baseUrl}${req.lang === 'de' ? '/de' : ''}/produits` : '/produits',
+        item: baseUrl ? `${baseUrl}${langues.prefixe(pageLang)}/produits` : '/produits',
       },
     ];
 
@@ -1158,7 +1167,7 @@ async function getProduct(req, res, next) {
 
       /* Les articles liés d'une fiche allemande étaient servis en français,
          titre et lien compris. */
-      const blogLang = req.lang === 'de' ? 'de' : 'fr';
+      const blogLang = pageLang;
       const mappedBlogCard = (b) => {
         const f = blogI18n.blogFields(b, blogLang);
         const publishedAt = b.publishedAt || b.createdAt || null;
@@ -1176,7 +1185,7 @@ async function getProduct(req, res, next) {
           imageUrl: b.coverImageUrl || '',
           categoryLabel,
           dateLabel: formatDateFRShort(publishedAt),
-          readTimeLabel: blogLang === 'de' ? `${minutes} Min.` : `${minutes} min`,
+          readTimeLabel: blogLang === 'de' ? `${minutes} Min.` : (blogLang === 'en' ? `${minutes} min read` : `${minutes} min`),
           url: blogI18n.blogUrl(b.slug, blogLang),
         };
       };
@@ -1273,21 +1282,24 @@ async function getProduct(req, res, next) {
       displayOptions: productOptions.getProductPageOptions(product.options),
     };
 
-    // hreflang FR↔DE : dès qu'une traduction DE publiée existe, on relie les
-    // deux versions (émis sur la page FR ET la page DE → Google les apparie).
+    // hreflang : dès qu'une traduction publiée existe (DE, EN), on relie les
+    // versions (émis sur la page FR ET les pages traduites → Google les
+    // apparie). L'anglais n'est déclaré qu'ouvert et relu (listeHreflang).
     // Sinon, comportement FR mono-langue inchangé (fr + x-default).
-    const _deLoc = product.localizations && product.localizations.de;
-    const _hasDeTranslation = isLocalized || !!(_deLoc && _deLoc.translatedAt);
+    const _alternatives = {};
+    for (const _l of langues.CALQUES) {
+      if (!langues.estCalque(_l)) continue;
+      const _loc = product.localizations && product.localizations[_l];
+      const _traduite = pageLang === _l || !!(_loc && _loc.translatedAt);
+      if (!_traduite) continue;
+      const _slug = (pageLang === _l ? product._localizedSlug : productI18n.localizedSlug(product, _l)) || product.slug || id;
+      const _href = `${baseUrl}${langues.prefixe(_l)}/produits/${encodeURIComponent(_slug)}-${id}`;
+      _alternatives[_l] = _l === 'en' ? { href: _href, relu: !!(_loc && _loc.reviewedAt) } : _href;
+    }
     let hreflangTags;
-    if (_hasDeTranslation) {
+    if (Object.keys(_alternatives).length) {
       const _frHref = `${baseUrl}${buildProductPublicPath(product)}`;
-      const _deSlug = (isLocalized ? product._localizedSlug : productI18n.localizedSlug(product, 'de')) || product.slug || id;
-      const _deHref = `${baseUrl}/de/produits/${encodeURIComponent(_deSlug)}-${id}`;
-      hreflangTags = [
-        { lang: 'fr', href: _frHref },
-        { lang: 'de', href: _deHref },
-        { lang: 'x-default', href: _frHref },
-      ];
+      hreflangTags = listeHreflang(_frHref, _alternatives);
     } else {
       hreflangTags = [
         { lang: 'fr', href: canonicalUrl },
@@ -1328,7 +1340,7 @@ async function getProduct(req, res, next) {
                section « Complétez votre montage » d'une fiche /de affichait des
                noms français et renvoyait vers la fiche FR, dont le GET remettait
                la session — donc la commande et les e-mails — en français. */
-            const p = req.lang === 'de' ? productI18n.localizeProduct(pBrut, 'de') : pBrut;
+            const p = isLocalized ? productI18n.localizeProduct(pBrut, pageLang) : pBrut;
             const rawImg = p.imageUrl
               || (Array.isArray(p.galleryUrls) && p.galleryUrls.find((u) => typeof u === 'string' && u.trim()))
               || '';
@@ -1344,8 +1356,8 @@ async function getProduct(req, res, next) {
               depositUpfrontCents: (p.consigne && p.consigne.enabled === true && p.consigne.chargeUpfront === true
                 && Number(p.consigne.amountCents) > 0) ? Math.floor(Number(p.consigne.amountCents)) : 0,
               imageUrl: buildSeoMediaUrl(rawImg, p.name),
-              publicPath: req.lang === 'de'
-                ? '/de/produits/' + encodeURIComponent(productI18n.localizedSlug(pBrut, 'de')) + '-' + pBrut._id
+              publicPath: isLocalized
+                ? langues.prefixe(pageLang) + '/produits/' + encodeURIComponent(productI18n.localizedSlug(pBrut, pageLang)) + '-' + pBrut._id
                 : buildProductPublicPath(p),
             };
           });
@@ -1361,10 +1373,12 @@ async function getProduct(req, res, next) {
        catégorie française : le montant annoncé est celui qui sera encaissé.
        Pas pour le service de clonage : aller-retour inclus, aucun port facturé. */
     let versandDeCents = null;
-    if (res.locals.lang === 'de' && dbConnected && product.serviceType !== 'standalone_cloning') {
+    /* Même chose en anglais, vers le Royaume-Uni : le visiteur voit le port
+       réellement encaissé pour sa destination, pas le tarif France. */
+    if (PAYS_DE_LA_LANGUE[res.locals.lang] && dbConnected && product.serviceType !== 'standalone_cloning') {
       try {
         const { getShippingMethods } = require('../services/shippingPricing');
-        const methodes = await getShippingMethods(dbConnected, [{ ...product, category: categorieFr }], { country: 'DE' }, 'de');
+        const methodes = await getShippingMethods(dbConnected, [{ ...product, category: categorieFr }], { country: PAYS_DE_LA_LANGUE[res.locals.lang] }, res.locals.lang);
         const domicile = methodes.find((m) => m && m.id === 'domicile');
         versandDeCents = domicile && Number.isFinite(domicile.priceCents) ? domicile.priceCents : null;
       } catch (err) {

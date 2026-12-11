@@ -874,6 +874,9 @@ app.use(i18nSav.middleware());
    middleware ne fait rien. Voir services/seoIndexPolicy.js. Avant baseRequise :
    un 410 n'a pas besoin de la base. */
 app.use(require('./services/seoIndexPolicy').middleware);
+/* Couche anglaise : noindex tant que EN_INDEXABLE n'est pas posé, et contenu
+   non relu jamais indexé (services/politiqueAnglais.js). */
+app.use(require('./services/politiqueAnglais').middleware);
 
 /* Base de données indisponible : 503 + Retry-After sur les fiches, le blog,
    /pieces-auto, /reference et /categorie (et leurs pages allemandes), plutôt

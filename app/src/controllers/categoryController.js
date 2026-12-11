@@ -11,7 +11,9 @@ const {
   getPublicBaseUrlFromReq,
   compterFichesPubliees,
 } = require('../services/categoryPublic');
-const { buildHreflangSet, t, redirectionFrGardantLaLangue } = require('../services/i18n');
+const { buildHreflangSet, listeHreflang, t, redirectionFrGardantLaLangue } = require('../services/i18n');
+const langues = require('../config/langues');
+const politiqueAnglais = require('../services/politiqueAnglais');
 const { formatCategoryDisplayName } = require('../services/brandSanitizer');
 const internalLinking = require('../services/internalLinking');
 const productI18n = require('../services/productI18n');
@@ -72,7 +74,7 @@ async function listCategories(req, res, next) {
     if (dbConnected) {
       categories = await Category.find({ isActive: true })
         .sort({ sortOrder: 1, name: 1 })
-        .select('_id name slug localizations.de.name localizations.de.slug localizations.de.translatedAt')
+        .select('_id name slug ' + langues.CALQUES.map((l) => `localizations.${l}.name localizations.${l}.slug localizations.${l}.translatedAt`).join(' '))
         .lean();
 
       /* Catégories VIDES hors du sommaire (audit du 25/09/2026) : 42 des
@@ -92,14 +94,14 @@ async function listCategories(req, res, next) {
         /* Sous /de : nom ET slug allemands. Le sommaire listait les 64
            catégories avec leurs URL françaises — 64 liens qui partaient tous
            en redirection depuis une page allemande. */
-        const de = (req.lang === 'de' && c.localizations && c.localizations.de
-          && c.localizations.de.translatedAt) ? c.localizations.de : null;
+        const loc = (langues.estCalque(req.lang) && c.localizations && c.localizations[req.lang]
+          && c.localizations[req.lang].translatedAt) ? c.localizations[req.lang] : null;
         return {
           id: String(c._id),
-          name: (de && de.name) ? de.name : (c.name || ''),
+          name: (loc && loc.name) ? loc.name : (c.name || ''),
           slug: c.slug || '',
-          publicPath: de
-            ? '/de/categorie/' + encodeURIComponent(de.slug || c.slug)
+          publicPath: loc
+            ? langues.prefixe(req.lang) + '/categorie/' + encodeURIComponent(loc.slug || c.slug)
             : buildCategoryPublicPath(c),
         };
       });
@@ -129,7 +131,7 @@ async function listCategories(req, res, next) {
     const title = clampSeoTitle(t(req.lang, 'categories.indexTitle'));
     const metaDescription = t(req.lang, 'categories.indexMeta');
     const baseUrl = getPublicBaseUrlFromReq(req);
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = langues.prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang);
     const canonicalUrl = baseUrl ? `${baseUrl}${langPrefix}/categorie` : `${langPrefix}/categorie`;
@@ -196,14 +198,14 @@ async function getCategory(req, res, next) {
          hreflang de ces pages pointent depuis toujours vers /de/categorie/
          <slug-de>, une URL que la route ne savait pas résoudre — Google se
          voyait donc désigner une 404 comme page canonique. */
-      if (req.lang === 'de') {
-        category = await Category.findOne({ 'localizations.de.slug': slug, isActive: { $ne: false } })
+      if (langues.estCalque(req.lang)) {
+        category = await Category.findOne({ [`localizations.${req.lang}.slug`]: slug, isActive: { $ne: false } })
           .select(CAT_FIELDS)
           .lean();
         /* Ancien slug (avant translittération des umlauts) : on le résout
            quand même, et la redirection plus bas envoie vers le nouveau. */
         if (!category) {
-          category = await Category.findOne({ 'localizations.de.slugAliases': slug, isActive: { $ne: false } })
+          category = await Category.findOne({ [`localizations.${req.lang}.slugAliases`]: slug, isActive: { $ne: false } })
             .select(CAT_FIELDS)
             .lean();
         }
@@ -232,7 +234,7 @@ async function getCategory(req, res, next) {
       if (dbConnected) {
         const cible = await redirectionsCategories.resoudre(slug);
         if (cible !== null) {
-          const prefixe = req.lang === 'de' ? '/de' : '';
+          const prefixe = langues.prefixe(req.lang);
           /* Les paramètres suivent (gclid, utm…) : une annonce ou un lien
              suivi qui vise l'ancienne adresse garde son attribution. */
           const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
@@ -250,19 +252,22 @@ async function getCategory(req, res, next) {
     // Tant que la catégorie n'a pas de traduction publiée (translatedAt), on 301
     // vers le FR (jamais de page à moitié traduite). Le filtrage produits reste
     // basé sur le nom FR (presetCategoryName) ; seul l'AFFICHAGE est traduit.
-    const isDe = req.lang === 'de' && productI18n.isSupportedLang('de');
-    const deLoc = category.localizations && category.localizations.de;
+    const langCalque = productI18n.isSupportedLang(req.lang) ? req.lang : null;
+    const isDe = !!langCalque; // page traduite (allemand ou anglais)
+    const deLoc = langCalque ? (category.localizations && category.localizations[langCalque]) : (category.localizations && category.localizations.de);
     if (isDe && !(deLoc && deLoc.translatedAt)) {
       /* Même règle que la fiche : la page française d'arrivée ne doit pas
          remettre la session — donc la commande et les e-mails — en français. */
       return res.redirect(301, redirectionFrGardantLaLangue(req, '/categorie/' + encodeURIComponent(category.slug)));
     }
+    if (isDe) politiqueAnglais.appliquerContenu(req, res, deLoc);
     const deCatSlug = (isDe && deLoc && deLoc.slug && deLoc.slug.trim()) ? deLoc.slug.trim() : category.slug;
+    const prefixeLang = langues.prefixe(langCalque || 'fr');
     /* Une catégorie allemande = UNE URL. Arrivé par le slug français sous /de,
        on renvoie vers le slug allemand, celui que déclare le canonical. */
     if (isDe && deCatSlug !== slug) {
       const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-      return res.redirect(301, '/de/categorie/' + encodeURIComponent(deCatSlug) + qs);
+      return res.redirect(301, prefixeLang + '/categorie/' + encodeURIComponent(deCatSlug) + qs);
     }
 
     const { prepareProductListingData } = require('../services/productListingService');
@@ -271,8 +276,8 @@ async function getCategory(req, res, next) {
     // Cartes en allemand + liens vers les fiches DE.
     if (isDe) {
       data.products = (data.products || []).map((p) => {
-        const lp = productI18n.localizeProduct(p, 'de');
-        lp.publicPath = '/de/produits/' + encodeURIComponent(productI18n.localizedSlug(p, 'de')) + '-' + p._id;
+        const lp = productI18n.localizeProduct(p, langCalque);
+        lp.publicPath = prefixeLang + '/produits/' + encodeURIComponent(productI18n.localizedSlug(p, langCalque)) + '-' + p._id;
         return lp;
       });
     }
@@ -300,35 +305,39 @@ async function getCategory(req, res, next) {
     /* `seo.metaTitle` en DB est saisi en français : on ne l'applique qu'au FR. */
     const title = titreAvecPage((!isDe && dbMetaTitle) || (famille && famille.titre) || t(req.lang, 'category.metaTitle', { name }), data.page, req.lang);
     const descriptionPage1 = isDe
-      ? buildCategoryMetaDescriptionDe(name, data.totalCount)
+      ? buildCategoryMetaDescriptionTraduite(name, data.totalCount, langCalque)
       : ((famille && famille.description) || buildCategoryMetaDescription(name, data.totalCount));
     /* Pages 2 et suivantes : ouvertes à Google (voir metaRobots), elles ne
        doivent pas répéter le title et la description de la page 1. */
     const metaDescription = data.page > 1
-      ? truncateText(normalizeMetaText(`${isDe ? 'Seite' : 'Page'} ${data.page} – ${descriptionPage1}`), 160)
+      ? truncateText(normalizeMetaText(`${langCalque === 'de' ? 'Seite' : 'Page'} ${data.page} – ${descriptionPage1}`), 160)
       : descriptionPage1;
 
     const baseUrl = getPublicBaseUrlFromReq(req);
     const canonicalBase = isDe
-      ? `${baseUrl}/de/categorie/${encodeURIComponent(deCatSlug)}`
+      ? `${baseUrl}${prefixeLang}/categorie/${encodeURIComponent(deCatSlug)}`
       : buildCategoryPublicUrl(category, { req });
     const canonicalUrl = data.page > 1
       ? `${canonicalBase}?page=${encodeURIComponent(String(data.page))}`
       : canonicalBase;
 
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = langues.prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang);
-    // hreflang FR↔DE dès qu'une traduction DE de la catégorie existe.
+    // hreflang dès qu'une traduction de la catégorie existe (DE, EN). L'anglais
+    // n'est déclaré qu'ouvert et relu (listeHreflang).
     let hreflangTags;
-    if (isDe || (deLoc && deLoc.translatedAt)) {
-      const _frHref = `${baseUrl}/categorie/${encodeURIComponent(category.slug)}`;
-      const _deHref = `${baseUrl}/de/categorie/${encodeURIComponent(deCatSlug)}`;
-      hreflangTags = [
-        { lang: 'fr', href: _frHref },
-        { lang: 'de', href: _deHref },
-        { lang: 'x-default', href: _frHref },
-      ];
+    const _alternatives = {};
+    for (const _l of langues.CALQUES) {
+      if (!langues.estCalque(_l)) continue;
+      const _loc = category.localizations && category.localizations[_l];
+      if (!(_loc && _loc.translatedAt)) continue;
+      const _slug = (_loc.slug && _loc.slug.trim()) ? _loc.slug.trim() : category.slug;
+      const _href = `${baseUrl}${langues.prefixe(_l)}/categorie/${encodeURIComponent(_slug)}`;
+      _alternatives[_l] = _l === 'en' ? { href: _href, relu: !!_loc.reviewedAt } : _href;
+    }
+    if (Object.keys(_alternatives).length) {
+      hreflangTags = listeHreflang(`${baseUrl}/categorie/${encodeURIComponent(category.slug)}`, _alternatives);
     }
     /* Page 2+ indexable : ses hreflang la désignent ELLE (et sa version
        allemande), pas la page 1 — sinon Google lit deux signaux contraires. */
@@ -427,11 +436,11 @@ async function getCategory(req, res, next) {
       metaRobots,
       jsonLd,
       // Contexte page catégorie (pour breadcrumb, H1, bloc SEO en bas et basePath dynamique)
-      basePath: isDe ? `/de/categorie/${encodeURIComponent(deCatSlug)}` : `/categorie/${category.slug}`,
+      basePath: isDe ? `${prefixeLang}/categorie/${encodeURIComponent(deCatSlug)}` : `/categorie/${category.slug}`,
       categoryContext: {
         name,
         slug: category.slug,
-        publicPath: isDe ? `/de/categorie/${encodeURIComponent(deCatSlug)}` : buildCategoryPublicPath(category),
+        publicPath: isDe ? `${prefixeLang}/categorie/${encodeURIComponent(deCatSlug)}` : buildCategoryPublicPath(category),
         seoText: isDe ? ((deLoc && deLoc.seoText) || '') : (typeof category.seoText === 'string' ? category.seoText : ''),
         linking: linkingData,
         /* H1 et contenu de famille : le H1 sur toutes les pages, le texte
@@ -462,11 +471,11 @@ async function getCategory(req, res, next) {
 /* Version allemande : le gabarit français produisait « Drehmomentwandler
    reconditionnées et testées sur banc… » — un nom allemand dans une phrase
    française, sur chacune des pages catégorie DE. */
-function buildCategoryMetaDescriptionDe(name, totalCount) {
+function buildCategoryMetaDescriptionTraduite(name, totalCount, lang) {
   const countText = totalCount > 0
-    ? t('de', 'category.countRefs', { count: totalCount })
-    : t('de', 'category.wideChoice');
-  return truncateText(normalizeMetaText(t('de', 'category.metaDescription', { name, countText })), 160);
+    ? t(lang, 'category.countRefs', { count: totalCount })
+    : t(lang, 'category.wideChoice');
+  return truncateText(normalizeMetaText(t(lang, 'category.metaDescription', { name, countText })), 160);
 }
 
 function buildCategoryMetaDescription(name, totalCount) {
@@ -498,5 +507,9 @@ module.exports = {
   listCategories,
   getCategory,
   /* Exposé pour les tests : les promesses de ces descriptions sont vérifiées. */
-  _pourTests: { buildCategoryMetaDescription, buildCategoryMetaDescriptionDe },
+  _pourTests: {
+    buildCategoryMetaDescription,
+    buildCategoryMetaDescriptionDe: (name, totalCount) => buildCategoryMetaDescriptionTraduite(name, totalCount, 'de'),
+    buildCategoryMetaDescriptionTraduite,
+  },
 };

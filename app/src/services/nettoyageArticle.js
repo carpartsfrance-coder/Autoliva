@@ -38,7 +38,7 @@
 const { sanitizeBrandLeak } = require('./brandSanitizer');
 const brand = require('../config/brand');
 
-const TITRE_A_LIRE = { fr: 'À lire aussi', de: 'Weiterlesen' };
+const TITRE_A_LIRE = { fr: 'À lire aussi', de: 'Weiterlesen', en: 'Further reading' };
 
 /* Bloc JSON-LD collé dans le texte, sous forme brute ou échappée par la
    conversion Markdown → HTML. La page porte déjà son propre balisage. */
@@ -238,6 +238,13 @@ function nettoyerHtml(html, { lang = 'fr' } = {}) {
       .replace(/\bSatelliten(?:artikel|beitr[äa]ge?)\b/g, 'Artikel')
       .replace(/\bThemen-?Cluster\b/g, 'Themenbereich')
       .replace(/\b[KC]okon\b/g, 'Themenbereich'));
+  }
+  /* Même jargon de plan, traduit tel quel par le modèle en anglais. */
+  if (lang === 'en') {
+    out = surTexte(out, (t) => t
+      .replace(/\b[Pp]illar (?:article|page|guide)\b/g, 'main guide')
+      .replace(/\b[Ss]atellite (?:article|post)s?\b/g, 'article')
+      .replace(/\b[Tt]opic cluster\b/g, 'topic'));
   }
   /* « … pilier complet » : le « complet » d'origine est absorbé, sinon
      « guide pilier complet » donnait « guide complet complet » (7 articles).

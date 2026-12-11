@@ -48,15 +48,26 @@ function formaterDate(d, lang) {
  * @returns {{ nom: string, verification: string, mentionIa: string, auteurJsonLd: object }}
  */
 function signature(post, { lang = 'fr', marque = 'Autoliva', baseUrl = '' } = {}) {
-  const source = lang === 'de'
-    ? ((post && post.localizations && post.localizations.de) || {})
+  /* Une version traduite est relue pour ELLE-MÊME : la relecture du français
+     ne vaut pas pour sa traduction. */
+  const traduite = lang === 'de' || lang === 'en';
+  const source = traduite
+    ? ((post && post.localizations && post.localizations[lang]) || {})
     : (post || {});
   const relecteur = texte(source.reviewedBy);
   const relu = dateValide(source.reviewedAt);
-  const role = lang === 'de' ? texte(source.reviewerRole) : texte(post && post.reviewerRole);
+  const role = traduite ? texte(source.reviewerRole) : texte(post && post.reviewerRole);
 
   if (relecteur && relu) {
     const qui = role ? `${relecteur}, ${role}` : relecteur;
+    if (lang === 'en') {
+      return {
+        nom: relecteur,
+        verification: `Reviewed by ${qui} on ${formaterDate(relu, 'en')}`,
+        mentionIa: `Article prepared with the help of AI tools, reviewed by ${relecteur}.`,
+        auteurJsonLd: { '@type': 'Person', name: relecteur, ...(role ? { jobTitle: role } : {}) },
+      };
+    }
     return lang === 'de'
       ? {
         nom: relecteur,
@@ -81,7 +92,7 @@ function signature(post, { lang = 'fr', marque = 'Autoliva', baseUrl = '' } = {}
      « Par l'équipe Autoliva », « Von der Autoliva-Redaktion » — et non
      « Par L'équipe » ni « Von Das Autoliva-Team », fautif en allemand. */
   return {
-    nom: lang === 'de' ? `der ${marque}-Redaktion` : `l'équipe ${marque}`,
+    nom: lang === 'de' ? `der ${marque}-Redaktion` : (lang === 'en' ? `the ${marque} editorial team` : `l'équipe ${marque}`),
     verification: '',
     mentionIa: '',
     auteurJsonLd: { '@type': 'Organization', name: marque, ...(baseUrl ? { url: baseUrl } : {}) },

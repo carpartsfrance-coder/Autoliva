@@ -93,14 +93,14 @@ function dateModificationArticle(post) {
 }
 
 /** Dernière modification d'un article ALLEMAND : sa traduction. */
-function dateModificationArticleDe(post) {
-  const de = post && post.localizations && post.localizations.de;
+function dateModificationArticleDe(post, lang = 'de') {
+  const de = post && post.localizations && post.localizations[lang];
   return enDate(de && de.translatedAt) || datePublicationArticle(post);
 }
 
 /** Dernière modification d'une page allemande (fiche, catégorie) : sa traduction. */
-function dateTraductionDe(doc) {
-  const de = doc && doc.localizations && doc.localizations.de;
+function dateTraductionDe(doc, lang = 'de') {
+  const de = doc && doc.localizations && doc.localizations[lang];
   return enDate(de && de.translatedAt);
 }
 
