@@ -9,6 +9,10 @@
 //   node scripts/translate-blog-de.js --apply --limit=10
 //   node scripts/translate-blog-de.js --slug=mecatronique-dsg7-dq200-...   (1 article ciblé)
 //   node scripts/translate-blog-de.js --apply --retranslate                (force re-traduction même si déjà fait)
+//   node scripts/translate-blog-de.js --lang=en                            (anglais britannique, glossary-en.json)
+//
+// En anglais, rien de ce qui est écrit n'est marqué relu (reviewedAt vide) :
+// l'article anglais reste hors de Google jusqu'à relecture humaine.
 //
 // Stratification :
 //   - Articles "technical" (codes défaut, mécatronique, diagnostic) → Sonnet 4.6
@@ -66,6 +70,13 @@ const TARGET_SLUG = (() => {
   return m ? m.split('=')[1].trim() : null;
 })();
 
+/* Langue cible : allemand par défaut (le cron horaire n'a pas d'argv). */
+const LANG = (args.find((a) => a.startsWith('--lang=')) || '').split('=')[1] === 'en' ? 'en' : 'de';
+const LANGUES = {
+  de: { vers: 'l\'allemand', code: 'DE', exempleGlossaire: '"boîte de transfert" → "Verteilergetriebe"' },
+  en: { vers: 'l\'anglais britannique (marché UK et Irlande : gearbox, tyre, colour, programme)', code: 'EN', exempleGlossaire: '"boîte de transfert" → "transfer box"' },
+};
+
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_API_VERSION = '2023-06-01';
@@ -100,10 +111,11 @@ const PACE_MS = 600; // pause entre requêtes pour ne pas saturer le rate limit
 // ---------------------------------------------------------------------------
 // Glossary
 // ---------------------------------------------------------------------------
-const GLOSSARY = (() => {
-  const p = path.join(__dirname, 'glossary-de.json');
-  return JSON.parse(fs.readFileSync(p, 'utf8'));
-})();
+const GLOSSAIRES = {};
+function glossaire(lang) {
+  if (!GLOSSAIRES[lang]) GLOSSAIRES[lang] = JSON.parse(fs.readFileSync(path.join(__dirname, `glossary-${lang}.json`), 'utf8'));
+  return GLOSSAIRES[lang];
+}
 
 // ---------------------------------------------------------------------------
 // Classification heuristique
@@ -156,12 +168,13 @@ function modelForBucket(bucket) {
 // ---------------------------------------------------------------------------
 // Prompts
 // ---------------------------------------------------------------------------
-function buildSystemPrompt() {
+function buildSystemPrompt(lang = LANG) {
+  const L = LANGUES[lang];
   return [
-    'Tu es un traducteur technique expert spécialisé dans les pièces automobiles (transmissions, boîtes de transfert, différentiels, mécatroniques) qui traduit du français vers l\'allemand pour un site e-commerce vendant des pièces auto OEM.',
+    `Tu es un traducteur technique expert spécialisé dans les pièces automobiles (transmissions, boîtes de transfert, différentiels, mécatroniques) qui traduit du français vers ${L.vers} pour un site e-commerce vendant des pièces auto OEM.`,
     '',
     'RÈGLES CRITIQUES :',
-    '1. Utilise UNIQUEMENT la terminologie allemande du glossaire ci-dessous. Ne paraphrase JAMAIS les termes techniques listés.',
+    '1. Utilise UNIQUEMENT la terminologie du glossaire ci-dessous. Ne paraphrase JAMAIS les termes techniques listés.',
     '2. Préserve TOUTES les balises HTML exactement comme dans le source. Traduis uniquement le contenu textuel à l\'intérieur.',
     '3. Préserve verbatim : numéros OEM (0AM, 0B5, 1166503...), codes défaut OBD (P0811, P189500, P17D6...), codes modèle véhicule (E83, F25...), marques (Audi, BMW, Volkswagen, Porsche, Mercedes...).',
     '4. CODES TRANSMISSION À NE JAMAIS RACCOURCIR : DSG7 reste DSG7 (JAMAIS "DSG" seul), DSG6 reste DSG6, S-tronic reste S tronic (avec espace), DQ200/DQ250/DQ380/DQ381 verbatim. Cette règle prime sur toute considération de longueur.',
@@ -169,10 +182,10 @@ function buildSystemPrompt() {
     '6. metaTitle ≤ 60 caractères STRICT.',
     '7. metaDescription ≤ 160 caractères STRICT. Compte mentalement les caractères avant de finaliser. Si dépassement, raccourcis en supprimant un adjectif ou une virgule.',
     '8. Ne traduis pas le slug — ce champ n\'est pas dans la sortie.',
-    '9. Adapte les unités si nécessaire (€ reste €, km reste km, mais "boîte de transfert" → "Verteilergetriebe" via glossaire).',
+    `9. Adapte les unités si nécessaire (€ reste €, km reste km, mais ${L.exempleGlossaire} via glossaire).`,
     '',
-    'GLOSSAIRE TECHNIQUE OBLIGATOIRE (FR → DE) :',
-    JSON.stringify(GLOSSARY, null, 2),
+    `GLOSSAIRE TECHNIQUE OBLIGATOIRE (FR → ${L.code}) :`,
+    JSON.stringify(glossaire(lang), null, 2),
     '',
     'FORMAT DE SORTIE : JSON uniquement, aucun texte avant/après. Schéma exact :',
     '{',
@@ -186,9 +199,9 @@ function buildSystemPrompt() {
   ].join('\n');
 }
 
-function buildUserPrompt(post) {
+function buildUserPrompt(post, lang = LANG) {
   return [
-    'Traduis cet article de blog du français vers l\'allemand en respectant strictement les règles et le glossaire du prompt système.',
+    `Traduis cet article de blog du français vers ${LANGUES[lang].vers} en respectant strictement les règles et le glossaire du prompt système.`,
     '',
     'TITRE FR :',
     post.title || '',
@@ -444,7 +457,8 @@ async function traduireArticle(post, options) {
   const model = opts.model || (provider === 'openai' ? OPENAI_MODEL : modelForBucket(bucket));
   const appel = provider === 'openai' ? callOpenAI : callAnthropic;
 
-  const result = await appel({ model, systemPrompt: buildSystemPrompt(), userPrompt: buildUserPrompt(post) });
+  const lang = opts.lang === 'en' ? 'en' : LANG;
+  const result = await appel({ model, systemPrompt: buildSystemPrompt(lang), userPrompt: buildUserPrompt(post, lang) });
   const parsed = result.translation || {};
 
   const required = ['title', 'excerpt', 'contentHtml', 'metaTitle', 'metaDescription'];
@@ -485,6 +499,7 @@ async function main() {
   }
 
   console.log(`Mode : ${DRY_RUN ? 'DRY-RUN (rien n\'est écrit en BDD)' : 'APPLY (écriture en BDD)'}`);
+  console.log(`Langue : ${LANG}${LANG === 'en' ? ' (non relu → hors Google)' : ''}`);
   if (LIMIT) console.log(`Limite : ${LIMIT} articles`);
   if (TARGET_SLUG) console.log(`Slug ciblé : ${TARGET_SLUG}`);
   if (RETRANSLATE) console.log('Retraduction forcée : oui');
@@ -503,7 +518,7 @@ async function main() {
   // Filter : articles publiés. Si pas --retranslate, on saute ceux déjà traduits.
   const filter = { isPublished: true };
   if (TARGET_SLUG) filter.slug = TARGET_SLUG;
-  if (!RETRANSLATE) filter['localizations.de.translatedAt'] = { $in: [null, undefined] };
+  if (!RETRANSLATE) filter[`localizations.${LANG}.translatedAt`] = { $in: [null, undefined] };
 
   const cursor = BlogPost.find(filter)
     .sort({ publishedAt: -1, updatedAt: -1 })
@@ -575,7 +590,7 @@ async function main() {
 
       // En dry-run, on dump aussi le résultat sur disque pour relecture humaine.
       if (DRY_RUN) {
-        const outDir = path.join(__dirname, '..', '..', 'tmp', 'translations-de');
+        const outDir = path.join(__dirname, '..', '..', 'tmp', `translations-${LANG}`);
         try { fs.mkdirSync(outDir, { recursive: true }); } catch (_) {}
         const outFile = path.join(outDir, `${post.slug}.json`);
         fs.writeFileSync(outFile, JSON.stringify({
@@ -586,7 +601,7 @@ async function main() {
             metaTitle: post.seo && post.seo.metaTitle,
             metaDescription: post.seo && post.seo.metaDescription,
           },
-          de: {
+          [LANG]: {
             title: parsed.title,
             excerpt: parsed.excerpt,
             metaTitle: parsed.metaTitle,
@@ -603,7 +618,7 @@ async function main() {
 
       if (!DRY_RUN) {
         post.localizations = post.localizations || {};
-        post.localizations.de = {
+        post.localizations[LANG] = {
           title: parsed.title,
           excerpt: parsed.excerpt,
           contentHtml: parsed.contentHtml,
@@ -653,7 +668,7 @@ async function main() {
   process.exit(stats.failed > 0 ? 1 : 0);
 }
 
-module.exports = { traduireArticle, classifyArticle, clampSeo };
+module.exports = { traduireArticle, classifyArticle, clampSeo, buildSystemPrompt, buildUserPrompt };
 
 /* Le cron require ce fichier pour `traduireArticle` : sans ce garde, le simple
    fait de le charger lancerait une traduction de tout le blog. */

@@ -7,6 +7,8 @@ function localeLegale() {
     translatedAt: { type: Date, default: null },
     translatedBy: { type: String, default: '', trim: true },
     reviewedAt: { type: Date, default: null },
+    /* Qui a relu (juriste, cabinet) : scripts/marquer-relu-en.js l'exige. */
+    reviewedBy: { type: String, default: '', trim: true },
   };
 }
 
