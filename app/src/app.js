@@ -402,9 +402,11 @@ const { creerJournalAgents } = require('./services/journalAgents');
    haut) : préfixe d'URL, sinon la préférence mémorisée — la même que lit le
    tunnel, dont les URL sont françaises. */
 function langueAvantI18n(req) {
-  const chemin = String((req && req.path) || '').toLowerCase();
-  if (chemin === '/de' || chemin.startsWith('/de/')) return 'de';
-  return (req && req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  const langues = require('./config/langues');
+  const duChemin = langues.langueDuChemin((req && req.path) || '');
+  if (duChemin) return duChemin;
+  const pref = req && req.session ? req.session.preferredLang : '';
+  return langues.estCalque(pref) ? pref : 'fr';
 }
 
 /** L'appel attend-il du JSON (fetch de l'ajout au panier) plutôt qu'une page ? */
@@ -904,7 +906,12 @@ app.use('/comptable', comptableRouter);
  *
  * Garde en tête : Google a peut-être déjà indexé certaines URLs /en/ ; le 301
  * leur signale la consolidation vers FR sans perte de PageRank. */
-app.use('/en', (req, res) => {
+/* Réactivée en décembre 2026 avec une traduction complète de l'interface,
+ * DERRIÈRE l'interrupteur SITE_ANGLAIS (config/langues.js) : tant qu'il n'est
+ * pas posé, ce 301 reste en place exactement comme avant. Allumé, la requête
+ * passe ici sans être touchée et atteint les routeurs /en plus bas. */
+app.use('/en', (req, res, next) => {
+  if (require('./config/langues').langueActive('en')) return next();
   const targetPath = req.originalUrl.replace(/^\/en(\/|$)/, '/') || '/';
   res.redirect(301, targetPath);
 });
@@ -991,6 +998,42 @@ app.use('/de', (req, res) => {
      langue dans la cible (?lang=de, que le middleware i18n sait lire).
      Jamais pour un ROBOT : Googlebot doit voir l'URL française nue, sans
      paramètre à explorer ni à indexer. */
+  res.redirect(301, redirectionFrGardantLaLangue(req, targetPath));
+});
+
+
+/* ─── Versions anglaises (anglais britannique, marché UK / Irlande) ────────
+ *
+ * MÊMES routeurs et MÊMES contrôleurs que l'allemand : le middleware i18n pose
+ * req.lang='en' d'après le préfixe /en, et chaque contrôleur superpose
+ * localizations.en (301 vers le français quand la page n'est pas traduite).
+ * Les mots du chemin restent français (/en/produits/<slug anglais>) comme sous
+ * /de : tous les liens du site se construisent avec langPrefix.
+ *
+ * Toute la couche /en est en noindex tant que EN_INDEXABLE n'est pas posé
+ * (services/politiqueAnglais.js) : elle sert les visiteurs et les annonces,
+ * pas Google, tant que personne ne l'a relue. */
+app.use('/en/blog', require('./routes/blogDe'));
+app.use('/en/produits', require('./routes/productsDe'));
+app.use('/en/categorie', require('./routes/categoriesDe'));
+app.use('/en/legal', require('./routes/legal'));
+app.use('/en/rechercher', require('./routes/search'));
+app.get(['/en', '/en/'], require('./controllers/homeController').getHome);
+app.get('/en/contact', deContactController.getContactPage);
+app.post('/en/contact', deContactController.postContact);
+app.get('/en/devis', (req, res, next) => {
+  req.query = { ...(req.query || {}), type: 'devis' };
+  return deContactController.getContactPage(req, res, next);
+});
+app.post('/en/devis', (req, res, next) => {
+  req.body = { ...(req.body || {}), mode: 'devis', subject: 'devis' };
+  return deContactController.postContact(req, res, next);
+});
+
+/* Catchall /en : page pas encore traduite → la page française, en gardant
+ * l'anglais pour le tunnel (?lang=en), jamais pour un robot. */
+app.use('/en', (req, res) => {
+  const targetPath = req.originalUrl.replace(/^\/en(\/|$)/, '/') || '/';
   res.redirect(301, redirectionFrGardantLaLangue(req, targetPath));
 });
 

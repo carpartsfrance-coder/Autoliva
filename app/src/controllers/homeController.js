@@ -57,7 +57,7 @@ function formatDateLang(value, lang) {
     if (!value) return '';
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'fr-FR', {
+    return new Intl.DateTimeFormat(require('../config/langues').localeIntl(lang), {
       year: 'numeric', month: 'short', day: '2-digit',
     }).format(d);
   } catch (e) { return ''; }

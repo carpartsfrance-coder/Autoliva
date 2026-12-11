@@ -981,7 +981,7 @@ function formatPrettyDateFR(value, lang = 'fr') {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
-  const raw = d.toLocaleDateString(lang === 'de' ? 'de-DE' : 'fr-FR', {
+  const raw = d.toLocaleDateString(require('../config/langues').localeIntl(lang), {
     weekday: 'long',
     day: '2-digit',
     month: 'long',
@@ -1510,7 +1510,7 @@ async function getOrderTrackingPage(req, res, next) {
     if (parcelExpectedMs) {
       estimatedDateLabel = formatPrettyDateFR(new Date(parcelExpectedMs), lang);
       if (parcelExpectedEndMs && parcelExpectedEndMs > parcelExpectedMs) {
-        const localeHeure = lang === 'de' ? 'de-DE' : 'fr-FR';
+        const localeHeure = require('../config/langues').localeIntl(lang);
         const start = new Date(parcelExpectedMs).toLocaleTimeString(localeHeure, { hour: '2-digit', minute: '2-digit' });
         const end = new Date(parcelExpectedEndMs).toLocaleTimeString(localeHeure, { hour: '2-digit', minute: '2-digit' });
         estimatedTimeLabel = `${start} - ${end}`;
@@ -2194,7 +2194,7 @@ async function getOrdersPage(req, res, next) {
       .lean();
 
     const viewOrders = orders.map((o) => {
-      const dateParts = formatOrderListDate(o.createdAt, lang === 'de' ? 'de-DE' : 'fr-FR');
+      const dateParts = formatOrderListDate(o.createdAt, require('../config/langues').localeIntl(lang));
       const badge = getStatusBadge(o.status);
       const statusBadge = { ...badge, label: texteCommande(lang, badge.label) };
       const itemCount = Array.isArray(o.items)

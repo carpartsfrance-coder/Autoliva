@@ -26,7 +26,7 @@
       gefunden » / « 1 pièces trouvées » s'affichaient en haut de la page
       d'atterrissage), et les milliers suivent la locale de la page. */ %>
 <% const _nbListe = (typeof totalCount !== 'undefined' && Number.isFinite(totalCount)) ? totalCount : (products ? products.length : 0); %>
-<% const _nbListeFormate = _nbListe.toLocaleString(lang === 'de' ? 'de-DE' : 'fr-FR'); %>
+<% const _nbListeFormate = _nbListe.toLocaleString(({ de: 'de-DE', en: 'en-GB' }[lang] || 'fr-FR')); %>
 <% const buildUrl = (overrides = {}) => {
   const params = new URLSearchParams();
   const qVal = overrides.q !== undefined ? overrides.q : (typeof searchQuery !== 'undefined' ? searchQuery : '');

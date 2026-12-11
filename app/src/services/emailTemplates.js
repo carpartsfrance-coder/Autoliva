@@ -1223,7 +1223,7 @@ function buildDeliveryEstimateEmail({ order, user, date, changement = false, bas
   const jour = new Date(`${date}T12:00:00Z`);
   const dateLongue = Number.isNaN(jour.getTime())
     ? String(date || '')
-    : jour.toLocaleDateString(lang === 'de' ? 'de-DE' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+    : jour.toLocaleDateString(require('../config/langues').localeIntl(lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
   const items = order && Array.isArray(order.items) ? order.items.filter((it) => it && it.name) : [];
   const orderUrl = baseUrl && orderId ? `${baseUrl.replace(/\/$/, '')}/compte/commandes/${encodeURIComponent(orderId)}` : '';
 

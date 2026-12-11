@@ -41,7 +41,7 @@ function dateValide(v) {
 }
 
 function formaterDate(d, lang) {
-  return d.toLocaleDateString(lang === 'de' ? 'de-DE' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+  return d.toLocaleDateString(require('../config/langues').localeIntl(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 }
 
 /**

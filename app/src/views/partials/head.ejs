@@ -145,7 +145,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     comme alternative. Filtré ICI seulement : hreflangTags reste entier pour le
     sélecteur FR/DE (header.ejs) et la suggestion de langue. -%>
 <% if (typeof seoHreflangSansDe !== 'undefined' && seoHreflangSansDe && tag && tag.lang === 'de') return; -%>
-<link rel="alternate" hreflang="<%= tag.lang %>" href="<%= tag.href %>"/>
+<%# Anglais fermé ou page non relue (services/i18n.js, listeHreflang) : jamais
+    déclaré à Google, mais gardé pour le sélecteur de langue. -%>
+<% if (tag && tag.horsIndex) return; -%>
+<link rel="alternate" hreflang="<%= tag.hreflang || tag.lang %>" href="<%= tag.href %>"/>
 <% }); %>
 <% } else { %>
 <% if (typeof hreflangFr !== 'undefined' && hreflangFr) { %>
@@ -177,7 +180,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <% if (typeof ogLocale !== 'undefined' && ogLocale) { %>
 <meta property="og:locale" content="<%= ogLocale %>"/>
 <% } else { %>
-<meta property="og:locale" content="<%= (typeof lang !== 'undefined' && lang === 'de') ? 'de_DE' : (typeof lang !== 'undefined' && lang === 'en') ? 'en_US' : 'fr_FR' %>"/>
+<meta property="og:locale" content="<%= ({ de: 'de_DE', en: 'en_GB' }[typeof lang !== 'undefined' ? lang : 'fr']) || 'fr_FR' %>"/>
 <% } %>
 <% if (typeof ogLocaleAlternate !== 'undefined' && ogLocaleAlternate) { %>
 <meta property="og:locale:alternate" content="<%= ogLocaleAlternate %>"/>

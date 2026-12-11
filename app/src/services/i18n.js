@@ -5,6 +5,7 @@ const en = require('../locales/en.json');
 const de = require('../locales/de.json');
 const brand = require('../config/brand');
 const { estRobot } = require('./robots');
+const langues = require('../config/langues');
 
 const dictionaries = { fr, en, de };
 const SUPPORTED_LANGS = ['fr', 'en', 'de'];
@@ -27,14 +28,40 @@ function t(lang, key, params) {
 }
 
 /**
+ * Liste hreflang d'une page : le français, ses traductions, puis x-default.
+ *
+ * `alternatives` : { de: href, en: href | { href, relu } }. Chaque entrée
+ * anglaise porte `horsIndex: true` tant que la couche anglaise est fermée
+ * (EN_INDEXABLE) ou que la page n'est pas relue : head.ejs ne la déclare pas à
+ * Google — déclarer une alternative en noindex est une erreur hreflang — mais
+ * le sélecteur de langue et la bannière de suggestion s'en servent.
+ */
+function listeHreflang(frHref, alternatives = {}, env = process.env) {
+  const tags = [{ lang: 'fr', href: frHref }];
+  for (const code of langues.CALQUES) {
+    const alt = alternatives[code];
+    if (!alt || !langues.langueActive(code, env)) continue;
+    const href = typeof alt === 'string' ? alt : alt.href;
+    if (!href) continue;
+    const tag = { lang: code, href };
+    if (code === 'en') {
+      tag.hreflang = langues.LANGUES.en.hreflang;
+      const relu = typeof alt === 'object' && alt.relu === true;
+      if (!langues.anglaisIndexable(env) || !relu) tag.horsIndex = true;
+    }
+    tags.push(tag);
+  }
+  tags.push({ lang: 'x-default', href: frHref });
+  return tags;
+}
+
+/**
  * Build hreflang URLs for a given page path (without language prefix).
  *
- * Site mono-langue (FR) pour le moment : on n'émet plus de hreflang `en` car
- * la version anglaise a été désactivée (traduction trop partielle générant du
- * duplicate content). On garde `fr` + `x-default` qui pointent vers la même
- * URL — c'est la convention pour un site mono-langue.
- *
- * Quand on aura une vraie traduction EN complète, ré-ajouter `hreflangEn`.
+ * Sans alternative : `fr` + `x-default` vers la même URL (convention d'une
+ * page qui n'existe qu'en français). Avec `deHref` / `enHref` : la liste
+ * complète, voir listeHreflang (l'anglais n'est déclaré à Google qu'ouvert et
+ * relu).
  *
  * @param {string} baseUrl - e.g. "https://autoliva.com"
  * @param {string} pathWithoutLang - e.g. "/produits" or "/product/slug/"
@@ -48,21 +75,17 @@ function buildHreflangSet(baseUrl, pathWithoutLang, options) {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const frHref = `${base}${normalizedPath}`;
 
-  /* Alternative allemande : OPT-IN, jamais déduite du chemin. La plupart des
-     pages FR n'ont pas d'équivalent DE (elles font un 301 vers le FR) —
-     déclarer un `hreflang=de` pour elles enverrait Google sur une redirection.
-     Seuls les gabarits réellement traduits passent `deHref`. */
-  const deHref = options && typeof options.deHref === 'string' && options.deHref ? options.deHref : '';
-  if (deHref) {
+  /* Alternatives traduites : OPT-IN, jamais déduites du chemin. La plupart des
+     pages FR n'ont pas d'équivalent traduit (elles font un 301 vers le FR) —
+     déclarer un `hreflang` pour elles enverrait Google sur une redirection.
+     Seuls les gabarits réellement traduits passent `deHref` / `enHref`. */
+  const alternatives = {};
+  if (options && typeof options.deHref === 'string' && options.deHref) alternatives.de = options.deHref;
+  if (options && options.enHref) alternatives.en = options.enHref;
+  if (Object.keys(alternatives).length) {
     /* head.ejs sert `hreflangTags` OU le couple fr/x-default, jamais les deux :
        on renvoie donc la liste complète et rien d'autre. */
-    return {
-      hreflangTags: [
-        { lang: 'fr', href: frHref },
-        { lang: 'de', href: deHref },
-        { lang: 'x-default', href: frHref },
-      ],
-    };
+    return { hreflangTags: listeHreflang(frHref, alternatives) };
   }
 
   return {
@@ -71,14 +94,20 @@ function buildHreflangSet(baseUrl, pathWithoutLang, options) {
   };
 }
 
+/** Langue mémorisée du tunnel : une langue calque connue, sinon le français. */
+function langueTunnel(req) {
+  const pref = req && req.session ? req.session.preferredLang : '';
+  return langues.estCalque(pref) ? pref : 'fr';
+}
+
 /**
  * Bascule la locale de rendu pour le TUNNEL d'achat (panier/checkout), qui vit
  * sur des URLs FR mais doit s'afficher dans la langue de navigation mémorisée
  * (req.session.preferredLang). Rebinde res.locals.lang + res.locals.t et
- * renvoie la langue effective ('de' ou 'fr').
+ * renvoie la langue effective ('fr', 'de' ou 'en').
  */
 function applyCheckoutLocale(req, res) {
-  const lang = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  const lang = langueTunnel(req);
   res.locals.lang = lang;
   res.locals.t = (key, params) => t(lang, key, params);
   return lang;
@@ -101,7 +130,10 @@ function applyCheckoutLocale(req, res) {
 function redirectionFrGardantLaLangue(req, chemin) {
   const cible = String(chemin || '/');
   if (estRobot(req && req.headers ? req.headers['user-agent'] : '')) return cible;
-  return cible + (cible.includes('?') ? '&' : '?') + 'lang=de';
+  /* La langue de la page QUITTÉE : un 301 depuis /en garde l'anglais. */
+  const lang = (req && langues.estCalque(req.lang)) ? req.lang
+    : (langues.langueDuChemin(req && (req.originalUrl || req.path)) || 'de');
+  return cible + (cible.includes('?') ? '&' : '?') + 'lang=' + lang;
 }
 
-module.exports = { t, buildHreflangSet, SUPPORTED_LANGS, DEFAULT_LANG, applyCheckoutLocale, redirectionFrGardantLaLangue };
+module.exports = { t, buildHreflangSet, listeHreflang, SUPPORTED_LANGS, DEFAULT_LANG, applyCheckoutLocale, langueTunnel, redirectionFrGardantLaLangue };
