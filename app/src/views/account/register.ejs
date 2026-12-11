@@ -4,7 +4,17 @@
 <% const initialIsPro = !!(form && form.accountType === 'pro'); %>
 <%# Ouverte depuis la connexion (« Konto erstellen ») : suit la langue du tunnel. %>
 <% const _de = typeof lang !== 'undefined' && lang === 'de'; %>
-<% const _txt = _de ? {
+<% const _txt = (typeof lang !== 'undefined' && lang === 'en') ? {
+  titlePro: 'Create your trade account',
+  title: 'Create your account',
+  subPro: 'Get ex-VAT prices and dedicated technical support.',
+  sub: 'Choose Private customer or Trade, then fill in your details.',
+  subJs: 'Create your account to order faster.',
+  submitPro: 'Create my trade account',
+  submit: 'Create my account',
+  strength: 'Password strength: ',
+  levels: ['Weak', 'Fair', 'Good', 'Strong'],
+} : _de ? {
   titlePro: 'Erstellen Sie Ihr Geschäftskundenkonto',
   title: 'Erstellen Sie Ihr Konto',
   subPro: 'Nettopreise und ein eigener technischer Support.',
@@ -35,7 +45,7 @@
 
     <% if (errorMessage) { %>
       <div class="mb-10 rounded-2xl border border-red-200 bg-red-50 p-5 text-red-900">
-        <div class="font-bold"><%= _de ? "Fehler" : "Erreur" %></div>
+        <div class="font-bold"><%= _de ? "Fehler" : ((typeof lang !== 'undefined' && lang === 'en') ? "Error" : "Erreur") %></div>
         <div class="mt-1 text-sm"><%= errorMessage %></div>
       </div>
     <% } %>
@@ -52,42 +62,42 @@
               <div class="icon-container w-10 h-10 rounded-lg flex items-center justify-center mb-4 <%= initialIsPro ? 'bg-gray-100 dark:bg-gray-800 text-gray-500' : 'bg-primary text-white' %>" data-icon-container>
                 <span class="material-symbols-outlined">person</span>
               </div>
-              <span class="font-bold text-gray-900 dark:text-white mb-1"><%= _de ? "Privatkunde" : "Particulier" %></span>
-              <p class="text-xs text-gray-500 dark:text-gray-400"><%= _de ? "Für die Wartung Ihres eigenen Fahrzeugs." : "Pour l'entretien de votre véhicule personnel." %></p>
+              <span class="font-bold text-gray-900 dark:text-white mb-1"><%= _de ? "Privatkunde" : ((typeof lang !== 'undefined' && lang === 'en') ? "Private customer" : "Particulier") %></span>
+              <p class="text-xs text-gray-500 dark:text-gray-400"><%= _de ? "Für die Wartung Ihres eigenen Fahrzeugs." : ((typeof lang !== 'undefined' && lang === 'en') ? "For maintaining your own vehicle." : "Pour l'entretien de votre véhicule personnel.") %></p>
             </button>
 
             <button class="type-card flex flex-col items-start p-5 rounded-xl border-2 border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark transition-all hover:grayscale-0 hover:opacity-100 text-left <%= initialIsPro ? 'border-primary ring-2 ring-primary/10 bg-primary/5' : 'opacity-60 grayscale' %>" data-account-type-card data-type="pro" type="button" aria-pressed="<%= initialIsPro ? 'true' : 'false' %>">
               <div class="icon-container w-10 h-10 rounded-lg flex items-center justify-center mb-4 <%= initialIsPro ? 'bg-primary text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500' %>" data-icon-container>
                 <span class="material-symbols-outlined">handyman</span>
               </div>
-              <span class="font-bold text-gray-900 dark:text-white mb-1"><%= _de ? "Geschäftskunde" : "Professionnel" %></span>
-              <p class="text-xs text-gray-500 dark:text-gray-400"><%= _de ? "Werkstätten, Händler und Firmenflotten." : "Garages, revendeurs et flottes d'entreprises." %></p>
+              <span class="font-bold text-gray-900 dark:text-white mb-1"><%= _de ? "Geschäftskunde" : ((typeof lang !== 'undefined' && lang === 'en') ? "Trade" : "Professionnel") %></span>
+              <p class="text-xs text-gray-500 dark:text-gray-400"><%= _de ? "Werkstätten, Händler und Firmenflotten." : ((typeof lang !== 'undefined' && lang === 'en') ? "Garages, resellers and company fleets." : "Garages, revendeurs et flottes d'entreprises.") %></p>
             </button>
           </div>
 
           <div class="bg-surface-light dark:bg-surface-dark rounded-2xl p-8 border border-border-light dark:border-border-dark shadow-sm">
             <div class="space-y-6">
               <div class="space-y-4 <%= initialIsPro ? '' : 'hidden' %>" data-pro-only>
-                <h3 class="text-sm font-bold text-primary uppercase tracking-wider"><%= _de ? "Firmendaten" : "Informations de l'entreprise" %></h3>
+                <h3 class="text-sm font-bold text-primary uppercase tracking-wider"><%= _de ? "Firmendaten" : ((typeof lang !== 'undefined' && lang === 'en') ? "Company details" : "Informations de l'entreprise") %></h3>
 
                 <div class="space-y-1.5">
-                  <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="companyName"><%= _de ? "Firmenname" : "Nom de l'entreprise" %></label>
-                  <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="companyName" name="companyName" placeholder="<%= _de ? "z. B. Autohaus Müller GmbH" : "Ex: Garage AutoPro Lyon" %>" type="text" value="<%= form ? form.companyName : '' %>" <%= initialIsPro ? 'required' : '' %> />
+                  <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="companyName"><%= _de ? "Firmenname" : ((typeof lang !== 'undefined' && lang === 'en') ? "Company name" : "Nom de l'entreprise") %></label>
+                  <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="companyName" name="companyName" placeholder="<%= _de ? "z. B. Autohaus Müller GmbH" : ((typeof lang !== 'undefined' && lang === 'en') ? "E.g. AutoPro Garage Leeds" : "Ex: Garage AutoPro Lyon") %>" type="text" value="<%= form ? form.companyName : '' %>" <%= initialIsPro ? 'required' : '' %> />
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div class="space-y-1.5">
-                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="siret"><%= _de ? "Firmennummer (SIRET oder USt-IdNr.)" : "Numéro de SIRET" %></label>
-                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="siret" name="siret" placeholder="<%= _de ? "DE123456789" : "123 456 789 00012" %>" type="text" value="<%= form ? form.siret : '' %>" <%= initialIsPro ? 'required' : '' %> />
-                    <div class="text-[11px] text-gray-500"><%= _de ? "(Beispiel: DE123456789)" : "(Exemple : 123 456 789 00012)" %></div>
+                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="siret"><%= _de ? "Firmennummer (SIRET oder USt-IdNr.)" : ((typeof lang !== 'undefined' && lang === 'en') ? "Company registration number" : "Numéro de SIRET") %></label>
+                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="siret" name="siret" placeholder="<%= _de ? "DE123456789" : ((typeof lang !== 'undefined' && lang === 'en') ? "12345678" : "123 456 789 00012") %>" type="text" value="<%= form ? form.siret : '' %>" <%= initialIsPro ? 'required' : '' %> />
+                    <div class="text-[11px] text-gray-500"><%= _de ? "(Beispiel: DE123456789)" : ((typeof lang !== 'undefined' && lang === 'en') ? "(Example: 12345678)" : "(Exemple : 123 456 789 00012)") %></div>
                   </div>
                   <div class="space-y-1.5">
-                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1"><%= _de ? "Tätigkeitsbereich" : "Type d'activité" %> <span class="text-gray-400 font-normal"><%= _de ? "(optional)" : "(optionnel)" %></span></label>
-                    <select class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" aria-label="<%= _de ? "Tätigkeitsbereich" : "Type d'activité" %>">
-                      <option><%= _de ? "Allgemeine Kfz-Mechanik" : "Mécanique générale" %></option>
-                      <option><%= _de ? "Karosserie" : "Carrosserie" %></option>
-                      <option><%= _de ? "Fuhrpark" : "Flotte de transport" %></option>
-                      <option><%= _de ? "Teilehändler" : "Revendeur de pièces" %></option>
+                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1"><%= _de ? "Tätigkeitsbereich" : ((typeof lang !== 'undefined' && lang === 'en') ? "Type of business" : "Type d'activité") %> <span class="text-gray-400 font-normal"><%= _de ? "(optional)" : ((typeof lang !== 'undefined' && lang === 'en') ? "(optional)" : "(optionnel)") %></span></label>
+                    <select class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" aria-label="<%= _de ? "Tätigkeitsbereich" : ((typeof lang !== 'undefined' && lang === 'en') ? "Type of business" : "Type d'activité") %>">
+                      <option><%= _de ? "Allgemeine Kfz-Mechanik" : ((typeof lang !== 'undefined' && lang === 'en') ? "General mechanics" : "Mécanique générale") %></option>
+                      <option><%= _de ? "Karosserie" : ((typeof lang !== 'undefined' && lang === 'en') ? "Bodywork" : "Carrosserie") %></option>
+                      <option><%= _de ? "Fuhrpark" : ((typeof lang !== 'undefined' && lang === 'en') ? "Transport fleet" : "Flotte de transport") %></option>
+                      <option><%= _de ? "Teilehändler" : ((typeof lang !== 'undefined' && lang === 'en') ? "Parts reseller" : "Revendeur de pièces") %></option>
                     </select>
                   </div>
                 </div>
@@ -96,29 +106,29 @@
               <hr class="border-border-light dark:border-border-dark <%= initialIsPro ? '' : 'hidden' %>" data-pro-only />
 
               <div class="space-y-4">
-                <h3 class="text-sm font-bold text-primary uppercase tracking-wider"><%= _de ? "Ihre Angaben" : "Vos informations" %></h3>
+                <h3 class="text-sm font-bold text-primary uppercase tracking-wider"><%= _de ? "Ihre Angaben" : ((typeof lang !== 'undefined' && lang === 'en') ? "Your details" : "Vos informations") %></h3>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div class="space-y-1.5">
-                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="firstName"><%= _de ? "Vorname" : "Prénom" %></label>
-                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="firstName" name="firstName" placeholder="<%= _de ? "Max" : "Jean" %>" required type="text" value="<%= form ? form.firstName : '' %>" />
+                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="firstName"><%= _de ? "Vorname" : ((typeof lang !== 'undefined' && lang === 'en') ? "First name" : "Prénom") %></label>
+                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="firstName" name="firstName" placeholder="<%= _de ? "Max" : ((typeof lang !== 'undefined' && lang === 'en') ? "John" : "Jean") %>" required type="text" value="<%= form ? form.firstName : '' %>" />
                   </div>
 
                   <div class="space-y-1.5">
-                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="lastName"><%= _de ? "Nachname" : "Nom" %></label>
-                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="lastName" name="lastName" placeholder="<%= _de ? "Mustermann" : "Dupont" %>" required type="text" value="<%= form ? form.lastName : '' %>" />
+                    <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="lastName"><%= _de ? "Nachname" : ((typeof lang !== 'undefined' && lang === 'en') ? "Last name" : "Nom") %></label>
+                    <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="lastName" name="lastName" placeholder="<%= _de ? "Mustermann" : ((typeof lang !== 'undefined' && lang === 'en') ? "Smith" : "Dupont") %>" required type="text" value="<%= form ? form.lastName : '' %>" />
                   </div>
                 </div>
 
                 <div class="space-y-1.5">
                   <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="email"><%= _de ? "E-Mail" : "Email" %></label>
-                  <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="email" name="email" placeholder="<%= _de ? "ihre@email.de" : "votre@email.com" %>" required type="email" value="<%= form ? form.email : '' %>" />
+                  <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="email" name="email" placeholder="<%= _de ? "ihre@email.de" : ((typeof lang !== 'undefined' && lang === 'en') ? "your@email.com" : "votre@email.com") %>" required type="email" value="<%= form ? form.email : '' %>" />
                 </div>
 
                 <div class="space-y-1.5">
-                  <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="password"><%= _de ? "Passwort" : "Mot de passe" %></label>
+                  <label class="text-sm font-semibold text-gray-700 dark:text-gray-300 ml-1" for="password"><%= _de ? "Passwort" : ((typeof lang !== 'undefined' && lang === 'en') ? "Password" : "Mot de passe") %></label>
                   <input class="w-full rounded-lg border-border-light dark:border-border-dark bg-gray-50 dark:bg-gray-800/50 focus:border-primary focus:ring-primary/20 text-sm" id="password" name="password" placeholder="••••••••" required type="password" />
-                  <div class="mt-2 text-[11px] text-gray-500"><%= _de ? "Mindestens 6 Zeichen." : "Minimum 6 caractères." %></div>
+                  <div class="mt-2 text-[11px] text-gray-500"><%= _de ? "Mindestens 6 Zeichen." : ((typeof lang !== 'undefined' && lang === 'en') ? "Minimum 6 characters." : "Minimum 6 caractères.") %></div>
                   <div class="flex gap-1 mt-2" aria-hidden="true" id="passwordMeters">
                     <div class="h-1.5 rounded-full transition-all duration-500 w-1/4 bg-gray-200 dark:bg-gray-700" data-meter></div>
                     <div class="h-1.5 rounded-full transition-all duration-500 w-1/4 bg-gray-200 dark:bg-gray-700" data-meter></div>
@@ -132,7 +142,7 @@
               <div class="flex items-start gap-3 py-2">
                 <input class="mt-1 rounded border-gray-300 text-primary focus:ring-primary" id="acceptTerms" name="acceptTerms" required type="checkbox" value="true" />
                 <label class="text-xs text-gray-500 dark:text-gray-400 leading-normal" for="acceptTerms">
-                  <% if (_de) { %>Ich akzeptiere die <a class="text-primary hover:underline" href="/de/legal/cgv" target="_blank" rel="noreferrer">Allgemeinen Geschäftsbedingungen (AGB)</a> und die <a class="text-primary hover:underline" href="/de/legal/confidentialite" target="_blank" rel="noreferrer">Datenschutzerklärung</a>.<% } else { %>J'accepte les <a class="text-primary hover:underline" href="/legal/cgv" target="_blank" rel="noreferrer">Conditions Générales de Vente</a> et la <a class="text-primary hover:underline" href="/legal/confidentialite" target="_blank" rel="noreferrer">Politique de Confidentialité</a>.<% } %>
+                  <% if ((typeof lang !== 'undefined' && lang === 'en')) { %>I accept the <a class="text-primary hover:underline" href="/en/legal/cgv" target="_blank" rel="noreferrer">Terms and Conditions of Sale</a> and the <a class="text-primary hover:underline" href="/en/legal/confidentialite" target="_blank" rel="noreferrer">Privacy Policy</a>.<% } else if (_de) { %>Ich akzeptiere die <a class="text-primary hover:underline" href="/de/legal/cgv" target="_blank" rel="noreferrer">Allgemeinen Geschäftsbedingungen (AGB)</a> und die <a class="text-primary hover:underline" href="/de/legal/confidentialite" target="_blank" rel="noreferrer">Datenschutzerklärung</a>.<% } else { %>J'accepte les <a class="text-primary hover:underline" href="/legal/cgv" target="_blank" rel="noreferrer">Conditions Générales de Vente</a> et la <a class="text-primary hover:underline" href="/legal/confidentialite" target="_blank" rel="noreferrer">Politique de Confidentialité</a>.<% } %>
                 </label>
               </div>
 
@@ -140,15 +150,15 @@
 
               <div class="text-center">
                 <p class="text-sm text-gray-500">
-                  <%= _de ? "Bereits registriert?" : "Déjà inscrit ?" %>
-                  <a class="text-primary font-bold hover:underline" href="/compte/connexion?returnTo=<%= encodeURIComponent(typeof returnTo !== 'undefined' ? returnTo : '/compte') %>"><%= _de ? "Hier anmelden" : "Connectez-vous ici" %></a>
+                  <%= _de ? "Bereits registriert?" : ((typeof lang !== 'undefined' && lang === 'en') ? "Already registered?" : "Déjà inscrit ?") %>
+                  <a class="text-primary font-bold hover:underline" href="/compte/connexion?returnTo=<%= encodeURIComponent(typeof returnTo !== 'undefined' ? returnTo : '/compte') %>"><%= _de ? "Hier anmelden" : ((typeof lang !== 'undefined' && lang === 'en') ? "Log in here" : "Connectez-vous ici") %></a>
                 </p>
               </div>
 
               <% if (!dbConnected) { %>
                 <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-                  <div class="font-bold"><%= _de ? "Demomodus" : "Mode démo" %></div>
-                  <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Registrierung funktioniert derzeit nicht." : "La base de données est indisponible : l'inscription ne peut pas fonctionner." %></div>
+                  <div class="font-bold"><%= _de ? "Demomodus" : ((typeof lang !== 'undefined' && lang === 'en') ? "Demo mode" : "Mode démo") %></div>
+                  <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Registrierung funktioniert derzeit nicht." : ((typeof lang !== 'undefined' && lang === 'en') ? "The database is unavailable: registration can't work." : "La base de données est indisponible : l'inscription ne peut pas fonctionner.") %></div>
                 </div>
               <% } %>
             </div>
@@ -160,7 +170,7 @@
             <div class="relative z-10 <%= initialIsPro ? '' : 'hidden' %>" data-benefits="pro">
               <div class="flex items-center gap-3 mb-6">
                 <span class="material-symbols-outlined text-primary text-3xl">verified</span>
-                <h2 class="text-xl font-bold uppercase tracking-wide text-gray-900 dark:text-white"><%= _de ? "Ihre Vorteile als Geschäftskunde" : "Vos avantages Pro" %></h2>
+                <h2 class="text-xl font-bold uppercase tracking-wide text-gray-900 dark:text-white"><%= _de ? "Ihre Vorteile als Geschäftskunde" : ((typeof lang !== 'undefined' && lang === 'en') ? "Your trade benefits" : "Vos avantages Pro") %></h2>
               </div>
               <ul class="space-y-5">
                 <li class="flex items-start gap-4">
@@ -168,8 +178,8 @@
                     <span class="material-symbols-outlined text-green-600 dark:text-green-500 mt-0.5">percent</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%- _de ? "Rabattierte Preise &amp; Nettopreise" : "Prix remisés &amp; affichage HT" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Exklusive Sonderkonditionen und Preise direkt ohne MwSt. angezeigt." : "Profitez de tarifs préférentiels exclusifs et d'une visibilité immédiate sur les prix hors taxes." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%- _de ? "Rabattierte Preise &amp; Nettopreise" : ((typeof lang !== 'undefined' && lang === 'en') ? "Discounted prices &amp; ex-VAT display" : "Prix remisés &amp; affichage HT") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Exklusive Sonderkonditionen und Preise direkt ohne MwSt. angezeigt." : ((typeof lang !== 'undefined' && lang === 'en') ? "Enjoy exclusive preferential rates and see prices excluding VAT straight away." : "Profitez de tarifs préférentiels exclusifs et d'une visibilité immédiate sur les prix hors taxes.") %></p>
                   </div>
                 </li>
                 <li class="flex items-start gap-4">
@@ -177,8 +187,8 @@
                     <span class="material-symbols-outlined text-blue-600 dark:text-blue-500 mt-0.5">payments</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Zahlung nach 30 Tagen" : "Paiement à 30 jours" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Flexible Zahlungsbedingungen nach Prüfung Ihrer Unterlagen." : "Solution de financement flexible après validation de votre dossier." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Zahlung nach 30 Tagen" : ((typeof lang !== 'undefined' && lang === 'en') ? "30-day payment terms" : "Paiement à 30 jours") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Flexible Zahlungsbedingungen nach Prüfung Ihrer Unterlagen." : ((typeof lang !== 'undefined' && lang === 'en') ? "Flexible financing once your account is approved." : "Solution de financement flexible après validation de votre dossier.") %></p>
                   </div>
                 </li>
                 <li class="flex items-start gap-4">
@@ -186,8 +196,8 @@
                     <span class="material-symbols-outlined text-orange-600 dark:text-orange-500 mt-0.5">priority_high</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Bevorzugter technischer Support" : "Support technique prioritaire" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Direkter Draht zu unseren Experten für komplexe Anfragen." : "Ligne directe avec nos experts pour vos demandes complexes." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Bevorzugter technischer Support" : ((typeof lang !== 'undefined' && lang === 'en') ? "Priority technical support" : "Support technique prioritaire") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Direkter Draht zu unseren Experten für komplexe Anfragen." : ((typeof lang !== 'undefined' && lang === 'en') ? "A direct line to our experts for complex requests." : "Ligne directe avec nos experts pour vos demandes complexes.") %></p>
                   </div>
                 </li>
               </ul>
@@ -196,7 +206,7 @@
             <div class="relative z-10 <%= initialIsPro ? 'hidden' : '' %>" data-benefits="particulier">
               <div class="flex items-center gap-3 mb-6">
                 <span class="material-symbols-outlined text-primary text-3xl">verified</span>
-                <h2 class="text-xl font-bold uppercase tracking-wide text-gray-900 dark:text-white"><%= _de ? "Ihre Vorteile" : "Vos avantages" %></h2>
+                <h2 class="text-xl font-bold uppercase tracking-wide text-gray-900 dark:text-white"><%= _de ? "Ihre Vorteile" : ((typeof lang !== 'undefined' && lang === 'en') ? "Your benefits" : "Vos avantages") %></h2>
               </div>
               <ul class="space-y-5">
                 <li class="flex items-start gap-4">
@@ -204,8 +214,8 @@
                     <span class="material-symbols-outlined text-green-600 dark:text-green-500 mt-0.5">local_shipping</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Schneller Versand" : "Expédition rapide" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Lieferung auch nach Deutschland." : "Livraison rapide partout en France." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Schneller Versand" : ((typeof lang !== 'undefined' && lang === 'en') ? "Fast dispatch" : "Expédition rapide") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Lieferung auch nach Deutschland." : ((typeof lang !== 'undefined' && lang === 'en') ? "Tracked delivery to the UK and across Europe." : "Livraison rapide partout en France.") %></p>
                   </div>
                 </li>
                 <li class="flex items-start gap-4">
@@ -213,8 +223,8 @@
                     <span class="material-symbols-outlined text-blue-600 dark:text-blue-500 mt-0.5">verified_user</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%- _de ? "Geprüfte Teile mit Garantie" : "Pièces testées &amp; garanties" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Geprüfte Teile für eine sorgenfreie Fahrt." : "Des pièces contrôlées pour rouler serein." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%- _de ? "Geprüfte Teile mit Garantie" : ((typeof lang !== 'undefined' && lang === 'en') ? "Tested &amp; guaranteed parts" : "Pièces testées &amp; garanties") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Geprüfte Teile für eine sorgenfreie Fahrt." : ((typeof lang !== 'undefined' && lang === 'en') ? "Checked parts so you can drive with peace of mind." : "Des pièces contrôlées pour rouler serein.") %></p>
                   </div>
                 </li>
                 <li class="flex items-start gap-4">
@@ -222,8 +232,8 @@
                     <span class="material-symbols-outlined text-orange-600 dark:text-orange-500 mt-0.5">support_agent</span>
                   </div>
                   <div>
-                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Ansprechbarer Support" : "Support à votre écoute" %></p>
-                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Ein Team, das Ihnen vor dem Kauf weiterhilft." : "Une équipe dispo pour vous aider avant achat." %></p>
+                    <p class="font-bold text-gray-900 dark:text-white"><%= _de ? "Ansprechbarer Support" : ((typeof lang !== 'undefined' && lang === 'en') ? "Support that listens" : "Support à votre écoute") %></p>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 leading-snug"><%= _de ? "Ein Team, das Ihnen vor dem Kauf weiterhilft." : ((typeof lang !== 'undefined' && lang === 'en') ? "A team on hand to help you before you buy." : "Une équipe dispo pour vous aider avant achat.") %></p>
                   </div>
                 </li>
               </ul>
@@ -233,15 +243,15 @@
           </div>
 
           <div class="bg-surface-light dark:bg-surface-dark rounded-2xl p-8 border border-border-light dark:border-border-dark space-y-8">
-            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest text-center"><%= _de ? "Unser Qualitätsversprechen" : "Engagement Qualité" %></h3>
+            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest text-center"><%= _de ? "Unser Qualitätsversprechen" : ((typeof lang !== 'undefined' && lang === 'en') ? "Quality commitment" : "Engagement Qualité") %></h3>
             <div class="space-y-6">
               <div class="flex items-center gap-4">
                 <div class="w-12 h-12 rounded-xl bg-green-50 dark:bg-green-900/20 flex items-center justify-center text-green-600 flex-shrink-0">
                   <span class="material-symbols-outlined text-2xl">security</span>
                 </div>
                 <div>
-                  <p class="font-bold text-sm text-gray-900 dark:text-white"><%= _de ? "Sicherheit" : "Sécurité" %></p>
-                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Sichere Verbindung und Datenschutz." : "Navigation sécurisée et protection des données." %></p>
+                  <p class="font-bold text-sm text-gray-900 dark:text-white"><%= _de ? "Sicherheit" : ((typeof lang !== 'undefined' && lang === 'en') ? "Security" : "Sécurité") %></p>
+                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Sichere Verbindung und Datenschutz." : ((typeof lang !== 'undefined' && lang === 'en') ? "Secure browsing and data protection." : "Navigation sécurisée et protection des données.") %></p>
                 </div>
               </div>
               <div class="flex items-center gap-4">
@@ -249,8 +259,8 @@
                   <span class="material-symbols-outlined text-2xl">verified_user</span>
                 </div>
                 <div>
-                  <p class="font-bold text-sm text-gray-900 dark:text-white"><%= _de ? "DSGVO-konform" : "Conformité RGPD" %></p>
-                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Verantwortungsvoller Umgang mit Ihren Daten." : "Gestion responsable de vos données." %></p>
+                  <p class="font-bold text-sm text-gray-900 dark:text-white"><%= _de ? "DSGVO-konform" : ((typeof lang !== 'undefined' && lang === 'en') ? "GDPR compliance" : "Conformité RGPD") %></p>
+                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Verantwortungsvoller Umgang mit Ihren Daten." : ((typeof lang !== 'undefined' && lang === 'en') ? "Responsible handling of your data." : "Gestion responsable de vos données.") %></p>
                 </div>
               </div>
               <div class="flex items-center gap-4">
@@ -259,7 +269,7 @@
                 </div>
                 <div>
                   <p class="font-bold text-sm text-gray-900 dark:text-white"><%= _de ? "Fachwissen" : "Expertise" %></p>
-                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Ausgewählte und geprüfte Teile." : "Des pièces sélectionnées et vérifiées." %></p>
+                  <p class="text-xs text-gray-500 leading-snug"><%= _de ? "Ausgewählte und geprüfte Teile." : ((typeof lang !== 'undefined' && lang === 'en') ? "Selected and checked parts." : "Des pièces sélectionnées et vérifiées.") %></p>
                 </div>
               </div>
             </div>
@@ -268,7 +278,7 @@
               <span class="text-[10px] font-bold">VISA</span>
               <span class="text-[10px] font-bold">MASTERCARD</span>
               <%# PayPal et Stripe étaient affichés alors qu'aucun des deux n'est proposé (paiement Mollie : carte, virement). %>
-              <span class="text-[10px] font-bold"><%= _de ? "ÜBERWEISUNG" : "VIREMENT" %></span>
+              <span class="text-[10px] font-bold"><%= _de ? "ÜBERWEISUNG" : ((typeof lang !== 'undefined' && lang === 'en') ? "BANK TRANSFER" : "VIREMENT") %></span>
             </div>
           </div>
         </div>

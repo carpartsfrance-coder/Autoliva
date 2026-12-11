@@ -506,12 +506,12 @@
         <% if (_codeDefaut && products && products.length) { %>
           <div class="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-recherche-code-defaut>
             <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0">info</span>
-            <div><%= t('listing.faultCodeNote', { code: _codeDefaut }) %><% if (typeof lang === 'undefined' || lang !== 'de') { %> <a class="font-bold underline underline-offset-2" href="/blog?q=<%= encodeURIComponent(_codeDefaut) %>"><%= t('listing.faultCodeArticles', { code: _codeDefaut }) %></a><% } %></div>
+            <div><%= t('listing.faultCodeNote', { code: _codeDefaut }) %><% if (typeof lang === 'undefined' || (lang !== 'de' && lang !== 'en')) { %> <a class="font-bold underline underline-offset-2" href="/blog?q=<%= encodeURIComponent(_codeDefaut) %>"><%= t('listing.faultCodeArticles', { code: _codeDefaut }) %></a><% } %></div>
           </div>
         <% } %>
         <% if (!products || products.length === 0) { %>
           <% const _qVide = (typeof searchQuery !== 'undefined' && searchQuery) ? String(searchQuery) : ''; %>
-          <% const _lpDevis = (typeof lang !== 'undefined' && lang === 'de') ? '/de/devis' : '/devis'; %>
+          <% const _lpDevis = (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang + '/devis' : '/devis'; %>
           <% if (typeof requetePlaque !== 'undefined' && requetePlaque) { %>
             <%# Plaque : aucune recherche texte (elle sortait 11 221 fiches) ; on propose
                 l'identification de la pièce, plaque préremplie dans le formulaire de devis. %>
@@ -527,7 +527,7 @@
             <div class="rounded-2xl bg-white border border-gray-200 p-6 sm:p-10" data-recherche-filtree-vide>
               <div class="font-bold text-lg"><%= t('listing.filteredTitle') %></div>
               <div class="mt-2 text-sm text-gray-600 max-w-xl"><%= t('listing.filteredText', { q: _qVide }) %></div>
-              <a class="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-red-700" href="<%= (typeof lang !== 'undefined' && lang === 'de') ? '/de/produits' : '/produits' %>?q=<%= encodeURIComponent(_qVide.slice(0, 80)) %>"><%= t('listing.searchEverywhere', { q: _qVide.slice(0, 40) }) %><span class="material-symbols-outlined text-base">arrow_forward</span></a>
+              <a class="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-red-700" href="<%= (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang + '/produits' : '/produits' %>?q=<%= encodeURIComponent(_qVide.slice(0, 80)) %>"><%= t('listing.searchEverywhere', { q: _qVide.slice(0, 40) }) %><span class="material-symbols-outlined text-base">arrow_forward</span></a>
               <div class="mt-4 text-sm text-gray-500">
                 <a class="font-semibold text-gray-700 hover:text-primary underline underline-offset-2" href="<%= _lpDevis %>?partRef=<%= encodeURIComponent(_qVide.slice(0, 60)) %>"><%= t('listing.notFoundCta') %></a>
               </div>
@@ -541,8 +541,8 @@
               <div class="mt-2 text-sm text-gray-600 max-w-xl"><%= t('listing.notFoundText', { q: _qVide }) %></div>
               <a class="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-red-700" href="<%= _lpDevis %>?partRef=<%= encodeURIComponent(_qVide.slice(0, 60)) %>"><%= t('listing.notFoundCta') %><span class="material-symbols-outlined text-base">arrow_forward</span></a>
               <div class="mt-4 text-sm text-gray-500">
-                <a class="font-semibold text-gray-700 hover:text-primary underline underline-offset-2" href="<%= (typeof lang !== 'undefined' && lang === 'de') ? '/de/rechercher' : '/rechercher' %>?q=<%= encodeURIComponent(_qVide.slice(0, 80)) %>"><%= t('listing.notFoundEdit') %></a>
-                · <a class="font-semibold text-gray-700 hover:text-primary underline underline-offset-2" href="<%= (typeof lang !== 'undefined' && lang === 'de') ? '/de/categorie' : '/categorie' %>"><%= t('listing.seeCategories') %></a>
+                <a class="font-semibold text-gray-700 hover:text-primary underline underline-offset-2" href="<%= (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang + '/rechercher' : '/rechercher' %>?q=<%= encodeURIComponent(_qVide.slice(0, 80)) %>"><%= t('listing.notFoundEdit') %></a>
+                · <a class="font-semibold text-gray-700 hover:text-primary underline underline-offset-2" href="<%= (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang + '/categorie' : '/categorie' %>"><%= t('listing.seeCategories') %></a>
               </div>
             </div>
           <% } else { %>
@@ -638,7 +638,7 @@
                           pas seulement sur la fiche (le panier affichait ensuite 198 €
                           de plus que le prix lu ici). %>
                       <% const _pfandCarte = (p.consigne && p.consigne.enabled === true && p.consigne.chargeUpfront === true && Number(p.consigne.amountCents) > 0) ? Number(p.consigne.amountCents) : 0; %>
-                      <% if (lang === 'de') { %>
+                      <% if (lang === 'de' || lang === 'en') { %>
                         <p class="text-[11px] text-gray-500 leading-snug" data-price-info><%= p.serviceType === 'standalone_cloning' ? t('product.ttc') : t('product.priceInfoDe') %></p>
                       <% } %>
                       <p class="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold <%= p.inStock ? 'text-emerald-600' : 'text-amber-600' %>">

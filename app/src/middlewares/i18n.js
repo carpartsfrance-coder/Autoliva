@@ -73,6 +73,8 @@ function i18nMiddleware(req, res, next) {
 
   req.lang = langueChemin || DEFAULT_LANG;
   res.locals.lang = req.lang;
+  /* Langues proposées par le sélecteur : l'anglais n'apparaît qu'avec SITE_ANGLAIS. */
+  res.locals.languesSite = langues.CODES.filter((l) => langues.langueActive(l));
   res.locals.langPrefix = langues.prefixe(req.lang);
   res.locals.alternateLangPrefix = langueChemin ? '' : '/de';
 

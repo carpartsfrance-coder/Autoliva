@@ -829,6 +829,8 @@
   "product.plusShipping": "hors frais de port",
   "product.shippingToDe": "Livraison en Allemagne : %amount% €",
   "product.freeShippingToDe": "Livraison offerte en Allemagne",
+  "product.shippingToUk": "Livraison au Royaume-Uni : %amount% €",
+  "product.freeShippingToUk": "Livraison offerte au Royaume-Uni",
   "product.deliveryToDeDays": "livraison en 2 à 4 jours ouvrés après expédition",
   "product.depositUpfrontLine": "+ %amount% € de consigne encaissée à la commande, remboursée intégralement si vous renvoyez l’ancienne pièce sous %days% jours après réception",
   "product.monthsExact": "%months% mois",

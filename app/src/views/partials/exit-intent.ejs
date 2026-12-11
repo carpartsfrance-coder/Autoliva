@@ -110,7 +110,7 @@
     popup s'affiche aussi sur les pages du tunnel, servies en allemand sous des
     URL françaises. Un lien FR y remettait la session — donc la commande et les
     e-mails — en français. %>
-<a href="<%= (typeof lang !== 'undefined' && lang === 'de') ? '/de' : '' %>/legal/confidentialite" target="_blank" class="underline hover:text-slate-600"><%= t('exit.privacy') %></a>.
+<a href="<%= (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang : '' %>/legal/confidentialite" target="_blank" class="underline hover:text-slate-600"><%= t('exit.privacy') %></a>.
       </p>
 
       <div id="ei-result" class="mt-2 text-sm text-center"></div>

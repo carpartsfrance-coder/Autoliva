@@ -449,7 +449,7 @@ async function getBlogPostDe(req, res) {
       return {
         id: String(p._id),
         name: nom,
-        priceLabel: priceEuros ? (L === 'en' ? `€${priceEuros.replace(',', '.')} ${T.ttc}` : `${priceEuros} € ${T.ttc}`) : '',
+        priceLabel: priceEuros ? `${priceEuros} € ${T.ttc}` : '',
         imageUrl: buildSeoMediaUrl(p.imageUrl, nom),
         url: produitUrlDe(p, L),
       };

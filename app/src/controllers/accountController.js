@@ -597,7 +597,7 @@ async function getOrderDetailPage(req, res, next) {
            français figé sur la commande, alors que le panier et le paiement
            montraient la fiche traduite. */
         const products = await Product.find({ _id: { $in: validProductIds } })
-          .select('_id name imageUrl inStock brand category compatibility localizations.de.name localizations.de.translatedAt')
+          .select('_id name imageUrl inStock brand category compatibility localizations.de.name localizations.de.translatedAt localizations.en.name localizations.en.translatedAt')
           .lean();
 
         for (const p of products) {
@@ -790,7 +790,7 @@ async function getOrderDetailPage(req, res, next) {
     try {
       const productIds = (order.items || []).map((it) => it.productId).filter(Boolean);
       if (productIds.length) {
-        const docProducts = await Product.find({ _id: { $in: productIds } }).select('name technicalDocs localizations.de.name').lean();
+        const docProducts = await Product.find({ _id: { $in: productIds } }).select('name technicalDocs localizations.de.name localizations.en.name').lean();
         const oid = String(order._id);
         for (const p of docProducts) {
           for (const d of (Array.isArray(p.technicalDocs) ? p.technicalDocs : [])) {
@@ -1260,7 +1260,7 @@ async function getOrderTrackingPage(req, res, next) {
 
       if (validProductIds.length) {
         const products = await Product.find({ _id: { $in: validProductIds } })
-          .select('_id name imageUrl localizations.de.name localizations.de.translatedAt')
+          .select('_id name imageUrl localizations.de.name localizations.de.translatedAt localizations.en.name localizations.en.translatedAt')
           .lean();
 
         for (const p of products) {

@@ -32,8 +32,9 @@
                 fallback sur homeCategories si vide. %>
             <% const _lpHome = typeof langPrefix !== 'undefined' ? langPrefix : ''; %>
             <% const _isDeHome = typeof lang !== 'undefined' && lang === 'de'; %>
+            <% const _isEnHome = typeof lang !== 'undefined' && lang === 'en'; %>
             <% const categoriesForHome = (Array.isArray(navCategories) && navCategories.length)
-                 ? navCategories.slice(0, 8).map((c) => ({ label: (_isDeHome && c.nameDe ? c.nameDe : c.name), href: _lpHome + '/categorie/' + encodeURIComponent(_isDeHome && c.slugDe ? c.slugDe : c.slug), icon: c.icon || 'category' }))
+                 ? navCategories.slice(0, 8).map((c) => ({ label: (_isDeHome && c.nameDe ? c.nameDe : (_isEnHome && c.nameEn ? c.nameEn : c.name)), href: _lpHome + '/categorie/' + encodeURIComponent(_isDeHome && c.slugDe ? c.slugDe : (_isEnHome && c.slugEn ? c.slugEn : c.slug)), icon: c.icon || 'category' }))
                  : (Array.isArray(homeCategories) ? homeCategories : []).map((c) => ({ label: c.label, href: c.publicPath, icon: c.icon || 'category' })); %>
             <% categoriesForHome.forEach((category) => { %>
               <a class="flex items-center gap-3 group p-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-all" href="<%= category.href %>">
@@ -235,7 +236,7 @@
                   <p class="text-base sm:text-2xl home-display font-bold text-slate-900 dark:text-white"><%= formatMoney(p.priceCents) %> €</p>
                   <%# PAngV : port et Pfand annoncés avant le bouton d'ajout direct (voir
                       products/index.ejs). %>
-                  <% if (lang === 'de') { %>
+                  <% if (lang === 'de' || lang === 'en') { %>
                     <% const _pfandCarte = (p.consigne && p.consigne.enabled === true && p.consigne.chargeUpfront === true && Number(p.consigne.amountCents) > 0) ? Number(p.consigne.amountCents) : 0; %>
                     <p class="text-[10px] sm:text-[11px] text-slate-500 leading-snug" data-price-info><%= p.serviceType === 'standalone_cloning' ? t('product.ttc') : t('product.priceInfoDe') %></p>
                     <% if (_pfandCarte > 0) { %><p class="text-[10px] sm:text-[11px] text-slate-500 leading-snug" data-price-deposit><%= t('product.plusDepositShort', { amount: formatMoney(_pfandCarte) }) %></p><% } %>

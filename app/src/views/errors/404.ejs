@@ -8,7 +8,14 @@
 <main class="flex-1">
 <div class="mx-auto max-w-[1440px] px-4 md:px-10 py-16">
 <div class="mx-auto max-w-2xl bg-white rounded-2xl border border-slate-200 p-8">
-<% if (_is404De) { %>
+<% if ((typeof lang !== 'undefined' && lang === 'en')) { %>
+<h1 class="text-3xl font-black text-slate-900 uppercase">Page not found</h1>
+<p class="mt-4 text-slate-600">The page you're looking for doesn't exist.</p>
+<div class="mt-8 flex flex-col sm:flex-row gap-3">
+<a class="inline-flex items-center justify-center px-6 py-3 bg-primary text-white font-black rounded-xl hover:bg-red-700 transition-colors" href="/en">Back to the home page</a>
+<a class="inline-flex items-center justify-center px-6 py-3 bg-slate-100 text-slate-700 font-black rounded-xl hover:bg-slate-200 transition-colors" href="/en/produits">Go to the catalogue</a>
+</div>
+<% } else if (_is404De) { %>
 <h1 class="text-3xl font-black text-slate-900 uppercase">Seite nicht gefunden</h1>
 <p class="mt-4 text-slate-600">Die gesuchte Seite existiert nicht.</p>
 <div class="mt-8 flex flex-col sm:flex-row gap-3">

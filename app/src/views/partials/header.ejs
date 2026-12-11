@@ -10,16 +10,20 @@
      ET par le menu mobile. */%>
 <% const _curPathClean = (_hp || '/').split('?')[0].split('#')[0]; %>
 <% const _isDe = typeof lang !== 'undefined' && lang === 'de'; %>
+<% const _isEn = typeof lang !== 'undefined' && lang === 'en'; %>
+<% const _langAff = _isDe ? 'de' : (_isEn ? 'en' : 'fr'); %>
+<% const _languesSite = (typeof languesSite !== 'undefined' && Array.isArray(languesSite) && languesSite.length) ? languesSite : ['fr', 'de']; %>
+<% const _nomsLangues = { fr: 'Français', de: 'Deutsch', en: 'English' }; %>
 <%/* Liens de navigation (accueil, catalogue, catégories, contact…) : préfixe de
      la langue AFFICHÉE. Une page allemande servie sur une URL française (panier,
      connexion, commandes) a un langPrefix vide : « Weiter einkaufen » ou le menu
      menaient au catalogue français, dont le GET remet la session en « fr », et
      « /categorie/<slug allemand> » répondait 404. Le panier et le compte gardent
      _lp : ce sont des URL neutres qui suivent la langue de session. */%>
-<% const _navLp = _isDe ? '/de' : _lp; %>
+<% const _navLp = _langAff !== 'fr' ? '/' + _langAff : _lp; %>
 <% var _htSw = (typeof hreflangTags !== 'undefined' && Array.isArray(hreflangTags)) ? hreflangTags : []; %>
-<% var _frTag = null, _deTag = null; %>
-<% for (var _s = 0; _s < _htSw.length; _s++) { if (_htSw[_s] && _htSw[_s].lang === 'fr') _frTag = _htSw[_s]; if (_htSw[_s] && _htSw[_s].lang === 'de') _deTag = _htSw[_s]; } %>
+<% var _tagsParLangue = {}; %>
+<% for (var _s = 0; _s < _htSw.length; _s++) { if (_htSw[_s] && _htSw[_s].lang && _htSw[_s].href) _tagsParLangue[_htSw[_s].lang] = _htSw[_s]; } %>
 <%/* Tunnel et compte (/panier, /commande, /compte) : l'URL ne porte pas la
      langue, la page suit la préférence de session. Le lien « FR » rechargeait
      donc la même page… toujours en allemand. On y choisit la langue
@@ -29,7 +33,8 @@
      les pages de compte restées en français (profil, adresses, factures…)
      affichaient « FR » actif, sans lien ?lang=fr, alors que le panier était en
      allemand — le client ne pouvait plus revenir au français depuis là. */%>
-<% const _switchDe = _langParPreference ? ((typeof tunnelLang !== 'undefined') ? tunnelLang === 'de' : _isDe) : _isDe; %>
+<% const _langSwitch = _langParPreference ? ((typeof tunnelLang !== 'undefined' && tunnelLang) ? tunnelLang : _langAff) : _langAff; %>
+<% const _switchDe = _langSwitch === 'de'; %>
 <%/* La langue déjà active garde un lien SANS ?lang= : « ?lang=fr » écrit aussi
      `savLocale` en session (services/i18nSav.js), et une session vierge ne doit
      pas être persistée pour rien. « ?lang=fr » n'apparaît donc que pour une
@@ -42,8 +47,13 @@
   if (code) params.push('lang=' + code);
   return params.length ? chemin + '?' + params.join('&') : chemin;
 }; %>
-<% const _frHref = _langParPreference ? _avecLang(_switchDe ? 'fr' : '') : ((_frTag && _frTag.href) ? _frTag.href : (_curPathClean === '/' ? '/' : _curPathClean)); %>
-<% const _deHref = _langParPreference ? _avecLang(_switchDe ? '' : 'de') : ((_deTag && _deTag.href) ? _deTag.href : ('/de' + (_curPathClean === '/' ? '' : _curPathClean))); %>
+<% const _hrefLangue = (code) => {
+  if (_langParPreference) return _avecLang(code === _langSwitch ? '' : code);
+  const tag = _tagsParLangue[code];
+  if (tag && tag.href) return tag.href;
+  if (code === 'fr') return _curPathClean === '/' ? '/' : _curPathClean;
+  return '/' + code + (_curPathClean === '/' ? '' : _curPathClean);
+}; %>
 
 <%/* Avertissement usurpation d'identité — AVANT le <header>, donc hors du sticky :
      il défile avec la page au lieu d'occuper l'écran en permanence. Placé ici
@@ -84,8 +94,9 @@
 </a>
 <% } %>
 <div class="flex items-center rounded-md border border-slate-200 overflow-hidden h-6" role="navigation" aria-label="Sprache / Langue">
-<a class="flex items-center justify-center px-2 h-full text-[11px] font-black uppercase tracking-wider transition-colors <%= _switchDe ? 'text-slate-400 hover:text-primary hover:bg-white' : 'bg-primary text-white' %>" href="<%= _frHref %>" hreflang="fr" <%- _switchDe ? '' : 'aria-current="true"' %>>FR</a>
-<a class="flex items-center justify-center px-2 h-full text-[11px] font-black uppercase tracking-wider transition-colors <%= _switchDe ? 'bg-primary text-white' : 'text-slate-400 hover:text-primary hover:bg-white' %>" href="<%= _deHref %>" hreflang="de" <%- _switchDe ? 'aria-current="true"' : '' %>>DE</a>
+<% _languesSite.forEach(function (_code) { const _actif = _code === _langSwitch; %>
+<a class="flex items-center justify-center px-2 h-full text-[11px] font-black uppercase tracking-wider transition-colors <%= _actif ? 'bg-primary text-white' : 'text-slate-400 hover:text-primary hover:bg-white' %>" href="<%= _hrefLangue(_code) %>" hreflang="<%= _code %>" <%- _actif ? 'aria-current="true"' : '' %>><%= _code.toUpperCase() %></a>
+<% }); %>
 </div>
 </div>
 </div>
@@ -132,7 +143,7 @@
       </div>
       <div class="cat-nav__grid">
         <% navCategories.forEach(function (cat) { %>
-          <a class="cat-nav__item" href="<%= _navLp %>/categorie/<%= encodeURIComponent(_isDe && cat.slugDe ? cat.slugDe : cat.slug) %>">
+          <a class="cat-nav__item" href="<%= _navLp %>/categorie/<%= encodeURIComponent(_isDe && cat.slugDe ? cat.slugDe : (_isEn && cat.slugEn ? cat.slugEn : cat.slug)) %>">
             <%# La police d'icônes est réduite aux icônes utilisées : une icône
                 absente ne s'affiche pas vide, le navigateur écrit son NOM en
                 24 px dans le menu (« cyclone », « linear_scale »… vus sur
@@ -142,7 +153,7 @@
             <% var _icone = cat.icon || 'category';
                if (typeof polices !== 'undefined' && polices && polices.icones && polices.icones.size && !polices.icones.has(_icone)) _icone = 'category'; %>
             <span class="cat-nav__ic"><span class="material-symbols-outlined"><%= _icone %></span></span>
-            <span class="cat-nav__nm"><%= _isDe && cat.nameDe ? cat.nameDe : cat.name %></span>
+            <span class="cat-nav__nm"><%= _isDe && cat.nameDe ? cat.nameDe : (_isEn && cat.nameEn ? cat.nameEn : cat.name) %></span>
           </a>
         <% }); %>
       </div>
@@ -270,12 +281,12 @@
           <span class="material-symbols-outlined text-slate-300">chevron_right</span>
         </a>
 
-        <% const _mobileSwitchHref = _switchDe ? _frHref : _deHref; %>
-        <% const _mobileSwitchLabel = _switchDe ? 'Français' : 'Deutsch'; %>
-        <a class="flex items-center justify-between rounded-2xl px-4 py-3 font-bold text-sm transition-colors hover:bg-slate-50 text-slate-800 border-t border-slate-100 mt-2 pt-4" href="<%= _mobileSwitchHref %>" hreflang="<%= _switchDe ? 'fr' : 'de' %>">
-          <span class="flex items-center gap-3"><span class="material-symbols-outlined text-base">translate</span><%= _mobileSwitchLabel %></span>
+        <% _languesSite.filter(function (_c) { return _c !== _langSwitch; }).forEach(function (_code, _iSw) { %>
+        <a class="flex items-center justify-between rounded-2xl px-4 py-3 font-bold text-sm transition-colors hover:bg-slate-50 text-slate-800 <%= _iSw === 0 ? 'border-t border-slate-100 mt-2 pt-4' : '' %>" href="<%= _hrefLangue(_code) %>" hreflang="<%= _code %>">
+          <span class="flex items-center gap-3"><span class="material-symbols-outlined text-base">translate</span><%= _nomsLangues[_code] || _code.toUpperCase() %></span>
           <span class="material-symbols-outlined text-slate-300">chevron_right</span>
         </a>
+        <% }); %>
       </div>
     </div>
   </div>

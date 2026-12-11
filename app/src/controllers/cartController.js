@@ -526,7 +526,7 @@ async function addToCart(req, res, next) {
       /* `localizations.de` fait partie de la sélection : sans lui, la pastille
          « ajouté au panier » d'une fiche allemande affichait le nom français. */
       product = await Product.findById(id)
-        .select('_id name imageUrl galleryUrls inStock stockQty options localizations.de.name localizations.de.translatedAt')
+        .select('_id name imageUrl galleryUrls inStock stockQty options localizations.de.name localizations.de.translatedAt localizations.en.name localizations.en.translatedAt')
         .lean();
     }
 

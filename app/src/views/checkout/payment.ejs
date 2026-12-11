@@ -186,7 +186,8 @@
                    rien identifier. La FIN devient l'unique mode, et la bascule
                    disparaît — proposer « revenir à la plaque française » à un
                    Allemand n'a pas de sens. */%>
-              <% const _vehDe = (typeof lang !== 'undefined' && lang === 'de'); %>
+              <%/* Anglais : même règle — la plaque SIV française n'identifie pas un véhicule britannique. */%>
+              <% const _vehDe = (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')); %>
               <% const _vehType = (_vehDe || (_veh && _veh.identifierType === 'vin')) ? 'vin' : 'plate'; %>
               <% const _vehPlate = _veh && _veh.plate ? _veh.plate : ''; %>
               <% const _vehVin = _veh && _veh.vin ? _veh.vin : ''; %>
@@ -232,7 +233,7 @@
                 <label class="flex items-start gap-3">
                   <input class="mt-1 rounded border-slate-300 text-primary focus:ring-primary" name="acceptCgv" required type="checkbox" value="true" />
                   <span class="text-xs text-slate-600 leading-normal">
-                    <%= t('checkout.acceptCgvPre') %> <a class="text-primary font-black hover:underline" href="<%= lang === 'de' ? '/de/legal/cgv' : '/legal/cgv' %>" target="_blank" rel="noreferrer"><%= t('checkout.cgvLink') %></a>.
+                    <%= t('checkout.acceptCgvPre') %> <a class="text-primary font-black hover:underline" href="<%= (lang === 'de' || lang === 'en') ? '/' + lang + '/legal/cgv' : '/legal/cgv' %>" target="_blank" rel="noreferrer"><%= t('checkout.cgvLink') %></a>.
                   </span>
                 </label>
               </div>

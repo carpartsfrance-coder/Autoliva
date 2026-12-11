@@ -99,8 +99,8 @@ const LIBELLES = {
   en: {
     garantie: (m) => `${m}-month warranty`,
     eyebrowParDefaut: 'Car part',
-    prix: (p) => `€${p.replace(',', '.')} incl. VAT`,
-    troisFois: (p) => `or 3 interest-free payments of €${p.replace(',', '.')}`,
+    prix: (p) => `${p} € incl. VAT`,
+    troisFois: (p) => `or 3 interest-free payments of ${p} €`,
     support: 'Dedicated technical support',
     paiement3x: 'Secure payment in 3 interest-free instalments',
     paiement: 'Secure payment',
@@ -151,6 +151,7 @@ function construireCta(produit, { lang = 'fr', url, nom, scalapayActif } = {}) {
 
 /** Champs à charger sur la fiche liée pour que l'encadré dise vrai. */
 const CHAMPS_FICHE = 'badges.condition warranty.months shippingDelayText '
-  + 'localizations.de.badges.condition localizations.de.shippingDelayText';
+  + 'localizations.de.badges.condition localizations.de.shippingDelayText'
+  + ' localizations.en.translatedAt localizations.en.badges.condition localizations.en.shippingDelayText';
 
 module.exports = { construireCta, moisGarantie, CHAMPS_FICHE };

@@ -830,7 +830,7 @@ async function getProduct(req, res, next) {
     function titreDepuisNom(name, brandTxt, skuTxt) {
       const nom = String(name || '').trim();
       const variantes = [
-        `${nom}${brandTxt ? ` - ${brandTxt}` : ''}${skuTxt ? ` (Réf ${skuTxt})` : ''}${SUFFIXE_MARQUE}`,
+        `${nom}${brandTxt ? ` - ${brandTxt}` : ''}${skuTxt ? ` (${res.locals.lang === 'en' ? 'Ref' : 'Réf'} ${skuTxt})` : ''}${SUFFIXE_MARQUE}`,
         `${nom}${brandTxt ? ` - ${brandTxt}` : ''}${SUFFIXE_MARQUE}`,
       ];
       for (const v of variantes) {

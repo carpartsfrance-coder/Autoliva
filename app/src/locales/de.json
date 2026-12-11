@@ -829,6 +829,8 @@
   "product.plusShipping": "zzgl. Versand",
   "product.shippingToDe": "zzgl. %amount% € Versand nach Deutschland",
   "product.freeShippingToDe": "Versandkostenfrei nach Deutschland",
+  "product.shippingToUk": "Versand nach Großbritannien: %amount% €",
+  "product.freeShippingToUk": "Kostenloser Versand nach Großbritannien",
   "product.deliveryToDeDays": "Zustellung 2–4 Werktage nach Versand",
   "product.depositUpfrontLine": "zzgl. %amount% € Altteilpfand – wird bei der Bestellung berechnet und vollständig erstattet, wenn Sie das Altteil innerhalb von %days% Tagen nach Erhalt zurücksenden",
   "product.monthsExact": "%months% Monate",

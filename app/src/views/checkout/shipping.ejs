@@ -211,7 +211,7 @@
                           </div>
                           <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
-                              <span class="font-bold text-sm text-slate-900 truncate"><%= (lang === 'de' && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
+                              <span class="font-bold text-sm text-slate-900 truncate"><%= ((lang === 'de' || lang === 'en') && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
                               <% if (a.isDefault) { %>
                                 <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider flex-shrink-0"><%= t('checkout.default') %></span>
                               <% } %>
@@ -264,7 +264,7 @@
                           </div>
                           <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
-                              <span class="font-bold text-sm text-slate-900 truncate"><%= (lang === 'de' && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
+                              <span class="font-bold text-sm text-slate-900 truncate"><%= ((lang === 'de' || lang === 'en') && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
                               <% if (a.isDefault) { %>
                                 <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider flex-shrink-0"><%= t('checkout.default') %></span>
                               <% } %>

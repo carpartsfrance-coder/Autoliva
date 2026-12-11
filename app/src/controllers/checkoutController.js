@@ -1110,7 +1110,7 @@ async function getShipping(req, res, next) {
       /* Même logique pour le formulaire : l'invité allemand voit « Deutschland »
          présélectionné, cohérent avec le port estimé au-dessus. */
       guestForm: (!guestAdresseSaisie && tunnelAllemand)
-        ? { ...getGuestCheckoutData(checkout), country: 'Allemagne' }
+        ? { ...getGuestCheckoutData(checkout), country: langueDuTunnel === 'en' ? 'Royaume-Uni' : 'Allemagne' }
         : getGuestCheckoutData(checkout),
       shippingMethods,
       selectedShippingMethod: selectedMethod.id,
@@ -1131,7 +1131,7 @@ async function getShipping(req, res, next) {
            Deutschland. Avec « France » présélectionné, une adresse à Berlin
            saisie sans toucher au pays était enregistrée en France, et la
            commande encaissée au port et au délai France. */
-        country: tunnelAllemand ? 'Allemagne' : 'France',
+        country: tunnelAllemand ? (langueDuTunnel === 'en' ? 'Royaume-Uni' : 'Allemagne') : 'France',
         isDefault: addresses.length === 0,
       },
       items: viewItems,

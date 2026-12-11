@@ -42,7 +42,7 @@
           <p class="mt-2 text-slate-600 dark:text-slate-400 text-sm"><%= t('cart.emptyDesc') %></p>
           <div class="mt-6">
             <%# Catalogue dans la langue du panier : /produits remettait la session en « fr ». %>
-            <a class="inline-flex items-center justify-center rounded-2xl bg-primary hover:bg-red-700 text-white py-4 px-6 font-bold text-sm shadow-xl shadow-red-500/20 transition-all" href="<%= lang === 'de' ? '/de' : '' %>/produits">
+            <a class="inline-flex items-center justify-center rounded-2xl bg-primary hover:bg-red-700 text-white py-4 px-6 font-bold text-sm shadow-xl shadow-red-500/20 transition-all" href="<%= (lang === 'de' || lang === 'en') ? '/' + lang : '' %>/produits">
               <%= t('cart.continueShopping') %>
               <span class="material-symbols-outlined ml-2">arrow_forward</span>
             </a>
@@ -127,7 +127,7 @@
                 </div>
                 <h4 class="text-xs font-bold line-clamp-2 h-8 mb-2"><%= p && p.name ? p.name : '' %></h4>
                 <div class="flex items-center justify-between mt-auto">
-                  <span class="font-bold text-sm"><%= formatMoney(p && p.priceCents ? p.priceCents : 0) %> €<% if (lang === 'de') { %><%# PAngV : port et Pfand annoncés avant l'ajout direct (voir products/index.ejs). %><% const _pfandSugg = (p && p.consigne && p.consigne.enabled === true && p.consigne.chargeUpfront === true && Number(p.consigne.amountCents) > 0) ? Number(p.consigne.amountCents) : 0; %><span class="block text-[10px] font-medium text-slate-500" data-price-info><%= p && p.serviceType === 'standalone_cloning' ? t('product.ttc') : t('product.priceInfoDe') %></span><% if (_pfandSugg > 0) { %><span class="block text-[10px] font-medium text-slate-500" data-price-deposit><%= t('product.plusDepositShort', { amount: formatMoney(_pfandSugg) }) %></span><% } %><% } %></span>
+                  <span class="font-bold text-sm"><%= formatMoney(p && p.priceCents ? p.priceCents : 0) %> €<% if (lang === 'de' || lang === 'en') { %><%# PAngV : port et Pfand annoncés avant l'ajout direct (voir products/index.ejs). %><% const _pfandSugg = (p && p.consigne && p.consigne.enabled === true && p.consigne.chargeUpfront === true && Number(p.consigne.amountCents) > 0) ? Number(p.consigne.amountCents) : 0; %><span class="block text-[10px] font-medium text-slate-500" data-price-info><%= p && p.serviceType === 'standalone_cloning' ? t('product.ttc') : t('product.priceInfoDe') %></span><% if (_pfandSugg > 0) { %><span class="block text-[10px] font-medium text-slate-500" data-price-deposit><%= t('product.plusDepositShort', { amount: formatMoney(_pfandSugg) }) %></span><% } %><% } %></span>
                   <% const _pBrand = ((p && p.brand && String(p.brand).trim()) || (p && Array.isArray(p.compatibility) && p.compatibility[0] && p.compatibility[0].make) || ''); %>
                   <form action="/panier/ajouter/<%= p && p._id ? p._id : '' %>" method="POST"
                     data-product-id="<%= p && p._id ? p._id : '' %>"
@@ -368,7 +368,7 @@
     <div class="mx-3 mb-1 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-sm shadow-xl overflow-hidden">
       <div class="flex items-center justify-between gap-3 px-4 py-3">
         <div class="flex flex-col min-w-0">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><%= itemsCount %> <%= lang === 'de' ? (itemsCount > 1 ? 'Artikel' : 'Artikel') : ('article' + (itemsCount > 1 ? 's' : '')) %></span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400"><%= itemsCount %> <%= lang === 'de' ? (itemsCount > 1 ? 'Artikel' : 'Artikel') : (lang === 'en' ? ('item' + (itemsCount > 1 ? 's' : '')) : ('article' + (itemsCount > 1 ? 's' : ''))) %></span>
           <span class="text-lg font-black text-primary"><%= formatMoney(totalCents) %> €</span>
         </div>
         <% if (!currentUser) { %>

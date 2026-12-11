@@ -22,7 +22,7 @@
   var _sbHidden = _sbS.securityAlertHidden === true;
   /* La surcharge admin est saisie en français : on ne l'applique qu'aux pages
      françaises, sinon un texte FR s'afficherait au-dessus d'une page DE. */
-  var _sbDe = (typeof lang !== 'undefined' && lang === 'de');
+  var _sbDe = (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en'));
   var _sbText = (!_sbDe && typeof _sbS.securityAlertText === 'string' && _sbS.securityAlertText.trim())
     ? _sbS.securityAlertText.trim()
     : t('security.text');
