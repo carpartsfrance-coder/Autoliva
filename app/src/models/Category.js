@@ -45,6 +45,7 @@ const categorySchema = new mongoose.Schema(
     /* Traductions par langue (additif : default undefined → zéro impact). */
     localizations: {
       de: { type: localizedCategorySchema, default: undefined },
+      en: { type: localizedCategorySchema, default: undefined },
     },
   },
   {
@@ -53,6 +54,7 @@ const categorySchema = new mongoose.Schema(
 );
 
 categorySchema.index({ 'localizations.de.translatedAt': 1 });
+categorySchema.index({ 'localizations.en.translatedAt': 1 });
 categorySchema.index({ slugAliases: 1 });
 
 module.exports = mongoose.model('Category', categorySchema);

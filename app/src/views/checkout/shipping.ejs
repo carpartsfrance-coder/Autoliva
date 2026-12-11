@@ -211,7 +211,7 @@
                           </div>
                           <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
-                              <span class="font-bold text-sm text-slate-900 truncate"><%= (lang === 'de' && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
+                              <span class="font-bold text-sm text-slate-900 truncate"><%= ((lang === 'de' || lang === 'en') && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
                               <% if (a.isDefault) { %>
                                 <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider flex-shrink-0"><%= t('checkout.default') %></span>
                               <% } %>
@@ -264,7 +264,7 @@
                           </div>
                           <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
-                              <span class="font-bold text-sm text-slate-900 truncate"><%= (lang === 'de' && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
+                              <span class="font-bold text-sm text-slate-900 truncate"><%= ((lang === 'de' || lang === 'en') && /^livraison$/i.test(String(a.label || '').trim())) ? t('checkout.addressLabel') : (a.label || t('checkout.addressLabel')) %></span>
                               <% if (a.isDefault) { %>
                                 <span class="inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider flex-shrink-0"><%= t('checkout.default') %></span>
                               <% } %>
@@ -374,6 +374,16 @@
             <span class="text-primary font-black text-xl"><%= (totalCents / 100).toFixed(2).replace('.', ',') %> €</span>
           </div>
 
+          <%# Visiteur anglais, export actif : le total ci-dessus est TTC ; la TVA
+              française est retirée à l'étape paiement si l'adresse est en
+              Grande-Bretagne. Le dire ici évite une surprise dans un sens… et
+              rappelle la TVA britannique due à la livraison dans l'autre. %>
+          <% if (typeof exportUkActif !== 'undefined' && exportUkActif && lang === 'en') { %>
+            <div class="mt-2 flex items-start gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-[12px] leading-snug text-indigo-700" data-uk-duties>
+              <span class="material-symbols-outlined text-[16px] shrink-0">local_shipping</span>
+              <span><%= t('checkout.ukDutiesNote') %></span>
+            </div>
+          <% } %>
           <% if (typeof consigneChargeCents !== 'undefined' && consigneChargeCents > 0) { %>
             <div class="mt-2 flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-[12px] leading-snug text-emerald-700">
               <span class="material-symbols-outlined text-[16px] shrink-0">savings</span>

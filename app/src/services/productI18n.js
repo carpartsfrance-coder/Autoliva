@@ -8,7 +8,11 @@
  * fiche FR (jamais de page à moitié traduite indexée). Si un champ donné n'est
  * pas traduit, on garde le FR pour CE champ → jamais de trou. */
 
-const SUPPORTED_LANGS = ['de'];
+const langues = require('../config/langues');
+
+/* Langues servies en calque. Vérifiée à l'appel (estCalque) : l'anglais n'existe
+   qu'avec SITE_ANGLAIS=1. */
+const SUPPORTED_LANGS = langues.CALQUES;
 
 /* Vocabulaire des OPTIONS produit (« Clonage », « Avec programmation »…).
  *
@@ -20,6 +24,10 @@ const SUPPORTED_LANGS = ['de'];
  * réemploie le même vocabulaire. Les références (« 927769D », « 0B5 ») n'y
  * figurent pas et traversent intactes. */
 const OPTIONS_DE = require('../locales/optionsDe.json');
+/* Anglais britannique : même clé française, table relue et versionnée. Pas
+   de vocabulaire appris en base pour l'anglais : un libellé inconnu reste
+   en français plutôt que d'être traduit à la volée sans relecture. */
+const OPTIONS_EN = require('../locales/optionsEn.json');
 /* Complément appris en base pour les libellés apparus APRÈS la construction du
    fichier : celui-ci ne peut pas connaître un texte qui n'existe pas encore, et
    une instance en production ne peut pas écrire dans le dépôt. Le fichier reste
@@ -62,10 +70,11 @@ function traduireCompatibilite(compatibilite) {
 }
 
 function traduireOptions(options, lang) {
-  if (lang !== 'de' || !Array.isArray(options) || !options.length) return options;
+  if ((lang !== 'de' && lang !== 'en') || !Array.isArray(options) || !options.length) return options;
   const tr = (v) => {
     if (typeof v !== 'string') return v;
     const cle = v.trim();
+    if (lang === 'en') return OPTIONS_EN[cle] || v;
     return OPTIONS_DE[cle] || vocabulaireAppris.traduire(cle) || v;
   };
   return options.map((o) => {
@@ -81,7 +90,7 @@ function traduireOptions(options, lang) {
 }
 
 function isSupportedLang(lang) {
-  return SUPPORTED_LANGS.indexOf(lang) >= 0;
+  return langues.estCalque(lang);
 }
 
 function getLoc(product, lang) {

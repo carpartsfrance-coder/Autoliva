@@ -19,6 +19,9 @@ const ZONES = [
   { id: 'corse', label: 'Corse' },
   { id: 'domtom', label: 'DOM-TOM' },
   { id: 'europe', label: 'Europe' },
+  /* Grande-Bretagne seule : l'Irlande du Nord (BT…) reste en zone Europe. Sans
+     prix propre, la zone retombe sur le prix Europe (shippingPricing). */
+  { id: 'royaumeuni', label: 'Royaume-Uni (hors Irlande du Nord)' },
   { id: 'international', label: 'International' },
 ];
 
@@ -139,8 +142,42 @@ const GROUPES_DE = {
    tête plutôt qu'au dixième rang derrière la Corse et Mayotte. */
 const TETE_DE_LISTE_DE = ['Allemagne', 'Autriche', 'Suisse'];
 
+/* Libellés anglais (britanniques). Le Royaume-Uni n'est PAS dans la liste
+   française : il n'apparaît que pour un visiteur anglais, en tête, avec
+   l'Irlande. Sa valeur « Royaume-Uni » se résout en GB (zone Europe). */
+const ETIQUETTES_EN = {
+  'France': 'France (mainland)', 'Corse': 'Corsica', 'Guadeloupe': 'Guadeloupe',
+  'Martinique': 'Martinique', 'Guyane': 'French Guiana', 'La Réunion': 'Réunion',
+  'Mayotte': 'Mayotte', 'Espagne': 'Spain', 'Belgique': 'Belgium', 'Allemagne': 'Germany',
+  'Italie': 'Italy', 'Portugal': 'Portugal', 'Pays-Bas': 'Netherlands',
+  'Luxembourg': 'Luxembourg', 'Suisse': 'Switzerland', 'Autriche': 'Austria',
+  'Irlande': 'Ireland', 'Royaume-Uni': 'United Kingdom', 'Autre': 'Other country (international)',
+};
+const GROUPES_EN = {
+  'France & Outre-mer': 'France & overseas territories',
+  'Europe': 'Europe',
+  'International': 'International',
+};
+const TETE_DE_LISTE_EN = ['Royaume-Uni', 'Irlande'];
+
+function countryOptionsEn() {
+  const tete = [{ value: 'Royaume-Uni', label: ETIQUETTES_EN['Royaume-Uni'] }];
+  const groupes = COUNTRY_OPTIONS.map((g) => ({
+    group: GROUPES_EN[g.group] || g.group,
+    items: g.items
+      .filter((it) => {
+        if (!TETE_DE_LISTE_EN.includes(it.value)) return true;
+        tete.push({ value: it.value, label: ETIQUETTES_EN[it.value] || it.label });
+        return false;
+      })
+      .map((it) => ({ value: it.value, label: ETIQUETTES_EN[it.value] || it.label })),
+  })).filter((g) => g.items.length);
+  return [{ group: 'Delivery', items: tete }].concat(groupes);
+}
+
 /** Options « Pays » adaptées à la langue de navigation. */
 function countryOptionsFor(lang) {
+  if (lang === 'en') return countryOptionsEn();
   if (lang !== 'de') return COUNTRY_OPTIONS;
 
   const tete = [];
@@ -164,6 +201,7 @@ function countryOptionsFor(lang) {
    la clé de zone. Sans cette table, la confirmation allemande affichait
    « 10115 Berlin • Allemagne ». « (Festland) » ne sert qu'au menu. */
 const ADRESSE_DE = { ...ETIQUETTES_DE, 'France': 'Frankreich', 'Autre': 'Anderes Land' };
+const ADRESSE_EN = { ...ETIQUETTES_EN, 'France': 'France', 'Autre': 'Other country' };
 const VALEUR_PAR_CODE = COUNTRY_OPTIONS
   .reduce((acc, g) => acc.concat(g.items), [])
   .reduce((acc, it) => {
@@ -175,12 +213,14 @@ const VALEUR_PAR_CODE = COUNTRY_OPTIONS
 /** Libellé d'un pays d'adresse dans la langue demandée (le français est rendu tel quel). */
 function countryLabelFor(country, lang) {
   const valeur = String(country == null ? '' : country).trim();
-  if (lang !== 'de' || !valeur) return valeur;
-  if (Object.prototype.hasOwnProperty.call(ADRESSE_DE, valeur)) return ADRESSE_DE[valeur];
+  const table = lang === 'de' ? ADRESSE_DE : (lang === 'en' ? ADRESSE_EN : null);
+  if (!table || !valeur) return valeur;
+  if (Object.prototype.hasOwnProperty.call(table, valeur)) return table[valeur];
   /* Valeur libre ou code ISO (« DE », « allemagne ») : on retrouve l'option. */
   const code = normalizeCountryCode(valeur);
+  if (code === 'GB' && table === ADRESSE_EN) return ADRESSE_EN['Royaume-Uni'];
   const option = code ? VALEUR_PAR_CODE[code] : '';
-  return option && ADRESSE_DE[option] ? ADRESSE_DE[option] : valeur;
+  return option && table[option] ? table[option] : valeur;
 }
 
 /** Normalise un pays (code ou libellé libre) → code ISO alpha-2. Défaut : FR. */
@@ -218,6 +258,7 @@ function resolveZone(country, postalCode) {
     if (/^20\d{3}/.test(pc)) return 'corse'; // 20xxx → Corse
     return 'metropole';
   }
+  if (cc === 'GB' && !/^BT/i.test(pc)) return 'royaumeuni';
   if (EUROPE_COUNTRY_CODES.has(cc)) return 'europe';
   return 'international';
 }

@@ -11,7 +11,7 @@
     allemand sur une URL française (langPrefix vide). Les AGB, l'Impressum et la
     Datenschutzerklärung du pied de page menaient alors aux versions françaises,
     alors que la case AGB au-dessus du bouton ouvre /de/legal/cgv. %>
-<% const _flpLegal = (typeof lang !== 'undefined' && lang === 'de') ? '/de' : _flp; %>
+<% const _flpLegal = (typeof lang !== 'undefined' && (lang === 'de' || lang === 'en')) ? '/' + lang : _flp; %>
 <%# Même raison pour la navigation de contenu (notre histoire, contact, catalogue,
     recherche) : sur une page allemande en URL française, ces liens menaient aux
     pages françaises, dont le GET remet la session en « fr » — toute la suite

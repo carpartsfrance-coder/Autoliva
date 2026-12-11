@@ -1,5 +1,6 @@
 const { buildProductPublicPath } = require('./productPublic');
 const productI18n = require('./productI18n');
+const langues = require('../config/langues');
 const { t } = require('./i18n');
 const brand = require('../config/brand');
 
@@ -564,7 +565,8 @@ function toProductSuggestItem(product, lang) {
      et renvoyait vers la fiche FR, dont le GET remettait la session — donc la
      commande et les e-mails — en français. Même calque que les cartes du
      catalogue allemand (productController, homeController). */
-  const localise = lang === 'de' ? productI18n.localizeProduct(product, 'de') : product;
+  const traduite = langues.estCalque(lang);
+  const localise = traduite ? productI18n.localizeProduct(product, lang) : product;
 
   const name = trimString(localise.name) || 'Produit';
   const sku = trimString(product.sku);
@@ -579,8 +581,8 @@ function toProductSuggestItem(product, lang) {
     sku,
     brand,
     imageUrl,
-    publicPath: lang === 'de'
-      ? `/de/produits/${encodeURIComponent(productI18n.localizedSlug(product, 'de'))}-${product._id}`
+    publicPath: traduite
+      ? `${langues.prefixe(lang)}/produits/${encodeURIComponent(productI18n.localizedSlug(product, lang))}-${product._id}`
       : buildProductPublicPath(product),
     priceCents,
     price: `${formatMoney(priceCents)} €`,
@@ -669,8 +671,8 @@ function buildSuggestPayload(products, query, options = {}) {
   const categoryLimit = Number.isFinite(options.categoryLimit) ? options.categoryLimit : 2;
   const brandLimit = Number.isFinite(options.brandLimit) ? options.brandLimit : 2;
 
-  const lang = options.lang === 'de' ? 'de' : 'fr';
-  const langPrefix = lang === 'de' ? '/de' : '';
+  const lang = langues.estCalque(options.lang) ? options.lang : 'fr';
+  const langPrefix = langues.prefixe(lang);
 
   const productItems = ranked
     .slice(0, productLimit)

@@ -14,6 +14,13 @@
  * Usage :
  *   node scripts/translate-legal-de.js              # essai à blanc
  *   node scripts/translate-legal-de.js --appliquer
+ *   node scripts/translate-legal-de.js --lang=en [--appliquer]
+ *
+ * En anglais, l'écrit n'est qu'un BROUILLON : la page /en/legal/… n'est
+ * servie qu'une fois `localizations.en.reviewedAt` rempli (services/legalPages.js),
+ * c'est-à-dire après relecture par un juriste. Le droit britannique (Consumer
+ * Contracts Regulations 2013, Consumer Rights Act 2015, UK GDPR) n'est pas le
+ * droit français : traduire ne suffit pas.
  */
 
 require('dotenv').config();
@@ -21,6 +28,18 @@ const mongoose = require('mongoose');
 const translator = require('../src/services/productTranslator');
 
 const MODELE = 'gpt-4o';
+const LANG = (process.argv.find((a) => a.startsWith('--lang=')) || '').split('=')[1] === 'en' ? 'en' : 'de';
+
+/* Consigne propre aux textes juridiques anglais. Sans elle, le transport
+   reprenait la consigne des FICHES PRODUIT (« style commercial et SEO »). */
+const CONSIGNE_EN = [
+  'Tu traduis un texte juridique d\'un site e-commerce français du français vers l\'anglais britannique.',
+  'Traduction FIDÈLE et sobre : ne reformule pas, n\'ajoute ni ne retire aucune clause, ne résume rien.',
+  'Garde à l\'identique : SIREN, numéros de TVA, adresses, e-mails, téléphones, montants, délais, références d\'articles de loi.',
+  'Les références au droit français restent des références au droit français (« article L221-18 du Code de la consommation » → « Article L221-18 of the French Consumer Code »).',
+  'Conserve la mise en forme (HTML, titres, listes) à l\'identique.',
+  'Réponds UNIQUEMENT par un JSON valide { "title": "...", "content": "..." }.',
+].join('\n');
 
 /* Ce qui doit se retrouver À L'IDENTIQUE dans la version allemande. */
 const INVARIANTS = [
@@ -49,7 +68,8 @@ async function main() {
   const LegalPage = require('../src/models/LegalPage');
 
   const pages = await LegalPage.find({}).lean();
-  console.log(pages.length + ' page(s)' + (appliquer ? '' : ' — ESSAI À BLANC') + ', modèle ' + MODELE + '\n');
+  console.log(pages.length + ' page(s)' + (appliquer ? '' : ' — ESSAI À BLANC') + ', modèle ' + MODELE + ', langue ' + LANG
+    + (LANG === 'en' ? ' (brouillon : non servi avant relecture)' : '') + '\n');
 
   let ok = 0; let refus = 0;
   for (const page of pages) {
@@ -58,7 +78,12 @@ async function main() {
 
     let de;
     try {
-      de = await translator._impl.callOpenAI(source, { apiKey, model: MODELE });
+      de = LANG === 'en'
+        ? await translator._impl.callOpenAI(source, {
+          apiKey, model: MODELE, systemPrompt: CONSIGNE_EN,
+          userPrompt: 'Traduis ce JSON en anglais britannique (mêmes clés) :\n' + JSON.stringify(source),
+        })
+        : await translator._impl.callOpenAI(source, { apiKey, model: MODELE });
     } catch (e) {
       console.log('  ✗ ' + page.slug + ' : ' + e.message);
       continue;
@@ -80,11 +105,11 @@ async function main() {
     if (appliquer) {
       await LegalPage.updateOne({ _id: page._id }, {
         $set: {
-          'localizations.de.title': de.title || page.title,
-          'localizations.de.content': de.content,
-          'localizations.de.translatedAt': new Date(),
-          'localizations.de.translatedBy': MODELE,
-          'localizations.de.reviewedAt': null,
+          [`localizations.${LANG}.title`]: de.title || page.title,
+          [`localizations.${LANG}.content`]: de.content,
+          [`localizations.${LANG}.translatedAt`]: new Date(),
+          [`localizations.${LANG}.translatedBy`]: MODELE,
+          [`localizations.${LANG}.reviewedAt`]: null,
         },
       });
     }
@@ -92,6 +117,7 @@ async function main() {
 
   console.log('\n' + ok + ' traduite(s), ' + refus + ' refusée(s) pour perte de donnée.');
   if (!appliquer) console.log('Rien écrit. Relance avec --appliquer.');
+  else if (LANG === 'en') console.log('⚠️ Brouillons anglais écrits, NON servis : un juriste relit, puis on remplit localizations.en.reviewedAt.');
   else console.log('⚠️ Traduction ≠ conformité : faire relire l’Impressum et la Widerrufsbelehrung.');
   await mongoose.disconnect();
 }

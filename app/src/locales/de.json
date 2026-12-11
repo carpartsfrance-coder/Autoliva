@@ -836,6 +836,8 @@
   "product.plusShipping": "zzgl. Versand",
   "product.shippingToDe": "zzgl. %amount% € Versand nach Deutschland",
   "product.freeShippingToDe": "Versandkostenfrei nach Deutschland",
+  "product.shippingToUk": "Versand nach Großbritannien: %amount% €",
+  "product.freeShippingToUk": "Kostenloser Versand nach Großbritannien",
   "product.deliveryToDeDays": "Zustellung 2–4 Werktage nach Versand",
   "product.depositUpfrontLine": "zzgl. %amount% € Altteilpfand – wird bei der Bestellung berechnet und vollständig erstattet, wenn Sie das Altteil innerhalb von %days% Tagen nach Erhalt zurücksenden",
   "product.monthsExact": "%months% Monate",
@@ -969,5 +971,12 @@
   "checkout.phPhone": "+49 151 12345678",
   "checkout.phVatEu": "z. B. DE123456789",
   "checkout.phAddressName": "z. B. Zuhause, Büro, Werkstatt...",
-  "listing.severalVehicles": "Mehrere Fahrzeuge"
+  "listing.severalVehicles": "Mehrere Fahrzeuge",
+  "checkout.vatExport": "Französische USt. — nicht berechnet (Ausfuhr)",
+  "checkout.vatExportSub": "(Großbritannien)",
+  "checkout.vatExportNote": "Ausfuhr nach Großbritannien: Betrag <strong>ohne Umsatzsteuer</strong> (steuerfrei, Art. 262 I CGI). Britische Einfuhrumsatzsteuer (20 %) und etwaige Zölle zahlen Sie bei Lieferung an den Zusteller, zuzüglich seiner Bearbeitungsgebühr.",
+  "checkout.errUkSeuil": "Bestellungen bis 135 £ können wir nicht nach Großbritannien liefern: Dafür müsste der Verkäufer britische Umsatzsteuer berechnen, und wir sind dort nicht registriert. Bitte fügen Sie Artikel hinzu oder fragen Sie ein Angebot an.",
+  "checkout.errUkConsigne": "Austauschteile mit sofort berechnetem Pfand können noch nicht online nach Großbritannien bestellt werden (Rücksendung des Altteils durch den Zoll). Bitte fragen Sie ein Angebot an.",
+  "checkout.ukDutiesNote": "Lieferung nach Großbritannien: Die französische USt. wird beim Bezahlen abgezogen. Britische Einfuhrumsatzsteuer und etwaige Zölle werden bei Lieferung bezahlt.",
+  "product.ukVatNote": "Preis inkl. 20 % französischer USt. Bei Lieferung nach Großbritannien wird sie beim Bezahlen abgezogen; britische USt. und etwaige Zölle bei Lieferung."
 }

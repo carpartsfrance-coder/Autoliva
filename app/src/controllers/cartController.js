@@ -10,7 +10,7 @@ const promoCodes = require('../services/promoCodes');
 const pricing = require('../services/pricing');
 const productOptions = require('../services/productOptions');
 const { getShippingMethods } = require('../services/shippingPricing');
-const { applyCheckoutLocale, t } = require('../services/i18n');
+const { applyCheckoutLocale, t, langueTunnel: langueTunnelI18n } = require('../services/i18n');
 const productI18n = require('../services/productI18n');
 const { logCartEvent } = require('../services/cartEventLogger');
 const { track } = require('../services/eventTracker');
@@ -46,11 +46,11 @@ function buildCartProductPreview(product, lang) {
 
   /* Le nom part dans la confirmation « ajouté au panier » : ajouté depuis une
      fiche allemande, il revenait en français. */
-  const p = lang === 'de' ? productI18n.localizeProduct(product, 'de') : product;
+  const p = productI18n.isSupportedLang(lang) ? productI18n.localizeProduct(product, lang) : product;
   const gallery = Array.isArray(p.galleryUrls) ? p.galleryUrls.filter(Boolean) : [];
   return {
     id: p._id ? String(p._id) : '',
-    name: p.name ? String(p.name) : t(lang === 'de' ? 'de' : 'fr', 'cart.productFallback'),
+    name: p.name ? String(p.name) : t(productI18n.isSupportedLang(lang) ? lang : 'fr', 'cart.productFallback'),
     imageUrl: p.imageUrl || gallery[0] || '',
   };
 }
@@ -59,7 +59,7 @@ function buildCartProductPreview(product, lang) {
    erreurs étaient en français en dur, affichées sous « Ihr Warenkorb » ou dans
    le toast d'une carte allemande. */
 function langueTunnel(req) {
-  return (req && req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  return langueTunnelI18n(req);
 }
 
 function storeCartFeedback(req, payload) {
@@ -223,12 +223,12 @@ async function showCart(req, res, next) {
             .lean())
             .map(normalizeProduct)
         : demoProducts.slice(0, 4).map(normalizeProduct);
-      if (emptyLang === 'de') {
-        suggestedProducts = suggestedProducts.map((p) => productI18n.localizeProduct(p, 'de'));
+      if (productI18n.isSupportedLang(emptyLang)) {
+        suggestedProducts = suggestedProducts.map((p) => productI18n.localizeProduct(p, emptyLang));
       }
 
       return res.render('cart/index', {
-        title: emptyLang === 'de' ? `Warenkorb - ${brand.NAME}` : `Panier - ${brand.NAME}`,
+        title: emptyLang === 'de' ? `Warenkorb - ${brand.NAME}` : (emptyLang === 'en' ? `Basket - ${brand.NAME}` : `Panier - ${brand.NAME}`),
         dbConnected,
         cartItemCount,
         items: [],
@@ -270,9 +270,9 @@ async function showCart(req, res, next) {
 
       /* Repli pour les lignes déposées avant cette correction : on le calcule
          dans la langue du visiteur plutôt que de resservir du français. */
-      const langueResume = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
-      const produitPourResume = langueResume === 'de'
-        ? productI18n.localizeProduct(product, 'de')
+      const langueResume = langueTunnelI18n(req);
+      const produitPourResume = productI18n.isSupportedLang(langueResume)
+        ? productI18n.localizeProduct(product, langueResume)
         : product;
       const fallbackSummary = productOptions.buildOptionsDisplay(produitPourResume.options, item.optionsSelection, langueResume).optionsSummary;
       const optionsSummary = typeof item.optionsSummary === 'string' && item.optionsSummary.trim() ? item.optionsSummary.trim() : fallbackSummary;
@@ -318,12 +318,14 @@ async function showCart(req, res, next) {
     /* Aucune adresse connue au panier : un visiteur allemand est estimé vers
        l'Allemagne, comme sur la fiche et au paiement. Au tarif France, le
        panier affichait un port (et un total) plus bas que les deux autres. */
-    const panierAllemand = !!(req.session && req.session.preferredLang === 'de');
+    /* Même règle en anglais, vers le Royaume-Uni. */
+    const langPanier = langueTunnelI18n(req);
+    const paysPanier = { de: 'DE', en: 'GB' }[langPanier];
     const shippingMethods = await getShippingMethods(
       dbConnected,
       viewItems.map((it) => it.product),
-      panierAllemand ? { country: 'DE' } : undefined,
-      panierAllemand ? 'de' : 'fr'
+      paysPanier ? { country: paysPanier } : undefined,
+      langPanier
     );
     const estimatedShippingMethod = shippingMethods.find((method) => method && method.id === 'domicile') || shippingMethods[0] || null;
     const shippingCostCents = estimatedShippingMethod && Number.isFinite(estimatedShippingMethod.priceCents)
@@ -378,16 +380,16 @@ async function showCart(req, res, next) {
     // s'affiche en allemand (libellés via t() + noms d'articles localisés),
     // même si l'URL reste /panier.
     const checkoutLang = applyCheckoutLocale(req, res);
-    if (checkoutLang === 'de') {
+    if (productI18n.isSupportedLang(checkoutLang)) {
       for (const it of viewItems) {
-        if (it && it.product) it.product = productI18n.localizeProduct(it.product, 'de');
+        if (it && it.product) it.product = productI18n.localizeProduct(it.product, checkoutLang);
       }
       /* Les cartes « Complétez votre commande » restaient en français. */
-      suggestedProducts = suggestedProducts.map((p) => productI18n.localizeProduct(p, 'de'));
+      suggestedProducts = suggestedProducts.map((p) => productI18n.localizeProduct(p, checkoutLang));
     }
 
     return res.render('cart/index', {
-      title: checkoutLang === 'de' ? `Warenkorb - ${brand.NAME}` : `Panier - ${brand.NAME}`,
+      title: checkoutLang === 'de' ? `Warenkorb - ${brand.NAME}` : (checkoutLang === 'en' ? `Basket - ${brand.NAME}` : `Panier - ${brand.NAME}`),
       dbConnected,
       cartItemCount,
       items: viewItems,
@@ -524,7 +526,7 @@ async function addToCart(req, res, next) {
       /* `localizations.de` fait partie de la sélection : sans lui, la pastille
          « ajouté au panier » d'une fiche allemande affichait le nom français. */
       product = await Product.findById(id)
-        .select('_id name imageUrl galleryUrls inStock stockQty options localizations.de.name localizations.de.translatedAt')
+        .select('_id name imageUrl galleryUrls inStock stockQty options localizations.de.name localizations.de.translatedAt localizations.en.name localizations.en.translatedAt')
         .lean();
     }
 
@@ -560,8 +562,8 @@ async function addToCart(req, res, next) {
       const detail = Array.isArray(selectionResult.errorDetails) ? selectionResult.errorDetails[0] : null;
       let selectionError = t(msgLang, 'cart.errCheckOptions');
       if (detail) {
-        const groupes = msgLang === 'de'
-          ? productOptions.getProductPageOptions(productI18n.localizeProduct(product, 'de').options)
+        const groupes = productI18n.isSupportedLang(msgLang)
+          ? productOptions.getProductPageOptions(productI18n.localizeProduct(product, msgLang).options)
           : [];
         const groupe = groupes.find((g) => g && String(g.key) === String(detail.key));
         const label = (groupe && groupe.label) || detail.label;
@@ -583,8 +585,8 @@ async function addToCart(req, res, next) {
        commande et dans les e-mails : s'il part en français, il y reste pour
        toujours. On le construit donc dans la langue du visiteur. La sélection
        (`selection`, `lineId`) reste bâtie sur les clés, jamais sur le texte. */
-    const optLang = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
-    const produitAffiche = optLang === 'de' ? productI18n.localizeProduct(product, 'de') : product;
+    const optLang = langueTunnelI18n(req);
+    const produitAffiche = productI18n.isSupportedLang(optLang) ? productI18n.localizeProduct(product, optLang) : product;
     const display = productOptions.buildOptionsDisplay(produitAffiche.options, selection, optLang);
     const { lineId } = productOptions.buildCartLineId(id, selection);
 
@@ -645,7 +647,7 @@ async function addToCart(req, res, next) {
 
     /* L'ajout se fait sur une URL FR (/panier/ajouter/:id) même depuis une
        fiche DE : on lit la langue mémorisée, pas le chemin. */
-    const atcLang = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+    const atcLang = langueTunnelI18n(req);
 
     if (jsonResponse) {
       return res.status(200).json({

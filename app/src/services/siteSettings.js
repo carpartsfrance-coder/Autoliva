@@ -220,6 +220,51 @@ function sanitizeHeroSlidesArray(slides) {
  * panier, paiement, Order.lang et e-mails compris. La vue ne peut pas préfixer
  * à l'affichage, ctaSecondaryUrl vaut déjà /de/produits.
  */
+/* Version anglaise (britannique) des mêmes slides par défaut. */
+function getDefaultHeroSlidesEn() {
+  return [
+    {
+      imageUrl: '/images/hero-home.webp',
+      imageAlt: brand.NAME,
+      badge: 'Premium service',
+      title: 'Reconditioned, used and tested car parts',
+      description: `${brand.NAME} supplies private and trade customers with reliable parts, fast quotes and tracked delivery to your home or garage.`,
+      ctaPrimaryText: 'Request a free quote',
+      ctaPrimaryUrl: '/en/devis',
+      ctaSecondaryText: 'Browse the catalogue',
+      ctaSecondaryUrl: '/en/produits',
+      sortOrder: 0,
+      isActive: true,
+    },
+    {
+      imageUrl: '/images/hero-boite-transfert.webp',
+      imageAlt: 'Reconditioned transfer boxes and differentials',
+      badge: 'Drivetrain',
+      title: 'Reconditioned transfer boxes & differentials',
+      description: 'Our reconditioned range is tested before dispatch, with the warranty stated on each product page.',
+      ctaPrimaryText: 'Request a free quote',
+      ctaPrimaryUrl: '/en/devis',
+      ctaSecondaryText: 'Browse the catalogue',
+      ctaSecondaryUrl: '/en/produits',
+      sortOrder: 1,
+      isActive: true,
+    },
+    {
+      imageUrl: '/images/hero-moteur-reconditionne.webp',
+      imageAlt: 'Reconditioned exchange engines',
+      badge: 'Engine',
+      title: 'Exchange engines: performance & peace of mind',
+      description: 'Porsche, Range Rover, BMW… engines tested and reconditioned to the highest standard, available quickly.',
+      ctaPrimaryText: 'Request a free quote',
+      ctaPrimaryUrl: '/en/devis',
+      ctaSecondaryText: 'Browse the catalogue',
+      ctaSecondaryUrl: '/en/produits',
+      sortOrder: 2,
+      isActive: true,
+    },
+  ];
+}
+
 function getDefaultHeroSlidesDe() {
   return [
     {
@@ -269,6 +314,7 @@ async function getHeroSlidesForDisplay(lang) {
   // (mêmes visuels, texte DE). L'admin pourra fournir des slides DE custom
   // plus tard sans changer l'appelant.
   if (lang === 'de') return getDefaultHeroSlidesDe();
+  if (lang === 'en') return getDefaultHeroSlidesEn();
   try {
     const saved = await getSiteSettings();
     const dbSlides = saved && Array.isArray(saved.heroSlides) ? saved.heroSlides : [];

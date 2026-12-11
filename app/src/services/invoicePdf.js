@@ -104,7 +104,10 @@ function computeTotals(order) {
    * L'autoliquidation prime : une livraison intracommunautaire exonérée ne
    * peut pas être simultanément soumise à la marge.
    */
-  const reverseCharge = !!(order && order.vat && order.vat.reverseCharge);
+  /* Export Grande-Bretagne : même facture HT que l'autoliquidation (aucune TVA
+     française), avec sa propre mention (art. 262 I CGI) et sans n° de TVA. */
+  const exportHt = !!(order && order.vat && order.vat.export);
+  const reverseCharge = !!(order && order.vat && (order.vat.reverseCharge || order.vat.export));
   const margin = !reverseCharge && String((order && order.vatScheme) || 'normal') === 'margin';
 
   let htCents;
@@ -134,9 +137,10 @@ function computeTotals(order) {
     htCents,
     vatCents,
     reverseCharge,
+    exportHt,
     margin,
     vatLegalMention: reverseCharge ? ((order.vat && order.vat.legalMention) || '') : '',
-    vatNumberEu: reverseCharge ? ((order.vat && order.vat.vatNumber) || '') : '',
+    vatNumberEu: reverseCharge && !exportHt ? ((order.vat && order.vat.vatNumber) || '') : '',
   };
 }
 
@@ -358,7 +362,7 @@ async function buildOrderInvoicePdfBuffer({ order, user } = {}) {
 
       if (totals.reverseCharge) {
         summaryLines.push({ label: 'Total HT (hors consigne)', value: formatEuro(totals.htCents) });
-        summaryLines.push({ label: 'TVA — autoliquidation par le preneur', value: formatEuro(0) });
+        summaryLines.push({ label: totals.exportHt ? 'TVA — exonérée (exportation)' : 'TVA — autoliquidation par le preneur', value: formatEuro(0) });
         summaryLines.push({ label: 'Net à payer', value: formatEuro(totals.totalCents) });
       } else if (totals.margin) {
         /* Ni ligne « HT », ni ligne « TVA » : l'article 297 E du CGI interdit

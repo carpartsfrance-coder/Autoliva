@@ -7,22 +7,22 @@
   <div class="mx-auto max-w-[1440px] px-4 md:px-10 py-6 md:py-8">
     <% if (!order) { %>
       <div class="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm">
-        <div class="text-2xl font-black text-slate-900"><%= _de ? "Sendungsverfolgung" : "Suivi de commande" %></div>
-        <div class="mt-2 text-slate-600"><%= _de ? "Die Sendungsverfolgung kann gerade nicht angezeigt werden." : "Impossible d’afficher le suivi pour le moment." %></div>
+        <div class="text-2xl font-black text-slate-900"><%= _de ? "Sendungsverfolgung" : ((typeof lang !== 'undefined' && lang === 'en') ? "Order tracking" : "Suivi de commande") %></div>
+        <div class="mt-2 text-slate-600"><%= _de ? "Die Sendungsverfolgung kann gerade nicht angezeigt werden." : ((typeof lang !== 'undefined' && lang === 'en') ? "Tracking can't be displayed at the moment." : "Impossible d’afficher le suivi pour le moment.") %></div>
         <% if (!dbConnected) { %>
           <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-            <div class="font-bold"><%= _de ? "Demomodus" : "Mode démo" %></div>
-            <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Sendungsverfolgung ist nicht möglich." : "La base de données est indisponible : le suivi réel n’est pas disponible." %></div>
+            <div class="font-bold"><%= _de ? "Demomodus" : ((typeof lang !== 'undefined' && lang === 'en') ? "Demo mode" : "Mode démo") %></div>
+            <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Sendungsverfolgung ist nicht möglich." : ((typeof lang !== 'undefined' && lang === 'en') ? "The database is unavailable: live tracking isn't available." : "La base de données est indisponible : le suivi réel n’est pas disponible.") %></div>
           </div>
         <% } %>
       </div>
     <% } else { %>
       <nav class="flex mb-8 text-sm text-slate-500 font-medium overflow-x-auto whitespace-nowrap pb-2">
-        <a class="hover:text-primary transition-colors" href="<%= _de ? '/de/' : '/' %>"><%= _de ? "Startseite" : "Accueil" %></a>
+        <a class="hover:text-primary transition-colors" href="<%= _de ? '/de/' : '/' %>"><%= _de ? "Startseite" : ((typeof lang !== 'undefined' && lang === 'en') ? "Home" : "Accueil") %></a>
         <span class="mx-3 text-slate-300">/</span>
-        <a class="hover:text-primary transition-colors" href="/compte/commandes"><%= _de ? "Meine Bestellungen" : "Mes Commandes" %></a>
+        <a class="hover:text-primary transition-colors" href="/compte/commandes"><%= _de ? "Meine Bestellungen" : ((typeof lang !== 'undefined' && lang === 'en') ? "My orders" : "Mes Commandes") %></a>
         <span class="mx-3 text-slate-300">/</span>
-        <span class="text-slate-900"><%= _de ? "Sendung" : "Suivi" %> <%= order.number %></span>
+        <span class="text-slate-900"><%= _de ? "Sendung" : ((typeof lang !== 'undefined' && lang === 'en') ? "Tracking" : "Suivi") %> <%= order.number %></span>
       </nav>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
@@ -30,7 +30,7 @@
           <div class="bg-white rounded-3xl p-5 md:p-8 border border-slate-100 shadow-sm">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
               <div>
-                <h1 class="text-3xl md:text-4xl font-display font-bold mb-2"><%= _de ? "Bestellung" : "Commande" %> <%= order.number %></h1>
+                <h1 class="text-3xl md:text-4xl font-display font-bold mb-2"><%= _de ? "Bestellung" : ((typeof lang !== 'undefined' && lang === 'en') ? "Order" : "Commande") %> <%= order.number %></h1>
                 <div class="flex items-center gap-3">
                   <span class="inline-flex items-center px-4 py-1.5 rounded-full <%= tracking.statusBadgeClass %> text-sm font-bold">
                     <span class="w-2 h-2 <%= tracking.statusDotClass %> rounded-full mr-2 <%= tracking.statusDotPulse ? 'animate-pulse' : '' %>"></span>
@@ -41,18 +41,18 @@
 
               <% if (order.orderType === 'exchange_cloning' && !['shipped', 'delivered', 'completed'].includes(order.statusKey)) { %>
                 <div class="bg-violet-50 p-4 md:p-6 rounded-2xl border border-violet-100 flex flex-col md:text-right">
-                  <span class="text-xs font-bold text-violet-500 uppercase tracking-widest mb-1"><%= _de ? "Ablauf Klonen" : "Parcours clonage" %></span>
+                  <span class="text-xs font-bold text-violet-500 uppercase tracking-widest mb-1"><%= _de ? "Ablauf Klonen" : ((typeof lang !== 'undefined' && lang === 'en') ? "Cloning progress" : "Parcours clonage") %></span>
                   <%
                     var _cStepLabels = _de
                       ? { pending_label: 'Etikett in Vorbereitung', label_sent: 'Warten auf Ihren Versand', client_piece_in_transit: 'Teil unterwegs', client_piece_received: 'Eingetroffen, Klonen in Kürze', cloning_in_progress: 'Klonen läuft', cloning_done: 'Versandbereit', cloning_failed: 'Problem festgestellt' }
                       : { pending_label: 'Préparation étiquette', label_sent: 'En attente de votre envoi', client_piece_in_transit: 'Pièce en transit', client_piece_received: 'Reçue, clonage imminent', cloning_in_progress: 'Clonage en cours', cloning_done: 'Prête à expédier', cloning_failed: 'Problème détecté' };
                   %>
-                  <span class="text-lg md:text-xl font-display font-bold text-violet-700"><%= _cStepLabels[order.cloningStatus] || (_de ? 'In Bearbeitung' : 'En cours') %></span>
-                  <span class="text-xs text-slate-400 font-medium"><%= _de ? "Geschätzte Gesamtdauer: 7–14 Tage" : "Délai total estimé : 7-14 jours" %></span>
+                  <span class="text-lg md:text-xl font-display font-bold text-violet-700"><%= _cStepLabels[order.cloningStatus] || (_de ? 'In Bearbeitung' : ((typeof lang !== 'undefined' && lang === 'en') ? 'In progress' : 'En cours')) %></span>
+                  <span class="text-xs text-slate-400 font-medium"><%= _de ? "Geschätzte Gesamtdauer: 7–14 Tage" : ((typeof lang !== 'undefined' && lang === 'en') ? "Total estimated time: 7-14 days" : "Délai total estimé : 7-14 jours") %></span>
                 </div>
               <% } else { %>
                 <div class="bg-slate-50 p-4 md:p-6 rounded-2xl border border-slate-100 flex flex-col md:text-right">
-                  <span class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1"><%= _de ? "Voraussichtliche Zustellung" : "Livraison estimée" %></span>
+                  <span class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1"><%= _de ? "Voraussichtliche Zustellung" : ((typeof lang !== 'undefined' && lang === 'en') ? "Estimated delivery" : "Livraison estimée") %></span>
                   <span class="text-xl md:text-2xl font-display font-bold text-primary"><%= tracking.estimatedDateLabel || '—' %></span>
                   <span class="text-xs text-slate-400 font-medium"><%= tracking.estimatedTimeLabel || '' %></span>
                 </div>
@@ -61,7 +61,7 @@
 
             <% if (tracking.parcelErrorMessage) { %>
               <div class="mb-10 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-                <div class="font-bold"><%= _de ? "Sendungsverfolgung nicht verfügbar" : "Suivi transporteur indisponible" %></div>
+                <div class="font-bold"><%= _de ? "Sendungsverfolgung nicht verfügbar" : ((typeof lang !== 'undefined' && lang === 'en') ? "Carrier tracking unavailable" : "Suivi transporteur indisponible") %></div>
                 <div class="mt-1 text-sm"><%= tracking.parcelErrorMessage %></div>
               </div>
             <% } %>
@@ -94,7 +94,7 @@
                     <span class="material-symbols-outlined text-primary">near_me</span>
                   </div>
                   <div>
-                    <p class="text-[10px] font-bold text-slate-500 uppercase"><%= _de ? "Letzte Aktualisierung" : "Dernière mise à jour" %></p>
+                    <p class="text-[10px] font-bold text-slate-500 uppercase"><%= _de ? "Letzte Aktualisierung" : ((typeof lang !== 'undefined' && lang === 'en') ? "Last updated" : "Dernière mise à jour") %></p>
                     <p class="text-sm font-bold"><%= tracking.lastUpdateLabel || '—' %></p>
                   </div>
                 </div>
@@ -109,11 +109,11 @@
           <div class="bg-white rounded-3xl p-5 md:p-8 border border-slate-100 shadow-sm">
             <h3 class="text-xl font-display font-bold mb-8 flex items-center gap-2">
               <span class="material-symbols-outlined text-primary">history</span>
-              <%= _de ? "Sendungsverlauf" : "Historique du colis" %>
+              <%= _de ? "Sendungsverlauf" : ((typeof lang !== 'undefined' && lang === 'en') ? "Parcel history" : "Historique du colis") %>
             </h3>
 
             <div class="ml-0 sm:ml-4">
-              <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4"><%= _de ? "Versanddienstleister" : "Suivi transporteur" %></div>
+              <div class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4"><%= _de ? "Versanddienstleister" : ((typeof lang !== 'undefined' && lang === 'en') ? "Carrier tracking" : "Suivi transporteur") %></div>
 
               <% const carrierTimeline = (tracking && tracking.carrierTimeline && tracking.carrierTimeline.length) ? tracking.carrierTimeline : (tracking && tracking.timeline ? tracking.timeline : []); %>
               <% if (carrierTimeline && carrierTimeline.length) { %>
@@ -132,10 +132,10 @@
                   </div>
                 <% }) %>
               <% } else { %>
-                <div class="text-slate-600"><%= _de ? "Noch keine Sendungsereignisse." : "Aucun évènement de suivi transporteur pour le moment." %></div>
+                <div class="text-slate-600"><%= _de ? "Noch keine Sendungsereignisse." : ((typeof lang !== 'undefined' && lang === 'en') ? "No carrier tracking events yet." : "Aucun évènement de suivi transporteur pour le moment.") %></div>
               <% } %>
 
-              <div class="mt-10 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4"><%= _de ? "Bestellverlauf" : "Historique de la commande" %></div>
+              <div class="mt-10 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4"><%= _de ? "Bestellverlauf" : ((typeof lang !== 'undefined' && lang === 'en') ? "Order history" : "Historique de la commande") %></div>
 
               <% if (tracking.orderTimeline && tracking.orderTimeline.length) { %>
                 <% tracking.orderTimeline.forEach((t, idx) => { %>
@@ -153,7 +153,7 @@
                   </div>
                 <% }) %>
               <% } else { %>
-                <div class="text-slate-600"><%= _de ? "Noch keine Ereignisse zu dieser Bestellung." : "Aucun évènement de commande pour le moment." %></div>
+                <div class="text-slate-600"><%= _de ? "Noch keine Ereignisse zu dieser Bestellung." : ((typeof lang !== 'undefined' && lang === 'en') ? "No order events yet." : "Aucun évènement de commande pour le moment.") %></div>
               <% } %>
             </div>
           </div>
@@ -161,11 +161,11 @@
 
         <div class="lg:col-span-4 space-y-8">
           <div class="bg-white rounded-3xl p-5 md:p-8 border border-slate-100 shadow-sm lg:sticky lg:top-24">
-            <h3 class="text-xl font-display font-bold mb-6"><%= _de ? "Bestellübersicht" : "Résumé de commande" %></h3>
+            <h3 class="text-xl font-display font-bold mb-6"><%= _de ? "Bestellübersicht" : ((typeof lang !== 'undefined' && lang === 'en') ? "Order summary" : "Résumé de commande") %></h3>
 
             <div class="space-y-6 mb-8">
               <div>
-                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Lieferadresse" : "Adresse de livraison" %></p>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Lieferadresse" : ((typeof lang !== 'undefined' && lang === 'en') ? "Delivery address" : "Adresse de livraison") %></p>
                 <div class="flex gap-3">
                   <span class="material-symbols-outlined text-slate-400">location_on</span>
                   <div class="text-sm text-slate-600 leading-relaxed">
@@ -179,13 +179,13 @@
               </div>
 
               <div>
-                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Versandart" : "Mode d'expédition" %></p>
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Versandart" : ((typeof lang !== 'undefined' && lang === 'en') ? "Shipping method" : "Mode d'expédition") %></p>
                 <div class="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
                   <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center border border-slate-200">
                     <span class="material-symbols-outlined text-primary">bolt</span>
                   </div>
                   <div>
-                    <p class="text-sm font-bold"><%= order.shippingMethodLabel || (_de ? 'Lieferung' : 'Livraison') %></p>
+                    <p class="text-sm font-bold"><%= order.shippingMethodLabel || (_de ? 'Lieferung' : ((typeof lang !== 'undefined' && lang === 'en') ? 'Delivery' : 'Livraison')) %></p>
                     <p class="text-[10px] text-slate-500"><%= tracking.shippingSubtitle || '' %></p>
                   </div>
                 </div>
@@ -193,7 +193,7 @@
 
               <% if (tracking.trackingNumber) { %>
                 <div>
-                  <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Sendungsnummer" : "Numéro de suivi" %></p>
+                  <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Sendungsnummer" : ((typeof lang !== 'undefined' && lang === 'en') ? "Tracking number" : "Numéro de suivi") %></p>
                   <div class="rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm font-bold text-slate-900">
                     <%= tracking.trackingNumber %>
                   </div>
@@ -204,7 +204,7 @@
             <hr class="border-slate-100 mb-8"/>
 
             <div class="space-y-4 mb-8">
-              <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Artikel" : "Articles" %> (<%= order.itemsCount %>)</p>
+              <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3"><%= _de ? "Artikel" : ((typeof lang !== 'undefined' && lang === 'en') ? "Items" : "Articles") %> (<%= order.itemsCount %>)</p>
 
               <% if (order.items && order.items.length) { %>
                 <% order.items.forEach((it) => { %>
@@ -223,7 +223,7 @@
                       <% if (it.optionsSummary) { %>
                         <p class="text-xs text-slate-500"><%= it.optionsSummary %></p>
                       <% } %>
-                      <p class="text-xs text-slate-500"><%= _de ? "Menge:" : "Qté:" %> <%= it.quantity %> • <%= it.unitPrice %></p>
+                      <p class="text-xs text-slate-500"><%= _de ? "Menge:" : ((typeof lang !== 'undefined' && lang === 'en') ? "Qty:" : "Qté:") %> <%= it.quantity %> • <%= it.unitPrice %></p>
                     </div>
                   </div>
                 <% }) %>
@@ -232,17 +232,17 @@
 
             <div class="pt-6 border-t border-slate-100">
               <div class="flex justify-between items-center mb-6">
-                <span class="text-sm font-medium text-slate-500"><%= _de ? "Bezahlter Gesamtbetrag" : "Total payé" %></span>
+                <span class="text-sm font-medium text-slate-500"><%= _de ? "Bezahlter Gesamtbetrag" : ((typeof lang !== 'undefined' && lang === 'en') ? "Total paid" : "Total payé") %></span>
                 <span class="text-xl font-display font-bold text-slate-900"><%= order.total %></span>
               </div>
 
               <div class="bg-primary/5 rounded-2xl p-6 border border-primary/10">
-                <h4 class="font-bold text-sm mb-2"><%= _de ? "Brauchen Sie Hilfe?" : "Besoin d'aide ?" %></h4>
-                <p class="text-xs text-slate-600 mb-4 leading-relaxed"><%= _de ? "Eine Frage zur Lieferung oder zu einem Artikel? Unsere Experten helfen Ihnen gerne." : "Une question sur votre livraison ou un article ? Nos experts sont là pour vous." %></p>
+                <h4 class="font-bold text-sm mb-2"><%= _de ? "Brauchen Sie Hilfe?" : ((typeof lang !== 'undefined' && lang === 'en') ? "Need help?" : "Besoin d'aide ?") %></h4>
+                <p class="text-xs text-slate-600 mb-4 leading-relaxed"><%= _de ? "Eine Frage zur Lieferung oder zu einem Artikel? Unsere Experten helfen Ihnen gerne." : ((typeof lang !== 'undefined' && lang === 'en') ? "A question about your delivery or an item? Our experts are here for you." : "Une question sur votre livraison ou un article ? Nos experts sont là pour vous.") %></p>
                 <div class="grid grid-cols-2 gap-3">
                   <%# La FAQ n'existe qu'en français, et l'ouvrir remet la session en « fr » :
                       en allemand, on propose l'appel à la place. %>
-                  <% if (_de) { %>
+                  <% if (_de || (typeof lang !== 'undefined' && lang === 'en')) { %>
                   <a class="flex items-center justify-center gap-2 bg-white border border-slate-200 py-2.5 rounded-xl text-xs font-bold hover:bg-slate-50 transition-colors" href="tel:<%= brand.PHONE_INTL %>">
                     <span class="material-symbols-outlined text-sm">call</span>
                     <%= t('footer.call') %>
@@ -263,8 +263,8 @@
 
             <% if (!dbConnected) { %>
               <div class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">
-                <div class="font-bold"><%= _de ? "Demomodus" : "Mode démo" %></div>
-                <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Sendungsverfolgung ist nicht möglich." : "La base de données est indisponible : le suivi réel n’est pas disponible." %></div>
+                <div class="font-bold"><%= _de ? "Demomodus" : ((typeof lang !== 'undefined' && lang === 'en') ? "Demo mode" : "Mode démo") %></div>
+                <div class="mt-1 text-sm"><%= _de ? "Die Datenbank ist nicht verfügbar: Die Sendungsverfolgung ist nicht möglich." : ((typeof lang !== 'undefined' && lang === 'en') ? "The database is unavailable: live tracking isn't available." : "La base de données est indisponible : le suivi réel n’est pas disponible.") %></div>
               </div>
             <% } %>
           </div>

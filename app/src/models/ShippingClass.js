@@ -20,6 +20,7 @@ const shippingClassSchema = new mongoose.Schema(
       corse: { type: Number, default: null, min: 0 },
       domtom: { type: Number, default: null, min: 0 },
       europe: { type: Number, default: null, min: 0 },
+      royaumeuni: { type: Number, default: null, min: 0 },
       international: { type: Number, default: null, min: 0 },
     },
   },

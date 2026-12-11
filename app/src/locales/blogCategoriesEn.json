@@ -1,0 +1,18 @@
+{
+  "_meta": "Catégories du blog FR → EN (anglais britannique), par SLUG, comme blogCategoriesDe.json. Écrites à la main, alignées sur scripts/glossary-en.json : gearbox, transfer box, differential.",
+  "transmission": "Drivetrain",
+  "transmission-general": "Drivetrain > General",
+  "transmission-pont-differentiel": "Drivetrain > Differential",
+  "transmission-boite-de-transfert": "Drivetrain > Transfer box",
+  "transmission-boite-transfert": "Drivetrain > Transfer box",
+  "transmission-boite-de-vitesses": "Drivetrain > Gearbox",
+  "transmission-boite-automatique": "Drivetrain > Automatic gearbox",
+  "transmission-mecatronique": "Drivetrain > Mechatronic unit",
+  "transmission-calculateur": "Drivetrain > Control unit",
+  "boite-de-transfert": "Transfer box",
+  "boite-de-vitesses-manuelle": "Gearbox > Manual gearbox",
+  "moteur-diesel": "Engine > Diesel",
+  "moteur-essence": "Engine > Petrol",
+  "moteur-bloc-moteur": "Engine > Engine block",
+  "moteur-turbo-admission": "Engine > Turbo / intake"
+}

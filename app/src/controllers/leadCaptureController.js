@@ -187,7 +187,7 @@ async function upsertLead({ req, email, phone, firstName, captureSource, product
   const attribution = readAttribution(req);
   /* Langue de navigation au moment de la capture : les relances partent
      ensuite d'un cron, sans session. */
-  const lang = (req && req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  const lang = (req && req.session && ['de', 'en'].includes(req.session.preferredLang)) ? req.session.preferredLang : 'fr';
 
   /* Snapshot du panier en session si présent */
   let items = [];

@@ -9,6 +9,8 @@ const { buildProductPublicPath, slugify, getPublicBaseUrlFromReq } = require('..
 const { buildCategoryPublicPath } = require('../services/categoryPublic');
 const { buildHreflangSet } = require('../services/i18n');
 const productI18n = require('../services/productI18n');
+const blogI18n = require('../services/blogI18n');
+const langues = require('../config/langues');
 const siteSettingsService = require('../services/siteSettings');
 const { publicBlogFilter } = require('../services/seoIndexPolicy');
 const brand = require('../config/brand');
@@ -57,7 +59,7 @@ function formatDateLang(value, lang) {
     if (!value) return '';
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'fr-FR', {
+    return new Intl.DateTimeFormat(require('../config/langues').localeIntl(lang), {
       year: 'numeric', month: 'short', day: '2-digit',
     }).format(d);
   } catch (e) { return ''; }
@@ -105,11 +107,11 @@ function formatCategoryLabel(name) {
 }
 
 function buildHomeCategoriesFromDocs(rows, lang) {
-  const isDe = lang === 'de';
+  const isDe = langues.estCalque(lang);
   return (Array.isArray(rows) ? rows : [])
     .filter(Boolean)
     .map((row) => {
-      const deLoc = isDe && row && row.localizations && row.localizations.de;
+      const deLoc = isDe && row && row.localizations && row.localizations[lang];
       const useDe = Boolean(deLoc && deLoc.translatedAt);
       const name = getTrimmedString(useDe && deLoc.name ? deLoc.name : (row && row.name));
       const slug = getTrimmedString(row && row.slug);
@@ -120,7 +122,7 @@ function buildHomeCategoriesFromDocs(rows, lang) {
         label: formatCategoryLabel(name),
         initials: getInitials(name),
         publicPath: useDe
-          ? `/de/categorie/${encodeURIComponent(deSlug)}`
+          ? `${langues.prefixe(lang)}/categorie/${encodeURIComponent(deSlug)}`
           : buildCategoryPublicPath({ slug: slug || slugify(name) }),
       };
     })
@@ -247,11 +249,11 @@ async function getHome(req, res, next) {
       homeVehicleMakes = buildHomeVehicleMakesFromProducts(featuredProducts);
     }
 
-    const isDeHome = req.lang === 'de' && productI18n.isSupportedLang('de');
+    const isDeHome = productI18n.isSupportedLang(req.lang);
     const featuredProductsView = (featuredProducts || []).map((p) => {
       if (isDeHome) {
-        const lp = productI18n.localizeProduct(p, 'de');
-        lp.publicPath = `/de/produits/${encodeURIComponent(productI18n.localizedSlug(p, 'de'))}-${p._id}`;
+        const lp = productI18n.localizeProduct(p, req.lang);
+        lp.publicPath = `${langues.prefixe(req.lang)}/produits/${encodeURIComponent(productI18n.localizedSlug(p, req.lang))}-${p._id}`;
         return lp;
       }
       return { ...p, publicPath: buildProductPublicPath(p) };
@@ -259,14 +261,15 @@ async function getHome(req, res, next) {
 
     let homeBlogPosts = [];
     if (dbConnected) {
-      const isDeHome = req.lang === 'de';
+      const isDeHome = langues.estCalque(req.lang);
       /* En allemand on ne propose QUE des articles traduits : un lien vers un
-         article français depuis la home DE renvoyait le visiteur en français. */
-      const blogLangFilter = isDeHome ? { 'localizations.de.translatedAt': { $ne: null } } : {};
+         article français depuis la home DE renvoyait le visiteur en français.
+         Même règle en anglais. */
+      const blogLangFilter = blogI18n.blogLangFilter(req.lang);
       /* Politique d'indexation (plan SEO A5.5) : un article épinglé qui sort de
          Google (2 des 3 épinglés aujourd'hui) ou répond 410 quitte le bloc, et
          le complément ci-dessous le remplace par un article gardé. */
-      const filtreLangue = { lang: isDeHome ? 'de' : 'fr' };
+      const filtreLangue = { lang: isDeHome ? req.lang : 'fr' };
       const pinned = await BlogPost.find(publicBlogFilter({ isPublished: true, isHomeFeatured: true, ...blogLangFilter }, filtreLangue))
         .sort({ publishedAt: -1, createdAt: -1 })
         .limit(3)
@@ -291,7 +294,7 @@ async function getHome(req, res, next) {
         .slice(0, 3);
 
       homeBlogPosts = combined.map((d) => {
-        const deLoc = (d && d.localizations && d.localizations.de) || {};
+        const deLoc = (isDeHome && d && d.localizations && d.localizations[req.lang]) || {};
         const contentHtml = getTrimmedString(isDeHome ? (deLoc.contentHtml || d.contentHtml) : (d && d.contentHtml));
         const publishedAt = d && d.publishedAt ? d.publishedAt : d && d.createdAt ? d.createdAt : null;
         const minutes = Number.isFinite(d && d.readingTimeMinutes) && d.readingTimeMinutes > 0
@@ -302,8 +305,9 @@ async function getHome(req, res, next) {
           || truncateText(stripHtml(contentHtml), 140);
 
         const catSlug = d && d.category && d.category.slug ? String(d.category.slug).trim().toLowerCase() : '';
-        const categoryLabel = (isDeHome && BLOG_CATEGORIES_DE[catSlug])
-          ? BLOG_CATEGORIES_DE[catSlug]
+        const libelleTraduit = isDeHome ? blogI18n.blogCategoryLabel(d && d.category, req.lang) : '';
+        const categoryLabel = (isDeHome && libelleTraduit && libelleTraduit !== catSlug)
+          ? libelleTraduit
           : (d && d.category && d.category.label
             ? getTrimmedString(d.category.label)
             : (catSlug ? getTrimmedString(d.category.slug) : 'Blog'));
@@ -316,33 +320,39 @@ async function getHome(req, res, next) {
           imageUrl: getTrimmedString(d && d.coverImageUrl),
           categoryLabel,
           dateLabel: formatDateLang(publishedAt, req.lang),
-          readTimeLabel: isDeHome ? `${minutes} Min. Lesezeit` : `${minutes} min de lecture`,
-          url: `${isDeHome ? '/de' : ''}/blog/${encodeURIComponent(slug)}`,
+          readTimeLabel: req.lang === 'de' ? `${minutes} Min. Lesezeit` : (req.lang === 'en' ? `${minutes} min read` : `${minutes} min de lecture`),
+          url: blogI18n.blogUrl(slug, req.lang),
         };
       });
     }
 
     const siteSettings = res && res.locals && res.locals.siteSettings ? res.locals.siteSettings : null;
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = langues.prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     /* L'accueil existe vraiment en allemand (/de) : on le déclare des deux
        côtés, sinon la home DE n'est jamais rattachée à la home FR. */
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang, {
       deHref: baseUrl ? `${baseUrl}/de` : '/de',
+      /* Page fixe, écrite à la main : déclarée dès que la couche est ouverte. */
+      enHref: { href: baseUrl ? `${baseUrl}/en` : '/en', relu: true },
     });
     const canonicalUrl = baseUrl ? `${baseUrl}${langPrefix}/` : `${langPrefix}/`;
     const title = req.lang === 'de'
       ? `Aufbereitete, gebrauchte und geprüfte Autoteile | ${brand.NAME}`
-      : `Pièces auto reconditionnées, d’occasion et testées | ${brand.NAME}`;
+      : (req.lang === 'en'
+        ? `Reconditioned & used gearboxes, engines and car parts | ${brand.NAME}`
+        : `Pièces auto reconditionnées, d’occasion et testées | ${brand.NAME}`);
     const { sanitizeBrandLeak } = require('../services/brandSanitizer');
     const aboutText = sanitizeBrandLeak(getTrimmedString(siteSettings && siteSettings.aboutText));
     // aboutText (DB) est en français → on l'ignore en DE pour ne pas polluer la
     // meta description allemande.
     const metaFallback = req.lang === 'de'
       ? `${brand.NAME} bietet aufbereitete, gebrauchte und geprüfte Autoteile – mit schnellem Angebot, Expressversand und fachkundiger Beratung.`
-      : `${brand.NAME} propose des pièces auto reconditionnées, d'occasion et testées, avec devis rapide, livraison express et accompagnement expert.`;
+      : (req.lang === 'en'
+        ? `${brand.NAME} supplies reconditioned, used and bench-tested gearboxes, engines and car parts, with fast quotes, tracked delivery to the UK and expert support.`
+        : `${brand.NAME} propose des pièces auto reconditionnées, d'occasion et testées, avec devis rapide, livraison express et accompagnement expert.`);
     const metaDescription = truncateText(
-      normalizeMetaText(req.lang === 'de' ? metaFallback : (aboutText || metaFallback)),
+      normalizeMetaText(req.lang !== 'fr' ? metaFallback : (aboutText || metaFallback)),
       160
     );
     const ogTitle = title;

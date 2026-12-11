@@ -1,6 +1,7 @@
 'use strict';
 
 const { t, DEFAULT_LANG } = require('../services/i18n');
+const langues = require('../config/langues');
 const { estRobot } = require('../services/robots');
 
 /** Langue préférée du navigateur (1er tag d'Accept-Language). Ex.
@@ -15,7 +16,7 @@ function primaryAcceptLanguage(header) {
 
 /* Appels de données lancés PAR une page (sélecteur de véhicule, autocomplétion
    du header) : jamais une page que le visiteur lit. */
-const CHEMINS_DONNEES = /^(?:\/de)?(?:\/api(?:\/|$)|\/rechercher\/suggest(?:\/|$))/;
+const CHEMINS_DONNEES = /^(?:\/(?:de|en))?(?:\/api(?:\/|$)|\/rechercher\/suggest(?:\/|$))/;
 
 /**
  * La requête est-elle une VRAIE navigation vers une page HTML ?
@@ -67,22 +68,15 @@ function estNavigationHtml(req, pathLower) {
  */
 function i18nMiddleware(req, res, next) {
   const pathLower = req.path.toLowerCase();
-  const isGerman  = pathLower === '/de' || pathLower.startsWith('/de/');
-  const isEnglish = pathLower === '/en' || pathLower.startsWith('/en/');
+  /* Langue portée par le préfixe d'URL (/de, /en), sinon le français. */
+  const langueChemin = langues.langueDuChemin(pathLower);
 
-  req.lang = isGerman ? 'de' : (isEnglish ? 'en' : DEFAULT_LANG);
+  req.lang = langueChemin || DEFAULT_LANG;
   res.locals.lang = req.lang;
-
-  if (isGerman) {
-    res.locals.langPrefix = '/de';
-    res.locals.alternateLangPrefix = '';
-  } else if (isEnglish) {
-    res.locals.langPrefix = '/en';
-    res.locals.alternateLangPrefix = '';
-  } else {
-    res.locals.langPrefix = '';
-    res.locals.alternateLangPrefix = '/de';
-  }
+  /* Langues proposées par le sélecteur : l'anglais n'apparaît qu'avec SITE_ANGLAIS. */
+  res.locals.languesSite = langues.CODES.filter((l) => langues.langueActive(l));
+  res.locals.langPrefix = langues.prefixe(req.lang);
+  res.locals.alternateLangPrefix = langueChemin ? '' : '/de';
 
   // Path without the /xx prefix — used for building alternate-language URLs
   /* Le CHEMIN seul, jamais les paramètres : les hreflang de chaque page
@@ -91,15 +85,7 @@ function i18nMiddleware(req, res, next) {
      ou une page 2 en noindex (audit du 25/09/2026). Les vues qui lisent
      currentPathWithoutLang (en-tête, pied de page) coupaient déjà la query. */
   const rawPath = String(req.originalUrl || req.url || '/').split('?')[0].split('#')[0] || '/';
-  if (isGerman) {
-    const stripped = rawPath.replace(/^\/de(\/|$)/, '/$1').replace(/^\/\//, '/');
-    res.locals.currentPathWithoutLang = stripped || '/';
-  } else if (isEnglish) {
-    const stripped = rawPath.replace(/^\/en(\/|$)/, '/$1').replace(/^\/\//, '/');
-    res.locals.currentPathWithoutLang = stripped || '/';
-  } else {
-    res.locals.currentPathWithoutLang = rawPath;
-  }
+  res.locals.currentPathWithoutLang = langueChemin ? langues.cheminSansLangue(rawPath) : rawPath;
 
   // Mémorise la langue de la DERNIÈRE PAGE DE CONTENU visitée (GET), pour que le
   // TUNNEL d'achat (panier + checkout, servis sur des URLs FR) s'affiche dans
@@ -126,7 +112,7 @@ function i18nMiddleware(req, res, next) {
      un visiteur français resté en « de » ne pouvait plus sortir de l'allemand
      sur la connexion ou le panier. Prioritaire sur la règle du chemin. */
   const langDemandee = req.query && typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : '';
-  const choixExplicite = langDemandee === 'de' || langDemandee === 'fr' ? langDemandee : '';
+  const choixExplicite = langues.LANGUES[langDemandee] && langues.langueActive(langDemandee) ? langDemandee : '';
   /* Ni le choix explicite ni la règle du chemin ne s'appliquent à un appel de
      données (voir estNavigationHtml). */
   const navigation = req.method === 'GET' && estNavigationHtml(req, pathLower);
@@ -134,9 +120,9 @@ function i18nMiddleware(req, res, next) {
   if (req.session && navigation && choixExplicite) {
     /* Même règle anti-sessions vides que plus bas : « fr » n'est écrit que si
        une autre valeur existait, « de » jamais pour un robot. */
-    if (choixExplicite === 'de') {
-      if (req.session.preferredLang !== 'de' && !estRobot(req.headers && req.headers['user-agent'])) {
-        req.session.preferredLang = 'de';
+    if (langues.estCalque(choixExplicite)) {
+      if (req.session.preferredLang !== choixExplicite && !estRobot(req.headers && req.headers['user-agent'])) {
+        req.session.preferredLang = choixExplicite;
       }
     } else if (req.session.preferredLang !== undefined && req.session.preferredLang !== 'fr') {
       req.session.preferredLang = 'fr';
@@ -149,7 +135,7 @@ function i18nMiddleware(req, res, next) {
        * 1,9 million de sessions dont 92 % vides (diagnostic du 08/2026).
        * Le tunnel lit déjà `preferredLang === 'de' ? 'de' : 'fr'`
        * (services/i18n.js) : une valeur absente vaut « fr ». */
-      if (isGerman) {
+      if (langueChemin) {
         /* Jamais pour un ROBOT (plan de reprise SEO du 14/09/2026, action
          * A4.7). Un robot n'envoie pas de cookie : chaque page /de qu'il
          * lisait — Googlebot compris — créait une session de 30 jours dans
@@ -159,10 +145,10 @@ function i18nMiddleware(req, res, next) {
          * les statistiques) : un faux Googlebot n'a pas plus besoin de session
          * que le vrai. Les visiteurs humains ne changent pas : langue du
          * tunnel, gclid, panier invité et jointures d'audience restent. */
-        if (req.session.preferredLang !== 'de' && !estRobot(req.headers && req.headers['user-agent'])) {
-          req.session.preferredLang = 'de';
+        if (req.session.preferredLang !== langueChemin && !estRobot(req.headers && req.headers['user-agent'])) {
+          req.session.preferredLang = langueChemin;
         }
-      } else if (!isEnglish) {
+      } else {
         if (req.session.preferredLang !== undefined && req.session.preferredLang !== 'fr') {
           req.session.preferredLang = 'fr';
         }
@@ -182,8 +168,9 @@ function i18nMiddleware(req, res, next) {
   const robotIci = estRobot(req.headers && req.headers['user-agent']);
   res.locals.lienFr = (url) => {
     const chemin = String(url || '');
-    if (robotIci || res.locals.lang !== 'de' || !chemin.startsWith('/')) return chemin;
-    return chemin + (chemin.includes('?') ? '&' : '?') + 'lang=de';
+    const langPage = res.locals.lang;
+    if (robotIci || !langues.estCalque(langPage) || !chemin.startsWith('/')) return chemin;
+    return chemin + (chemin.includes('?') ? '&' : '?') + 'lang=' + langPage;
   };
 
   /* Langue du tunnel pour le sélecteur FR/DE du header : sur une page de compte
@@ -191,7 +178,7 @@ function i18nMiddleware(req, res, next) {
      langue de session. Le header affichait « FR » actif et un lien FR sans
      ?lang=fr alors que le panier était déjà en allemand : impossible d'en
      sortir depuis ces pages. Lue APRÈS la mise à jour ci-dessus. */
-  res.locals.tunnelLang = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  res.locals.tunnelLang = (req.session && langues.estCalque(req.session.preferredLang)) ? req.session.preferredLang : 'fr';
 
   // Bound translation function for EJS templates
   res.locals.t = (key, params) => t(req.lang, key, params);

@@ -836,6 +836,8 @@
   "product.plusShipping": "hors frais de port",
   "product.shippingToDe": "Livraison en Allemagne : %amount% €",
   "product.freeShippingToDe": "Livraison offerte en Allemagne",
+  "product.shippingToUk": "Livraison au Royaume-Uni : %amount% €",
+  "product.freeShippingToUk": "Livraison offerte au Royaume-Uni",
   "product.deliveryToDeDays": "livraison en 2 à 4 jours ouvrés après expédition",
   "product.depositUpfrontLine": "+ %amount% € de consigne encaissée à la commande, remboursée intégralement si vous renvoyez l’ancienne pièce sous %days% jours après réception",
   "product.monthsExact": "%months% mois",
@@ -969,5 +971,12 @@
   "checkout.phPhone": "06 12 34 56 78",
   "checkout.phVatEu": "Ex : DE123456789",
   "checkout.phAddressName": "Ex : Maison, Bureau, Atelier...",
-  "listing.severalVehicles": "Plusieurs véhicules"
+  "listing.severalVehicles": "Plusieurs véhicules",
+  "checkout.vatExport": "TVA française — non facturée (export)",
+  "checkout.vatExportSub": "(Grande-Bretagne)",
+  "checkout.vatExportNote": "Export vers la Grande-Bretagne : montant facturé <strong>HT</strong> (exonération, art. 262 I du CGI). La TVA britannique à l'importation (20 %) et les éventuels droits de douane sont payés par vous au transporteur à la livraison, avec ses frais de dossier.",
+  "checkout.errUkSeuil": "Nous ne pouvons pas expédier en Grande-Bretagne une commande de 135 £ ou moins : pour ces envois, la loi britannique impose au vendeur de facturer la TVA britannique, et nous n'y sommes pas immatriculés. Ajoutez des articles ou contactez-nous pour un devis.",
+  "checkout.errUkConsigne": "Les échanges standard avec consigne encaissée ne peuvent pas encore être commandés en ligne vers la Grande-Bretagne (retour de l'ancienne pièce en douane). Contactez-nous pour un devis.",
+  "checkout.ukDutiesNote": "Livraison en Grande-Bretagne : la TVA française est retirée à l'étape paiement. La TVA britannique à l'importation et les éventuels droits de douane sont payés à la livraison.",
+  "product.ukVatNote": "Prix TTC (TVA française 20 %). Livraison en Grande-Bretagne : la TVA française est retirée au paiement ; TVA britannique et droits éventuels payés à la livraison."
 }

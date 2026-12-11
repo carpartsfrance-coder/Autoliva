@@ -3,8 +3,10 @@
      version allemande si elle existe, sinon RIEN : afficher « Offre Spéciale :
      -3% sur toute commande » au-dessus d'une page allemande faisait passer la
      traduction pour un habillage. */%>
-<% const _pbDe = (typeof lang !== 'undefined' && lang === 'de'); %>
-<% const promoText = _pbDe
+<%/* Anglais : aucun texte saisi en anglais dans l'admin → pas de bandeau. */%>
+<% const _pbEn = (typeof lang !== 'undefined' && lang === 'en'); %>
+<% const _pbDe = (typeof lang !== 'undefined' && lang === 'de') || _pbEn; %>
+<% const promoText = _pbEn ? '' : _pbDe
      ? (settings && typeof settings.promoBannerTextDe === 'string' ? settings.promoBannerTextDe.trim() : '')
      : (settings && typeof settings.promoBannerText === 'string' ? settings.promoBannerText.trim() : ''); %>
 <% const promoCode = settings && typeof settings.promoBannerCode === 'string' ? settings.promoBannerCode.trim() : ''; %>

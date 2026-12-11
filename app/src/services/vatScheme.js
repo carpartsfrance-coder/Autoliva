@@ -113,6 +113,14 @@ function verifierMarge(order, candidat) {
     ? String(c.supplierRegime)
     : String((order && order.purchase && order.purchase.supplierRegime) || '');
 
+  if (order && order.vat && order.vat.export) {
+    return {
+      ok: false,
+      raison: 'Cette vente est une exportation (Grande-Bretagne) : exonérée de TVA française. '
+        + 'Le régime de la marge ne s\'y applique pas.',
+    };
+  }
+
   if (order && order.vat && order.vat.reverseCharge) {
     return {
       ok: false,

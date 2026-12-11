@@ -341,7 +341,7 @@ const orderSchema = new mongoose.Schema(
     /* Langue du client, mémorisée à la création. Les e-mails partent bien
        après la commande, souvent depuis un cron : la session n'existe plus,
        et sans ce champ un acheteur allemand recevait tout en français. */
-    lang: { type: String, enum: ['fr', 'de'], default: 'fr' },
+    lang: { type: String, enum: ['fr', 'de', 'en'], default: 'fr' },
 
     paymentProvider: { type: String, default: 'mollie', trim: true },
     paymentStatus: { type: String, default: 'pending', trim: true },
@@ -449,6 +449,10 @@ const orderSchema = new mongoose.Schema(
     // NB : totalCents reste le MONTANT ENCAISSÉ (= HT en cas d'autoliquidation).
     vat: {
       reverseCharge: { type: Boolean, default: false },
+      /* Exportation vers la Grande-Bretagne (art. 262 I CGI) : vente HT, TVA et
+         droits britanniques payés par le client à la livraison. Voir
+         services/exportRoyaumeUni.js. Exclusif de reverseCharge. */
+      export: { type: Boolean, default: false },
       vatNumber: { type: String, default: '', trim: true },
       vatNumberValidated: { type: Boolean, default: false },
       vatCountry: { type: String, default: '', trim: true },   // code ISO du pays UE

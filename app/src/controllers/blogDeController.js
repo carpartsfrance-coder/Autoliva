@@ -2,7 +2,10 @@
 
 /**
  * blogDeController.js
- * Sert les versions allemandes des articles depuis BlogPost.localizations.de.
+ * Sert les versions TRADUITES des articles (allemand sous /de/blog, anglais
+ * sous /en/blog) depuis BlogPost.localizations.<lang>. Le nom du fichier date
+ * de l'allemand seul ; la langue servie est req.lang, posée par le middleware
+ * i18n d'après le préfixe d'URL.
  *
  * Stratégie : on construit un "post hybride" avec les champs DE qui surchargent
  * les champs FR à la racine, puis on rend la même vue blog/show.ejs que la FR.
@@ -33,32 +36,68 @@ const datesSeo = require('../services/datesSeo');
    chemin), qui la garde en ligne : rien d'autre n'est écarté ici. */
 const { publicBlogFilter, retirerLiensDisparus } = require('../services/seoIndexPolicy');
 
+const langues = require('../config/langues');
+const blogI18n = require('../services/blogI18n');
+const { listeHreflang } = require('../services/i18n');
+const politiqueAnglais = require('../services/politiqueAnglais');
+
 const LANG_PREFIX = '/de';
 
-/* Les catégories du blog ne sont pas traduites en base : la liste allemande
-   affichait « Transmission > Boîte de transfert » sous des titres allemands.
-   19 valeurs distinctes, indexées par SLUG parce que les libellés stockés ont
-   des variantes d'encodage (« Différentiel », « DiffÃ©rentiel »). */
-const BLOG_CATEGORIES_DE = require('../locales/blogCategoriesDe.json');
+/* Les quelques phrases que le contrôleur écrit lui-même (le reste vient de
+   la vue, traduite par t()). */
+const TEXTES = {
+  de: {
+    titreIndex: `${brand.NAME} | Auto-Expertise Blog`,
+    descriptionIndex: 'Technische Ratgeber, Wartungstipps und Auto-Expertise: Diagnose, Austausch und Vergleich von Antriebsteilen für VAG, BMW, Mercedes, Porsche und mehr.',
+    minutes: (n) => `${n} Min.`,
+    lecture: (n) => `${n} Min. Lesezeit`,
+    recent: 'aktuell',
+    accueil: 'Startseite',
+    ttc: 'inkl. MwSt.',
+    erreur: 'Fehler',
+  },
+  en: {
+    titreIndex: `${brand.NAME} | Gearbox, engine & drivetrain advice`,
+    descriptionIndex: 'Technical guides and expert advice: diagnosing, replacing and comparing gearboxes, engines and drivetrain parts for VW Group, BMW, Mercedes, Porsche and more.',
+    minutes: (n) => `${n} min read`,
+    lecture: (n) => `${n} min read`,
+    recent: 'latest',
+    accueil: 'Home',
+    ttc: 'incl. VAT',
+    erreur: 'Error',
+  },
+};
 
-/* Les fiches produit existent en allemand : un article allemand ne doit plus
+/** Langue servie : celle du préfixe (de, en), l'allemand par défaut. */
+function langueDe(req) {
+  return langues.estCalque(req && req.lang) ? req.lang : 'de';
+}
+
+function locDe(doc, lang) {
+  return (doc && doc.localizations && doc.localizations[lang]) || {};
+}
+
+/* Les fiches produit existent traduites : un article traduit ne doit plus
    renvoyer vers la fiche française, ni citer son titre français. */
-function produitNomDe(p) {
-  const de = (p && p.localizations && p.localizations.de) || {};
-  return (de.translatedAt && de.name) ? de.name : ((p && p.name) || '');
+function produitNomDe(p, lang = 'de') {
+  const loc = locDe(p, lang);
+  return (loc.translatedAt && loc.name) ? loc.name : ((p && p.name) || '');
 }
 
-function produitUrlDe(p) {
-  const de = (p && p.localizations && p.localizations.de) || {};
-  if (!de.translatedAt) return buildProductPublicPath(p);
-  const slug = (de.slug && String(de.slug).trim()) || p.slug || String(p._id);
-  return `/de/produits/${encodeURIComponent(slug)}-${p._id}`;
+function produitUrlDe(p, lang = 'de') {
+  const loc = locDe(p, lang);
+  if (!loc.translatedAt) return buildProductPublicPath(p);
+  const slug = (loc.slug && String(loc.slug).trim()) || p.slug || String(p._id);
+  return `${langues.prefixe(lang)}/produits/${encodeURIComponent(slug)}-${p._id}`;
 }
 
-function blogCategoryLabelDe(category) {
-  if (!category) return '';
-  const slug = String(category.slug || '').trim().toLowerCase();
-  return BLOG_CATEGORIES_DE[slug] || String(category.label || slug || '');
+function blogCategoryLabelDe(category, lang = 'de') {
+  return blogI18n.blogCategoryLabel(category, lang);
+}
+
+/** Champs de fiche à lire pour nommer et lier un produit dans la langue. */
+function champsProduitTraduit(lang) {
+  return `localizations.${lang}.name localizations.${lang}.slug localizations.${lang}.translatedAt`;
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────
@@ -100,12 +139,12 @@ function truncateText(value, max) {
   return `${input.slice(0, Math.max(0, max - 1)).trim()}…`;
 }
 
-function formatDateDE(value) {
+function formatDateDE(value, lang = 'de') {
   try {
     if (!value) return '';
     const d = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: 'long', year: 'numeric' }).format(d);
+    return new Intl.DateTimeFormat(langues.localeIntl(lang), { day: '2-digit', month: 'long', year: 'numeric' }).format(d);
   } catch (_) { return ''; }
 }
 
@@ -131,37 +170,38 @@ function toSafeJsonLd(value) {
     .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 }
 
-function isTranslated(post) {
-  return Boolean(
-    post && post.localizations && post.localizations.de && post.localizations.de.translatedAt
-  );
+function isTranslated(post, lang = 'de') {
+  return Boolean(locDe(post, lang).translatedAt);
 }
 
 // ── Hreflang helpers ─────────────────────────────────────────────────────
 
-function buildHreflangSetForBlogPost(baseUrl, slug) {
-  const tags = [];
-  const frUrl = baseUrl ? `${baseUrl}/blog/${encodeURIComponent(slug)}` : `/blog/${encodeURIComponent(slug)}`;
-  const deUrl = baseUrl ? `${baseUrl}/de/blog/${encodeURIComponent(slug)}` : `/de/blog/${encodeURIComponent(slug)}`;
-  tags.push({ lang: 'fr', href: frUrl });
-  tags.push({ lang: 'de', href: deUrl });
-  tags.push({ lang: 'x-default', href: frUrl });
-  return { hreflangTags: tags };
+/* Alternatives d'un article : chaque langue où il est traduit. L'anglais
+   n'est déclaré qu'ouvert et relu (listeHreflang). */
+function buildHreflangSetForBlogPost(baseUrl, slug, post) {
+  const chemin = `/blog/${encodeURIComponent(slug)}`;
+  const alternatives = {};
+  for (const l of langues.CALQUES) {
+    const loc = locDe(post, l);
+    if (post && !loc.translatedAt) continue;
+    const href = `${baseUrl || ''}${langues.prefixe(l)}${chemin}`;
+    alternatives[l] = l === 'en' ? { href, relu: !!loc.reviewedAt } : href;
+  }
+  return { hreflangTags: listeHreflang(`${baseUrl || ''}${chemin}`, alternatives) };
 }
 
 function buildHreflangSetForBlogIndex(baseUrl) {
-  const tags = [];
-  const frUrl = baseUrl ? `${baseUrl}/blog` : '/blog';
-  const deUrl = baseUrl ? `${baseUrl}/de/blog` : '/de/blog';
-  tags.push({ lang: 'fr', href: frUrl });
-  tags.push({ lang: 'de', href: deUrl });
-  tags.push({ lang: 'x-default', href: frUrl });
-  return { hreflangTags: tags };
+  return {
+    hreflangTags: listeHreflang(`${baseUrl || ''}/blog`, {
+      de: `${baseUrl || ''}/de/blog`,
+      en: { href: `${baseUrl || ''}/en/blog`, relu: true },
+    }),
+  };
 }
 
 // ── Réécriture des liens internes /blog/X → /de/blog/X (si X est traduit en DE) ─
 
-async function rewriteInternalBlogLinks(html, currentSlug) {
+async function rewriteInternalBlogLinks(html, currentSlug, lang = 'de') {
   if (!html || typeof html !== 'string') return html;
 
   // Trouve tous les slugs référencés dans href="/blog/<slug>" ou href="/blog/<slug>/"
@@ -177,8 +217,8 @@ async function rewriteInternalBlogLinks(html, currentSlug) {
   const translated = await BlogPost.find(publicBlogFilter({
     slug: { $in: Array.from(slugs) },
     isPublished: true,
-    'localizations.de.translatedAt': { $ne: null },
-  }, { lang: 'de' })).select('slug').lean();
+    [`localizations.${lang}.translatedAt`]: { $ne: null },
+  }, { lang })).select('slug').lean();
 
   const translatedSet = new Set(translated.map((d) => String(d.slug || '').toLowerCase()));
   if (translatedSet.size === 0) return html;
@@ -188,7 +228,7 @@ async function rewriteInternalBlogLinks(html, currentSlug) {
   return html.replace(/href="\/blog\/([a-z0-9][a-z0-9\-]*)(\/)?"/gi, (full, slug, trailing) => {
     const lower = slug.toLowerCase();
     if (translatedSet.has(lower)) {
-      return `href="/de/blog/${slug}${trailing || ''}"`;
+      return `href="${langues.prefixe(lang)}/blog/${slug}${trailing || ''}"`;
     }
     return full;
   });
@@ -196,35 +236,38 @@ async function rewriteInternalBlogLinks(html, currentSlug) {
 
 // ── CTA produit allemand inline (remplace le placeholder dans contentHtml) ──
 
-function buildGermanProductCta(product) {
+function buildGermanProductCta(product, lang = 'de') {
   /* Même encadré que le français, même règle : il ne dit que ce que dit la
      fiche (état traduit, garantie saisie, délai traduit) — plan SEO A11.
      Il promettait « 2 Jahre Garantie » et « 24 Monate » sur toute pièce. */
   return blogProductCta.construireCta(product, {
-    lang: 'de',
-    url: produitUrlDe(product),
-    nom: produitNomDe(product),
+    lang,
+    url: produitUrlDe(product, lang),
+    nom: produitNomDe(product, lang),
   });
 }
 
 // ── Index DE — liste des articles traduits (avec pagination) ────────────────
 
 async function getBlogIndexDe(req, res) {
+  const L = langueDe(req);
+  const T = TEXTES[L] || TEXTES.de;
+  const P = langues.prefixe(L);
   try {
     const dbConnected = mongoose.connection.readyState === 1;
     const baseUrl = getPublicBaseUrlFromReq(req);
 
-    res.set('Content-Language', 'de');
+    res.set('Content-Language', L);
 
     const page = Math.max(1, Number(req.query.page) || 1);
     const perPage = 12;
 
-    const title = `${brand.NAME} | Auto-Expertise Blog`;
-    const metaDescription = 'Technische Ratgeber, Wartungstipps und Auto-Expertise: Diagnose, Austausch und Vergleich von Antriebsteilen für VAG, BMW, Mercedes, Porsche und mehr.';
-    const canonicalUrl = baseUrl ? `${baseUrl}/de/blog${page > 1 ? `?page=${page}` : ''}` : `/de/blog${page > 1 ? `?page=${page}` : ''}`;
+    const title = T.titreIndex;
+    const metaDescription = T.descriptionIndex;
+    const canonicalUrl = `${baseUrl || ''}${P}/blog${page > 1 ? `?page=${page}` : ''}`;
 
     const hreflang = buildHreflangSetForBlogIndex(baseUrl);
-    const ogLocale = 'de_DE';
+    const ogLocale = langues.localeOg(L);
     const ogLocaleAlternate = 'fr_FR';
 
     const baseLocals = {
@@ -242,8 +285,8 @@ async function getBlogIndexDe(req, res) {
 
     const filter = publicBlogFilter({
       isPublished: true,
-      'localizations.de.translatedAt': { $ne: null },
-    }, { lang: 'de' });
+      [`localizations.${L}.translatedAt`]: { $ne: null },
+    }, { lang: L });
 
     const total = await BlogPost.countDocuments(filter);
     const totalPages = Math.max(1, Math.ceil(total / perPage));
@@ -256,31 +299,31 @@ async function getBlogIndexDe(req, res) {
       .lean();
 
     const articles = docs.map((d) => {
-      const de = (d.localizations && d.localizations.de) || {};
+      const de = locDe(d, L);
       const publishedAt = d.publishedAt || d.createdAt || null;
       return {
         slug: d.slug,
         title: de.title || d.title,
         excerpt: de.excerpt || d.excerpt,
         imageUrl: buildSeoMediaUrl(d.coverImageUrl, de.title || d.title),
-        category: d.category && d.category.slug ? { slug: d.category.slug, label: blogCategoryLabelDe(d.category) } : null,
-        dateLabel: formatDateDE(publishedAt),
-        readTimeLabel: `${estimateReadingTimeMinutes(de.contentHtml || '')} Min.`,
+        category: d.category && d.category.slug ? { slug: d.category.slug, label: blogCategoryLabelDe(d.category, L) } : null,
+        dateLabel: formatDateDE(publishedAt, L),
+        readTimeLabel: T.minutes(estimateReadingTimeMinutes(de.contentHtml || '')),
         featured: false,
-        url: `/de/blog/${encodeURIComponent(d.slug)}`,
+        url: `${P}/blog/${encodeURIComponent(d.slug)}`,
       };
     });
 
     const popularDocs = await BlogPost.find(filter)
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(5)
-      .select('slug title localizations.de.title category')
+      .select(`slug title localizations.${L}.title category`)
       .lean();
     const popularArticles = popularDocs.map((p, idx) => ({
       rank: String(idx + 1).padStart(2, '0'),
-      title: (p.localizations && p.localizations.de && p.localizations.de.title) || p.title,
-      meta: `${blogCategoryLabelDe(p.category) || 'Blog'} • aktuell`,
-      url: `/de/blog/${encodeURIComponent(p.slug)}`,
+      title: locDe(p, L).title || p.title,
+      meta: `${blogCategoryLabelDe(p.category, L) || 'Blog'} • ${T.recent}`,
+      url: `${P}/blog/${encodeURIComponent(p.slug)}`,
     }));
 
     return res.render('blog/index', {
@@ -292,56 +335,59 @@ async function getBlogIndexDe(req, res) {
     });
   } catch (err) {
     console.error('[blogDe] index error :', err);
-    return res.status(500).render('errors/500', { title: `Fehler - ${brand.NAME}` });
+    return res.status(500).render('errors/500', { title: `${T.erreur} - ${brand.NAME}` });
   }
 }
 
 // ── Article DE — vue article unique ──────────────────────────────────────
 
 async function getBlogPostDe(req, res) {
+  const L = langueDe(req);
+  const T = TEXTES[L] || TEXTES.de;
+  const P = langues.prefixe(L);
   try {
     const dbConnected = mongoose.connection.readyState === 1;
     const baseUrl = getPublicBaseUrlFromReq(req);
     const slugParam = typeof req.params.slug === 'string' ? req.params.slug.trim().toLowerCase() : '';
 
-    res.set('Content-Language', 'de');
+    res.set('Content-Language', L);
 
     if (!slugParam) {
       return res.redirect(301, '/blog');
     }
     if (!dbConnected) {
-      return res.status(503).render('errors/500', { title: `Fehler - ${brand.NAME}` });
+      return res.status(503).render('errors/500', { title: `${T.erreur} - ${brand.NAME}` });
     }
 
-    const post = await BlogPost.findOne(publicBlogFilter({ slug: slugParam, isPublished: true }, { lang: 'de', page: true })).lean();
+    const post = await BlogPost.findOne(publicBlogFilter({ slug: slugParam, isPublished: true }, { lang: L, page: true })).lean();
     if (!post) {
       // Article DE inexistant → on essaie l'équivalent FR avant de 404.
       return res.redirect(301, `/blog/${encodeURIComponent(slugParam)}`);
     }
 
-    if (!isTranslated(post)) {
+    if (!isTranslated(post, L)) {
       // L'article FR existe mais la traduction DE n'est pas faite → 301
       // vers la version FR plutôt que 404 (préserve PageRank + UX). Élimine
       // les ~6 alertes "4XX pages" sur /de/blog/* dans Semrush.
       return res.redirect(301, `/blog/${encodeURIComponent(post.slug)}`);
     }
 
-    const de = post.localizations.de;
+    const de = post.localizations[L];
+    /* Traduction anglaise non relue : servie, jamais indexée. */
+    politiqueAnglais.appliquerContenu(req, res, de);
     /* « :::product[slug] » resté en clair dans la traduction : même
        emplacement que dans l'article français, rempli plus bas. */
     const corpsDe = directivesProduitHtml(de.contentHtml || '');
     /* Titre sans l'ancien sigle « CPF » ni l'ancien nom. */
     const titreDe = nettoyageArticle.nettoyerTexte(de.title);
 
-    const canonicalUrl = baseUrl
-      ? `${baseUrl}/de/blog/${encodeURIComponent(post.slug)}`
-      : `/de/blog/${encodeURIComponent(post.slug)}`;
+    const canonicalUrl = `${baseUrl || ''}${P}/blog/${encodeURIComponent(post.slug)}`;
 
     /* Même filtre que le corps pour le résumé et la description Google
        (5 résumés et 4 descriptions promettaient encore « Ratenzahlung »). */
     const sansAllegation = (t) => (t ? nettoyageArticle.nettoyerTexte(claimFilter.filtrer(t, claimFilter.contexteArticle({ scalapayActif: scalapay.estActif() }))) : '');
     const excerptPropre = sansAllegation(de.excerpt);
-    const computedDesc = truncateText(stripHtml(excerptPropre || sansAllegation(nettoyageArticle.nettoyerHtml(corpsDe, { lang: 'de' })) || ''), 160);
+    const computedDesc = truncateText(stripHtml(excerptPropre || sansAllegation(nettoyageArticle.nettoyerHtml(corpsDe, { lang: L })) || ''), 160);
     const metaDescription = normalizeMetaText(
       (de.seo && de.seo.metaDescription && sansAllegation(de.seo.metaDescription)) || computedDesc
     );
@@ -349,12 +395,12 @@ async function getBlogPostDe(req, res) {
       (de.seo && de.seo.metaTitle) ? nettoyageArticle.nettoyerTexte(de.seo.metaTitle) : `${titreDe} - ${brand.NAME}`
     );
 
-    const hreflang = buildHreflangSetForBlogPost(baseUrl, post.slug);
+    const hreflang = buildHreflangSetForBlogPost(baseUrl, post.slug, post);
 
     const publishedAt = post.publishedAt || post.createdAt || null;
     /* Dernière modification de la page ALLEMANDE : sa traduction, sinon la
        publication. Jamais updatedAt (plan de reprise SEO, action A4.5). */
-    const modifieLe = datesSeo.dateModificationArticleDe(post);
+    const modifieLe = datesSeo.dateModificationArticleDe(post, L);
 
     // Réécriture des liens internes /blog/X → /de/blog/X quand X est traduit
     /* Mêmes restes de chaîne que le français, retirés avant la réécriture des
@@ -362,10 +408,11 @@ async function getBlogPostDe(req, res) {
        /de/blog/x) — plan SEO A12. */
     let contentHtml = await rewriteInternalBlogLinks(
       claimFilter.filtrer(
-        nettoyageArticle.nettoyerHtml(corpsDe, { lang: 'de' }),
+        nettoyageArticle.nettoyerHtml(corpsDe, { lang: L }),
         claimFilter.contexteArticle({ scalapayActif: scalapay.estActif() })
       ),
-      post.slug
+      post.slug,
+      L
     );
     /* Liens vers un article en 410 (/blog/x, /de/blog/x, autoliva.com,
        carpartsfrance.fr) : le texte reste, la balise <a> part. */
@@ -376,7 +423,7 @@ async function getBlogPostDe(req, res) {
     let related = [];
     if (Array.isArray(post.relatedProductIds) && post.relatedProductIds.length) {
       related = await Product.find({ _id: { $in: post.relatedProductIds } })
-        .select('_id name priceCents imageUrl slug localizations.de.name localizations.de.slug localizations.de.translatedAt ' + blogProductCta.CHAMPS_FICHE)
+        .select('_id name priceCents imageUrl slug ' + champsProduitTraduit(L) + ' ' + blogProductCta.CHAMPS_FICHE)
         .lean();
     }
 
@@ -398,13 +445,13 @@ async function getBlogPostDe(req, res) {
 
     const relatedProducts = (related || []).map((p) => {
       const priceEuros = Number.isFinite(p.priceCents) ? (p.priceCents / 100).toFixed(2).replace('.', ',') : '';
-      const nom = produitNomDe(p);
+      const nom = produitNomDe(p, L);
       return {
         id: String(p._id),
         name: nom,
-        priceLabel: priceEuros ? `${priceEuros} € inkl. MwSt.` : '',
+        priceLabel: priceEuros ? `${priceEuros} € ${T.ttc}` : '',
         imageUrl: buildSeoMediaUrl(p.imageUrl, nom),
-        url: produitUrlDe(p),
+        url: produitUrlDe(p, L),
       };
     });
 
@@ -414,40 +461,40 @@ async function getBlogPostDe(req, res) {
     const slugsNommes = slugsEncadresProduit(contentHtml);
     const fichesNommees = slugsNommes.length
       ? await Product.find({ slug: { $in: slugsNommes }, isPublished: { $in: [true, null] } })
-        .select('_id name priceCents imageUrl slug localizations.de.name localizations.de.slug localizations.de.translatedAt ' + blogProductCta.CHAMPS_FICHE)
+        .select('_id name priceCents imageUrl slug ' + champsProduitTraduit(L) + ' ' + blogProductCta.CHAMPS_FICHE)
         .lean()
       : [];
     const ficheParSlug = new Map(fichesNommees.map((p) => [p.slug, p]));
     contentHtml = remplirEncadresProduit(contentHtml, {
-      nomme: (slug) => (ficheParSlug.has(slug) ? buildGermanProductCta(ficheParSlug.get(slug)) : ''),
-      lie: () => (related.length ? buildGermanProductCta(related[0]) : ''),
+      nomme: (slug) => (ficheParSlug.has(slug) ? buildGermanProductCta(ficheParSlug.get(slug), L) : ''),
+      lie: () => (related.length ? buildGermanProductCta(related[0], L) : ''),
     });
 
     // Articles similaires : uniquement parmi ceux traduits en DE, même catégorie
     const similarDocs = await BlogPost.find(publicBlogFilter({
       isPublished: true,
       slug: { $ne: post.slug },
-      'localizations.de.translatedAt': { $ne: null },
+      [`localizations.${L}.translatedAt`]: { $ne: null },
       ...(post.category && post.category.slug ? { 'category.slug': post.category.slug } : {}),
-    }, { lang: 'de' }))
+    }, { lang: L }))
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(4)
-      .select('slug title localizations.de.title coverImageUrl')
+      .select(`slug title localizations.${L}.title coverImageUrl`)
       .lean();
 
     const similarPosts = similarDocs.map((s) => {
-      const sDe = (s.localizations && s.localizations.de) || {};
+      const sDe = locDe(s, L);
       return {
         slug: s.slug,
         title: sDe.title || s.title,
         imageUrl: buildSeoMediaUrl(s.coverImageUrl, sDe.title || s.title),
-        url: `/de/blog/${encodeURIComponent(s.slug)}`,
+        url: `${P}/blog/${encodeURIComponent(s.slug)}`,
       };
     });
 
     const breadcrumbItems = [
-      { '@type': 'ListItem', position: 1, name: 'Startseite', item: baseUrl ? `${baseUrl}/de` : '/de' },
-      { '@type': 'ListItem', position: 2, name: 'Blog',       item: baseUrl ? `${baseUrl}/de/blog` : '/de/blog' },
+      { '@type': 'ListItem', position: 1, name: T.accueil, item: `${baseUrl || ''}${P}` },
+      { '@type': 'ListItem', position: 2, name: 'Blog',    item: `${baseUrl || ''}${P}/blog` },
       { '@type': 'ListItem', position: 3, name: titreDe,      item: canonicalUrl },
     ];
 
@@ -461,8 +508,8 @@ async function getBlogPostDe(req, res) {
           image: ogImage ? [ogImage] : undefined,
           datePublished: publishedAt ? new Date(publishedAt).toISOString() : undefined,
           dateModified: datesSeo.isoPasse(modifieLe) || undefined,
-          inLanguage: 'de',
-          author: signatureArticle.signature(post, { lang: 'de', marque: brand.NAME, baseUrl }).auteurJsonLd,
+          inLanguage: langues.LANGUES[L].hreflang,
+          author: signatureArticle.signature(post, { lang: L, marque: brand.NAME, baseUrl }).auteurJsonLd,
           publisher: {
             '@type': 'Organization',
             name: brand.NAME,
@@ -488,7 +535,7 @@ async function getBlogPostDe(req, res) {
       ogUrl: canonicalUrl,
       ogSiteName: brand.NAME,
       ogType: 'article',
-      ogLocale: 'de_DE',
+      ogLocale: langues.localeOg(L),
       ogLocaleAlternate: 'fr_FR',
       ogArticlePublishedTime: publishedAt ? new Date(publishedAt).toISOString() : '',
       ogArticleModifiedTime:  datesSeo.isoPasse(modifieLe),
@@ -500,13 +547,13 @@ async function getBlogPostDe(req, res) {
         slug: post.slug,
         excerpt: excerptPropre || computedDesc,
         coverImageUrl: buildSeoMediaUrl(couvertureEffective, de.title),
-        category: post.category && post.category.slug ? { slug: post.category.slug, label: blogCategoryLabelDe(post.category) } : null,
+        category: post.category && post.category.slug ? { slug: post.category.slug, label: blogCategoryLabelDe(post.category, L) } : null,
         ...(() => {
-          const signe = signatureArticle.signature(post, { lang: 'de', marque: brand.NAME, baseUrl });
+          const signe = signatureArticle.signature(post, { lang: L, marque: brand.NAME, baseUrl });
           return { authorName: signe.nom, verification: signe.verification, mentionIa: signe.mentionIa };
         })(),
-        dateLabel: formatDateDE(publishedAt),
-        readingTimeLabel: `${estimateReadingTimeMinutes(de.contentHtml)} Min. Lesezeit`,
+        dateLabel: formatDateDE(publishedAt, L),
+        readingTimeLabel: T.lecture(estimateReadingTimeMinutes(de.contentHtml)),
         contentHtml: contentHtml || '',
       },
       relatedProducts,
@@ -515,7 +562,7 @@ async function getBlogPostDe(req, res) {
     });
   } catch (err) {
     console.error('[blogDe] post error :', err);
-    return res.status(500).render('errors/500', { title: `Fehler - ${brand.NAME}` });
+    return res.status(500).render('errors/500', { title: `${T.erreur} - ${brand.NAME}` });
   }
 }
 

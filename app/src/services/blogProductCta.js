@@ -47,21 +47,23 @@ function moisGarantie(produit) {
 /* La version allemande ne reprend un champ que s'il a été TRADUIT : une
    pastille « Occasion » en français au milieu d'un encadré allemand vaut moins
    qu'une pastille absente. */
-function champDe(produit, chemin) {
-  const de = produit && produit.localizations && produit.localizations.de;
+function champDe(produit, chemin, lang = 'de') {
+  const de = produit && produit.localizations && produit.localizations[lang];
   if (!de || !de.translatedAt) return '';
   return texte(chemin.split('.').reduce((o, k) => (o ? o[k] : undefined), de));
 }
 
+const traduite = (lang) => lang === 'de' || lang === 'en';
+
 function etat(produit, lang) {
-  return lang === 'de'
-    ? champDe(produit, 'badges.condition')
+  return traduite(lang)
+    ? champDe(produit, 'badges.condition', lang)
     : texte(produit && produit.badges && produit.badges.condition);
 }
 
 function delai(produit, lang) {
-  return lang === 'de'
-    ? champDe(produit, 'shippingDelayText')
+  return traduite(lang)
+    ? champDe(produit, 'shippingDelayText', lang)
     : texte(produit && produit.shippingDelayText);
 }
 
@@ -94,12 +96,24 @@ const LIBELLES = {
     contactUrl: '/de/contact',
     contact: 'Techniker kontaktieren',
   },
+  en: {
+    garantie: (m) => `${m}-month warranty`,
+    eyebrowParDefaut: 'Car part',
+    prix: (p) => `${p} € incl. VAT`,
+    troisFois: (p) => `or 3 interest-free payments of ${p} €`,
+    support: 'Dedicated technical support',
+    paiement3x: 'Secure payment in 3 interest-free instalments',
+    paiement: 'Secure payment',
+    voir: 'View product',
+    contactUrl: '/en/contact',
+    contact: 'Contact a technician',
+  },
 };
 
 /**
  * @param {object} produit  fiche liée (badges, warranty, shippingDelayText,
  *                          priceCents, localizations.de…)
- * @param {object} options  { lang: 'fr'|'de', url, nom, scalapayActif? }
+ * @param {object} options  { lang: 'fr'|'de'|'en', url, nom, scalapayActif? }
  */
 function construireCta(produit, { lang = 'fr', url, nom, scalapayActif } = {}) {
   const L = LIBELLES[lang] || LIBELLES.fr;
@@ -137,6 +151,7 @@ function construireCta(produit, { lang = 'fr', url, nom, scalapayActif } = {}) {
 
 /** Champs à charger sur la fiche liée pour que l'encadré dise vrai. */
 const CHAMPS_FICHE = 'badges.condition warranty.months shippingDelayText '
-  + 'localizations.de.badges.condition localizations.de.shippingDelayText';
+  + 'localizations.de.badges.condition localizations.de.shippingDelayText'
+  + ' localizations.en.translatedAt localizations.en.badges.condition localizations.en.shippingDelayText';
 
 module.exports = { construireCta, moisGarantie, CHAMPS_FICHE };

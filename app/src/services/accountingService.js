@@ -37,6 +37,7 @@ function eur(cents) {
 
 /** Le régime réellement appliqué à une vente, sous une forme stable pour la compta. */
 function regimeDeCommande(order) {
+  if (order && order.vat && order.vat.export) return 'export';
   if (order && order.vat && order.vat.reverseCharge) return 'autoliquidation';
   if (String((order && order.vatScheme) || 'normal') === 'margin') return 'marge';
   return 'normal';
@@ -52,6 +53,7 @@ function regimeDeCommande(order) {
  *  • normal            → 20 % sur le prix, consigne exclue de la base.
  *  • marge (297 A)     → 20 % sur (prix de vente − prix d'achat) SEULEMENT.
  *  • autoliquidation   → aucune TVA collectée, le preneur la déclare.
+ *  • export (262 I)    → aucune TVA française : vente hors UE (Grande-Bretagne).
  *
  * `amountCents` permet de décomposer un AVOIR : la TVA à reverser suit la
  * même proportion que celle qui avait été collectée sur la vente. Sur une
@@ -68,7 +70,7 @@ function splitVatCommande(order, amountCents) {
 
   if (montant <= 0) return { htCents: 0, vatCents: 0, ttcCents: 0, regime, rate: 0 };
 
-  if (regime === 'autoliquidation') {
+  if (regime === 'autoliquidation' || regime === 'export') {
     return { htCents: montant, vatCents: 0, ttcCents: montant, regime, rate: 0 };
   }
 
@@ -155,9 +157,15 @@ function etapesTvaParRegime() {
       $addFields: {
         _regime: {
           $cond: [
-            { $eq: ['$vat.reverseCharge', true] },
-            'autoliquidation',
-            { $cond: [{ $eq: ['$vatScheme', 'margin'] }, 'marge', 'normal'] },
+            { $eq: ['$vat.export', true] },
+            'export',
+            {
+              $cond: [
+                { $eq: ['$vat.reverseCharge', true] },
+                'autoliquidation',
+                { $cond: [{ $eq: ['$vatScheme', 'margin'] }, 'marge', 'normal'] },
+              ],
+            },
           ],
         },
         _baseCents: baseHorsConsigne,
@@ -168,7 +176,7 @@ function etapesTvaParRegime() {
         _tvaCents: {
           $switch: {
             branches: [
-              { case: { $eq: ['$_regime', 'autoliquidation'] }, then: 0 },
+              { case: { $in: ['$_regime', ['autoliquidation', 'export']] }, then: 0 },
               {
                 case: { $eq: ['$_regime', 'marge'] },
                 then: {
@@ -756,7 +764,7 @@ async function buildMonthlyCsv(year, month) {
      * pouvait que supposer 20 % partout. Le régime est désormais explicite,
      * et le prix d'achat l'accompagne — c'est la base de calcul de la marge
      * (art. 297 A du CGI), donc la seule façon de vérifier le montant. */
-    'RegimeTVA',      // normal | marge | autoliquidation
+    'RegimeTVA',      // normal | marge | autoliquidation | export
     'PrixAchat',      // renseigné sur les ventes sous marge
     'BaseTVA',        // assiette réellement taxée (la marge, le cas échéant)
     'Fournisseur',
@@ -771,10 +779,11 @@ async function buildMonthlyCsv(year, month) {
   /* Le taux affiché n'est plus une constante : sur une livraison autoliquidée
      il n'y a pas de taux du tout, et écrire « 20.00 » en face d'une TVA à
      0,00 € donnait un fichier qui se contredisait lui-même. */
-  const tauxAffiche = (regime) => (regime === 'autoliquidation' ? '0.00' : (TVA_RATE * 100).toFixed(2));
+  const sansTva = (regime) => regime === 'autoliquidation' || regime === 'export';
+  const tauxAffiche = (regime) => (sansTva(regime) ? '0.00' : (TVA_RATE * 100).toFixed(2));
   /* Assiette réellement taxée : le prix pour une vente normale, la seule marge
      pour une vente sous marge. C'est le chiffre que le comptable recalcule. */
-  const baseTva = (row) => eur(row.regime === 'autoliquidation' ? 0 : Math.round(row.vatCents / TVA_RATE));
+  const baseTva = (row) => eur(sansTva(row.regime) ? 0 : Math.round(row.vatCents / TVA_RATE));
 
   for (const inv of invoiceRows.rows) {
     lines.push(csvRow([

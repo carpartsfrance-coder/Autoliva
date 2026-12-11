@@ -229,7 +229,7 @@ publicRouter.post('/tickets', async (req, res) => {
       /* Langue reprise de la session de dépôt du dossier ; à défaut, le
          français. Une reprise depuis la commande serait plus sûre encore —
          c'est le prochain palier si des SAV allemands apparaissent. */
-      lang: (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr',
+      lang: (req.session && ['de', 'en'].includes(req.session.preferredLang)) ? req.session.preferredLang : 'fr',
       motifSav,
       pieceType: body.pieceType,
       referencePiece: body.referencePiece,

@@ -1060,7 +1060,7 @@ async function postLeadSendEmail(req, res, next) {
       subject: finalSubject,
       html,
       text,
-      lang: cart.lang === 'de' ? 'de' : 'fr',
+      lang: ['de', 'en'].includes(cart.lang) ? cart.lang : 'fr',
       replyTo: admin.email ? { email: admin.email, name: admin.name } : undefined,
       /* Le compte MailerSend suit les clics : il réécrirait chaque lien du
          message vers son domaine de redirection. Le client doit voir

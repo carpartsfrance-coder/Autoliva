@@ -226,19 +226,28 @@ async function getLegalPageBySlug({ slug, dbConnected, includeUnpublished = fals
   const depot = legalPagesDe.texteDe(page.slug);
   const de = depot || (page.localizations && page.localizations.de) || {};
   const deTraduite = Boolean(depot || (de.translatedAt && String(de.content || '').trim()));
-  const servirDe = lang === 'de' && deTraduite;
-  const contenu = servirDe ? de.content : (page.content || '');
+  /* Anglais : traduit ET relu. Des CGV ou un droit de rétractation adressés à
+     un client britannique relèvent du droit anglais (Consumer Contracts
+     Regulations 2013) ; une traduction machine non validée ne doit jamais
+     tenir lieu de conditions de vente. */
+  const en = (page.localizations && page.localizations.en) || {};
+  const enTraduite = Boolean(en.translatedAt && en.reviewedAt && String(en.content || '').trim());
+  const traductions = { de: deTraduite, en: enTraduite };
+  const locServie = (lang === 'de' && deTraduite) ? de : ((lang === 'en' && enTraduite) ? en : null);
+  const servirDe = !!locServie;
+  const contenu = servirDe ? locServie.content : (page.content || '');
 
   return {
     id: String(page._id),
     slug: page.slug,
-    title: servirDe ? (de.title || page.title) : page.title,
+    title: servirDe ? (locServie.title || page.title) : page.title,
     content: contenu,
     contentHtml: renderContentHtml(contenu),
     isPublished: page.isPublished !== false,
     sortOrder: Number.isFinite(page.sortOrder) ? page.sortOrder : 0,
-    updatedAt: (servirDe && depot) ? depot.updatedAt : (page.updatedAt || null),
+    updatedAt: (lang === 'de' && servirDe && depot) ? depot.updatedAt : (page.updatedAt || null),
     deTraduite,
+    traductions,
     /* Jugé sur le texte FRANÇAIS, qui fait foi : sa traduction n'en est
        que le reflet. */
     provisoire: estContenuProvisoire(page.content),

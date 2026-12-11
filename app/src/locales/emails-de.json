@@ -536,5 +536,8 @@
   "Livraison prévue :": "Voraussichtliche Lieferung:",
   "Nous avons une date de livraison pour votre commande.": "Wir haben einen Liefertermin für Ihre Bestellung.",
   "La date de livraison de votre commande a changé.": "Der Liefertermin Ihrer Bestellung hat sich geändert.",
-  "Cette date est une estimation. Dès l'expédition, vous recevrez le numéro de suivi par e-mail.": "Dieses Datum ist eine Schätzung. Sobald Ihre Bestellung versendet ist, erhalten Sie die Sendungsnummer per E-Mail."
+  "Cette date est une estimation. Dès l'expédition, vous recevrez le numéro de suivi par e-mail.": "Dieses Datum ist eine Schätzung. Sobald Ihre Bestellung versendet ist, erhalten Sie die Sendungsnummer per E-Mail.",
+  "TVA (20%)": "MwSt. (20 %)",
+  "TVA (export, exonérée)": "Französische USt. (Ausfuhr, steuerfrei)",
+  "TVA (autoliquidée)": "USt. (Reverse-Charge)"
 }
