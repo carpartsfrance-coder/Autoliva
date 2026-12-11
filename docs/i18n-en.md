@@ -87,9 +87,9 @@ Il n'existe pas encore d'écran d'administration pour cette relecture.
   - commandes de **135 £ ou moins** refusées (au-dessous, la TVA britannique
     doit être facturée par le vendeur, immatriculé au Royaume-Uni). Seuil :
     valeur HT des pièces ≤ `UK_SEUIL_TVA_EUR` (165 € par défaut) ;
-  - **consigne encaissée** à la commande : refusée en ligne (retour de
-    l'ancienne pièce à travers la douane), le client passe par un devis.
-    La consigne « sans caution » reste possible ;
+  - **consigne encaissée** à la commande : acceptée. Hors TVA, elle
+    s'ajoute telle quelle au total HT et se rembourse au retour de
+    l'ancienne pièce, comme en France ;
   - **Irlande du Nord** (codes postaux BT) : ni export ni zone Royaume-Uni,
     TVA française normale comme une vente vers l'UE ;
   - la commande porte `vat.export: true` et la mention légale. Facture PDF,
@@ -125,6 +125,11 @@ Il n'existe pas encore d'écran d'administration pour cette relecture.
   standard. Une classe qui sert aussi à des pièces vendues sans échange
   ferait payer un retour qui n'a pas lieu (aller + 20 € seulement : 53 €,
   71 €, 80 €, 177 €). Moteurs : palette, sur devis.
+  Boîte de vitesses sur palette (demi-palette 80×60×70, 80 kg, non
+  gerbable) : Jumingo n'a que de l'express vers le Royaume-Uni, FedEx
+  Economy 628,54 € à l'aller et 652,10 € au retour, soit environ 1 300 € HT
+  de port. À remplacer par un devis de messagerie palette (groupage) avant
+  de vendre des boîtes en Grande-Bretagne.
   Le retour de l'ancienne pièce est une importation dans l'UE : la déclarer
   comme pièce usagée renvoyée pour reconditionnement, et voir avec le
   comptable la TVA à l'import (autoliquidée sur la déclaration de TVA).

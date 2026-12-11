@@ -13,6 +13,8 @@
  *  - Envois de £135 ou moins : depuis 2021 la TVA britannique doit être
  *    facturée par le VENDEUR, qui doit alors être immatriculé à la TVA au
  *    Royaume-Uni. Autoliva ne l'est pas : ces commandes sont refusées.
+ *  - Consigne encaissée à la commande : hors TVA (caution), elle s'ajoute
+ *    telle quelle au total HT et se rembourse au retour de l'ancienne pièce.
  *  - Irlande du Nord (codes postaux « BT ») : reste dans l'espace TVA de l'UE
  *    pour les marchandises (cadre de Windsor). Pas d'export : TVA française
  *    normale, comme une vente vers l'UE.
@@ -60,8 +62,9 @@ function estGrandeBretagne(country, postalCode) {
  * @param {Array} p.lignes lignes APRÈS remise { unitPriceCents, quantity, lineTotalCents, vatRecoverable }
  * @param {number} p.portCents frais de port TTC
  * @param {number} [p.consigneCents] consigne encaissée à la commande
- * @returns {{ export: false } | { export: true, bloque: string|null, calcul: object|null }}
- *   bloque : 'seuil' (≤ £135) ou 'consigne' (caution encaissée), sinon null.
+ * @returns {{ export: false } | { export: true, bloque: string|null, calcul: object, totalCents: number }}
+ *   bloque : 'seuil' (≤ £135), sinon null. totalCents = HT + consigne encaissée
+ *   = le montant à débiter.
  */
 function regimeRoyaumeUni({ adresse, lignes, portCents, consigneCents = 0 } = {}) {
   if (!exportActif()) return { export: false };
@@ -69,11 +72,10 @@ function regimeRoyaumeUni({ adresse, lignes, portCents, consigneCents = 0 } = {}
   if (!estGrandeBretagne(a.country, a.postalCode)) return { export: false };
 
   const calcul = reverseCharge.applyReverseCharge(lignes || [], portCents);
-  if (calcul.itemsTotalHtCents <= seuilCents()) return { export: true, bloque: 'seuil', calcul };
-  /* Une caution encaissée suppose le retour de l'ancienne pièce à travers la
-     douane : pas en ligne pour l'instant, le client passe par un devis. */
-  if (Number(consigneCents) > 0) return { export: true, bloque: 'consigne', calcul };
-  return { export: true, bloque: null, calcul };
+  const consigne = Math.max(0, Math.round(Number(consigneCents) || 0));
+  const totalCents = calcul.newTotalCents + consigne;
+  if (calcul.itemsTotalHtCents <= seuilCents()) return { export: true, bloque: 'seuil', calcul, totalCents };
+  return { export: true, bloque: null, calcul, totalCents };
 }
 
 /** Champ `Order.vat` d'une commande exportée. */

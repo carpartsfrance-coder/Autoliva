@@ -1710,8 +1710,8 @@ async function getPayment(req, res, next) {
     // les mêmes fonctions que le débit (applyDiscount + applyReverseCharge) → le
     // total affiché = le montant qui sera débité. Inerte si flag OFF / conditions KO.
     let vatRC = null;
-    /* Export Grande-Bretagne (EXPORT_UK_ACTIF) : prix HT, mêmes calculs que le
-       débit ; ≤ £135 ou caution encaissée → retour à l'étape livraison. */
+    /* Export Grande-Bretagne (EXPORT_UK_ACTIF) : prix HT (+ consigne encaissée),
+       mêmes calculs que le débit ; ≤ £135 → retour à l'étape livraison. */
     const regimeUk = exportRoyaumeUni.regimeRoyaumeUni({
       adresse: address,
       lignes: applyDiscountToOrderItems(viewItems.map((it) => ({
@@ -1722,12 +1722,12 @@ async function getPayment(req, res, next) {
       consigneCents: consigneChargeCents,
     });
     if (regimeUk.export && regimeUk.bloque) {
-      req.session.checkoutError = messageTunnel(req, regimeUk.bloque === 'seuil' ? 'checkout.errUkSeuil' : 'checkout.errUkConsigne');
+      req.session.checkoutError = messageTunnel(req, 'checkout.errUkSeuil');
       return res.redirect('/commande/livraison');
     }
     if (regimeUk.export) {
       const c = regimeUk.calcul;
-      vatRC = { active: true, export: true, vatNumber: '', htBaseCents: c.htBaseCents, vatAmountCents: c.vatAmountCents, totalCents: c.newTotalCents };
+      vatRC = { active: true, export: true, vatNumber: '', htBaseCents: c.htBaseCents, vatAmountCents: c.vatAmountCents, totalCents: regimeUk.totalCents };
     }
     try {
       const vatNumber = getTrimmedString((checkout && checkout.vatNumberEu) || '');
@@ -2200,12 +2200,12 @@ async function postPayment(req, res, next) {
       consigneCents: consigneChargeCents,
     });
     if (regimeUk.export && regimeUk.bloque) {
-      req.session.checkoutError = messageTunnel(req, regimeUk.bloque === 'seuil' ? 'checkout.errUkSeuil' : 'checkout.errUkConsigne');
+      req.session.checkoutError = messageTunnel(req, 'checkout.errUkSeuil');
       return res.redirect('/commande/livraison');
     }
     if (regimeUk.export) {
       const c = regimeUk.calcul;
-      totalCents = c.newTotalCents;               // Mollie + Order : montant HT débité
+      totalCents = regimeUk.totalCents;           // Mollie + Order : HT + consigne encaissée
       scalapayItemsSource = c.transformedItems;
       scalapayShippingCents = c.shippingHtCents;
       orderVat = exportRoyaumeUni.vatCommande(c, 'GB');
