@@ -530,6 +530,72 @@ test('fiche produit rendue par l’application — description et allégations (
     assert.ok(!blocPrix(pages.get(DEK.sku)).includes('consigne'), 'consigne inventée sur une fiche qui n’en a pas');
   });
 
+  await t.test('« 40 à 60 % moins cher que le neuf » : jamais sur une pièce neuve, FR et DE', async () => {
+    /* Le 11/12/2026, les injecteurs HY (état « Neuf ») affichaient cette
+       pastille sous leur titre « Injecteur neuf ». */
+    const blocPrix = (html) => {
+      const debut = html.indexOf('class="ap-pricebox"');
+      return debut === -1 ? '' : html.slice(debut, debut + 6000);
+    };
+    const PASTILLE_FR = '40 à 60 % moins cher que le neuf';
+    const PASTILLE_DE = '40 bis 60 % günstiger als neu';
+    const RANGEE_VIDE = /<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">\s*<\/div>/;
+
+    /* Les dix fiches du jeu — reconditionnées, échange standard, occasion —
+       gardent leur argument. */
+    for (const p of FIXTURE.produits) {
+      assert.ok(texte(blocPrix(pages.get(p.sku))).includes(PASTILLE_FR), `${p.sku} (« ${p.badges.condition} ») : pastille perdue`);
+    }
+    const deRecond = await get(`/de/produits/${encodeURIComponent(DQ200.localizations.de.slug)}-${DQ200._id}`);
+    assert.ok(texte(blocPrix(deRecond.html)).includes(PASTILLE_DE), 'DQ200 en allemand : pastille perdue');
+
+    /* Copies de la fiche Alibaba : neuve, neuve avec un prix neuf saisi, et
+       « Reconditionné à neuf ». */
+    const copie = (suffixe, etatFr, etatDe, autres = {}) => versMongo({
+      ...ALIBABA,
+      ...autres,
+      _id: new mongoose.Types.ObjectId().toHexString(),
+      slug: `${ALIBABA.slug}-${suffixe}`,
+      badges: { ...ALIBABA.badges, condition: etatFr },
+      localizations: { de: {
+        ...ALIBABA.localizations.de,
+        slug: `${ALIBABA.localizations.de.slug}-${suffixe}`,
+        badges: { ...ALIBABA.localizations.de.badges, condition: etatDe },
+      } },
+    });
+    const neuve = copie('neuve', 'Neuf', 'Neu');
+    const neuveComparee = copie('neuve-prix', 'Neuf', 'Neu', { compareAtPriceCents: ALIBABA.priceCents + 50000 });
+    const refaite = copie('refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
+    const ids = [neuve._id, neuveComparee._id, refaite._id];
+    await db.collection('products').insertMany([neuve, neuveComparee, refaite]);
+    const pageDe = async (p) => {
+      const r = await get(`/de/produits/${encodeURIComponent(p.localizations.de.slug)}-${p._id}`);
+      assert.equal(r.status, 200, `${p.slug} en allemand : ${r.status} → ${r.location || ''}`);
+      return r.html;
+    };
+    try {
+      const fr = (await get(`/product/${neuve.slug}/`)).html;
+      const produit = jsonLd(fr).find((n) => n['@type'] === 'Product');
+      assert.equal(produit.itemCondition, 'https://schema.org/NewCondition', 'la copie doit être lue neuve');
+      assert.ok(!texte(blocPrix(fr)).includes(PASTILLE_FR), 'pièce neuve : la pastille est toujours là');
+      assert.ok(!RANGEE_VIDE.test(blocPrix(fr)), 'pièce neuve : rangée de pastilles vide sous le prix');
+      const de = await pageDe(neuve);
+      assert.ok(!texte(blocPrix(de)).includes(PASTILLE_DE), 'pièce neuve en allemand (« Neu ») : la pastille est toujours là');
+      assert.ok(!RANGEE_VIDE.test(blocPrix(de)), 'pièce neuve en allemand : rangée de pastilles vide');
+
+      /* Un prix neuf saisi garde son texte, neuve ou pas. */
+      assert.match(texte(blocPrix((await get(`/product/${neuveComparee.slug}/`)).html)),
+        /Neuve : 1\s?390,00 € — économisez 500,00 €/);
+
+      assert.ok(texte(blocPrix((await get(`/product/${refaite.slug}/`)).html)).includes(PASTILLE_FR),
+        '« Reconditionné à neuf » : pastille perdue');
+      assert.ok(texte(blocPrix(await pageDe(refaite))).includes(PASTILLE_DE),
+        '« Neu generalüberholt » : pastille perdue');
+    } finally {
+      await db.collection('products').deleteMany({ _id: { $in: ids } });
+    }
+  });
+
   await t.test('les logos des garages gardent leurs proportions', () => {
     /* Chaque logo porte width="400" (sa largeur réelle). Sans « width: auto »,
        cet attribut l'emporte sur le rapport hauteur/largeur : les six

@@ -721,12 +721,27 @@
                 <% } %>
               </div>
             <% } %>
+            <%# Pastille verte sous le prix. « 40 à 60 % moins cher que le neuf » est
+                l'argument des pièces reconditionnées et d'occasion : sur une pièce
+                NEUVE (pieceNeuve, lu par le contrôleur dans l'état affiché, voir
+                services/etatPiece.js), elle contredisait le titre — « Injecteur
+                neuf » des injecteurs HY du 11/12/2026. Rien à la place. Un prix
+                neuf saisi (compareAtPriceCents) garde « Neuve : X € — économisez
+                Y € ». Sans Scalapay ni pastille, la rangée n'est pas rendue :
+                pas de marge vide sous le prix. %>
+            <% const _pastillePrix = (compareAt && compareAt > basePriceCents)
+                 ? t('product.newVsSave', { newp: formatMoney(compareAt), save: formatMoney(compareAt - basePriceCents) })
+                 : ((typeof pieceNeuve !== 'undefined' && pieceNeuve === true) ? '' : t('product.cheaperThanNew')); %>
+            <% if (installmentEligible || _pastillePrix) { %>
             <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">
               <% if (installmentEligible) { %>
               <span data-installment-wrapper><span style="display: inline-flex; align-items: center; gap: 7px; background: #FFFFFF; border: 1px solid #E1E5EB; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 700; color: #2A3242;">4 × <span data-installment-amount><%= formatMoney(installment4Cents) %> €</span> <%= t('product.noFees') %><img src="/design/autoparts/scalapay.png" alt="Scalapay" style="height: 11px; display: block;" /></span></span>
               <% } %>
-              <span style="display: inline-flex; align-items: center; background: #E4F5EC; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; color: #128A52;"><%= (compareAt && compareAt > basePriceCents) ? t('product.newVsSave', { newp: formatMoney(compareAt), save: formatMoney(compareAt - basePriceCents) }) : t('product.cheaperThanNew') %></span>
+              <% if (_pastillePrix) { %>
+              <span style="display: inline-flex; align-items: center; background: #E4F5EC; border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; color: #128A52;"><%= _pastillePrix %></span>
+              <% } %>
             </div>
+            <% } %>
             <%# Mobile : ce bloc passe SOUS le bouton « Ajouter au panier » (CSS order) — il repoussait
                 l'achat d'environ 150 px (audit du 16/11/2026). Ordinateur : ordre inchangé. %>
             <div class="ap-check-block">
