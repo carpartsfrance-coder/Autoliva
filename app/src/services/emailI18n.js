@@ -22,6 +22,9 @@
  */
 
 const DICO = require('../locales/emails-de.json');
+/* Anglais britannique : même principe, même clé française. */
+const DICO_EN = require('../locales/emails-en.json');
+const TABLES = { de: DICO, en: DICO_EN };
 
 /* `&nbsp;`, retours ligne et indentation varient au rendu ; la clé est la
    forme normalisée, pour qu'un simple reformatage du gabarit ne fasse pas
@@ -67,10 +70,16 @@ function traduireHtml(html, table) {
 
 /* Index des clés par longueur décroissante, pour la correspondance par
    préfixe. Construit une seule fois. */
-let _clesTriees = null;
+/* Un index PAR table : un cache unique aurait servi les clés de la première
+   langue rencontrée à toutes les autres. */
+const _clesTriees = new WeakMap();
 function clesTriees(table) {
-  if (!_clesTriees) _clesTriees = Object.keys(table).sort((a, b) => b.length - a.length);
-  return _clesTriees;
+  let cles = _clesTriees.get(table);
+  if (!cles) {
+    cles = Object.keys(table).sort((a, b) => b.length - a.length);
+    _clesTriees.set(table, cles);
+  }
+  return cles;
 }
 
 /* Un objet de message se termine presque toujours par une variable :
@@ -146,11 +155,12 @@ function traduireTexte(texte, table) {
 }
 
 /**
- * Traduit un e-mail complet. `lang` différent de 'de' renvoie l'original.
+ * Traduit un e-mail complet. Une langue sans table ('fr') renvoie l'original.
  */
 function traduireEmail({ subject, html, text } = {}, lang) {
-  if (lang !== 'de') return { subject, html, text };
-  const table = DICO && typeof DICO === 'object' ? DICO : {};
+  const dico = TABLES[lang];
+  if (!dico) return { subject, html, text };
+  const table = typeof dico === 'object' ? dico : {};
   return {
     subject: traduireTexte(subject, table),
     html: traduireHtml(html, table),
@@ -161,11 +171,12 @@ function traduireEmail({ subject, html, text } = {}, lang) {
 /** Langue à retenir pour un envoi : la commande prime, puis le compte. */
 function langueDe({ order, user, lead } = {}) {
   const c = order && order.lang;
-  if (c === 'de' || c === 'fr') return c;
+  const connue = (x) => x === 'de' || x === 'fr' || x === 'en';
+  if (connue(c)) return c;
   const l = lead && lead.lang;
-  if (l === 'de' || l === 'fr') return l;
+  if (connue(l)) return l;
   const u = user && user.lang;
-  if (u === 'de' || u === 'fr') return u;
+  if (connue(u)) return u;
   return 'fr';
 }
 

@@ -192,8 +192,8 @@ async function sendEmail({ toEmail, subject, html, text, attachments, replyTo, l
      français ; seuls les nœuds de texte du HTML rendu sont substitués, jamais
      l'intérieur d'une balise. Une chaîne absente de la table reste en
      français — pas de trou, pas de texte inventé. */
-  if (lang === 'de') {
-    const traduit = traduireEmail({ subject, html, text }, 'de');
+  if (lang === 'de' || lang === 'en') {
+    const traduit = traduireEmail({ subject, html, text }, lang);
     subject = traduit.subject;
     html = traduit.html;
     text = traduit.text;

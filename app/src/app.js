@@ -650,7 +650,8 @@ app.use((req, res, next) => {
      y vaut toujours 'fr'. On lit donc la langue mémorisée, comme le reste du
      tunnel — sinon un acheteur allemand cherchait « Deutschland » dans une
      liste en français. */
-  const _langPays = (req.lang === 'de' || (req.session && req.session.preferredLang === 'de')) ? 'de' : req.lang;
+  const _langPays = (req.lang !== 'fr' && req.lang) ? req.lang
+    : (req.session && (req.session.preferredLang === 'de' || req.session.preferredLang === 'en') ? req.session.preferredLang : req.lang);
   res.locals.shippingCountryOptions = require('./config/shippingZones').countryOptionsFor(_langPays);
   /* Pays d'une adresse dans la langue du RENDU. Lue à l'affichage (pas ici) :
      le tunnel et les pages commande ne passent en allemand qu'ensuite, dans

@@ -237,7 +237,7 @@ const abandonedCartSchema = new mongoose.Schema(
     /* Langue du client, mémorisée à la création. Les e-mails partent bien
        après la commande, souvent depuis un cron : la session n'existe plus,
        et sans ce champ un acheteur allemand recevait tout en français. */
-    lang: { type: String, enum: ['fr', 'de'], default: 'fr' },
+    lang: { type: String, enum: ['fr', 'de', 'en'], default: 'fr' },
 
     firstName: { type: String, default: '', trim: true },
     lastName: { type: String, default: '', trim: true },

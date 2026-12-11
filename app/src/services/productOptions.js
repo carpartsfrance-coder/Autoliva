@@ -369,7 +369,7 @@ function buildOptionsDisplay(productOptions, selection, lang) {
      dans la ligne de panier puis recopié sur la commande, le paiement, la page
      commande et le suivi : « Programmierung : Mit Programmierung » restait
      affiché tel quel à un acheteur allemand. */
-  const separateur = lang === 'de' ? ': ' : ' : ';
+  const separateur = (lang === 'de' || lang === 'en') ? ': ' : ' : ';
   const optionsSummary = lines.length
     ? lines.map((x) => `${x.label}${separateur}${x.value}`).join(' • ')
     : '';

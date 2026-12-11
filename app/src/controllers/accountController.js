@@ -377,7 +377,7 @@ function buildResetUrl(token, lang) {
   if (!base) return '';
   /* Le lien s'ouvre souvent dans une session neuve (autre appareil, messagerie) :
      ?lang=de y rétablit la langue du compte, sinon la page était en français. */
-  const suffixeLangue = lang === 'de' ? '&lang=de' : '';
+  const suffixeLangue = (lang === 'de' || lang === 'en') ? `&lang=${lang}` : '';
   return `${base.replace(/\/$/, '')}/compte/reinitialiser-mot-de-passe?token=${encodeURIComponent(String(token))}${suffixeLangue}`;
 }
 
@@ -447,11 +447,20 @@ function computeConsigneSummaryForOrder(order, lang = 'fr') {
   /* Liste « Meine Bestellungen » en allemand : ces libellés restaient en
      français à côté du statut traduit. */
   const de = lang === 'de';
+  const en = lang === 'en';
+  /* Anglais : « exchange surcharge » (consigne remboursable au retour de la pièce usagée). */
+  const enLabel = {
+    overdue: () => `Exchange surcharge overdue • Amount due: ${formatEuro(totalDueCents)}`,
+    charged: 'Exchange surcharge • Return deadline passed',
+    days: () => `Exchange surcharge • Days remaining: ${minDaysLeft}`,
+    pending: 'Exchange surcharge • Return your old part after delivery',
+    received: 'Exchange surcharge • Old part received',
+  };
 
   if (hasOverdue) {
     return {
       hasConsigne: true,
-      label: de
+      label: en ? enLabel.overdue() : de
         ? `Pfand überfällig • Fälliger Betrag: ${formatEuro(totalDueCents)}`
         : `Consigne en retard • Montant dû : ${formatEuro(totalDueCents)}`,
       className: 'text-red-700',
@@ -461,7 +470,7 @@ function computeConsigneSummaryForOrder(order, lang = 'fr') {
   if (hasChargedOverdue) {
     return {
       hasConsigne: true,
-      label: de ? 'Pfand • Rückgabefrist überschritten' : 'Consigne • Délai de retour dépassé',
+      label: en ? enLabel.charged : de ? 'Pfand • Rückgabefrist überschritten' : 'Consigne • Délai de retour dépassé',
       className: 'text-red-700',
     };
   }
@@ -469,7 +478,7 @@ function computeConsigneSummaryForOrder(order, lang = 'fr') {
   if (minDaysLeft !== null) {
     return {
       hasConsigne: true,
-      label: de ? `Pfand • Verbleibende Tage: ${minDaysLeft}` : `Consigne • Jours restants : ${minDaysLeft}`,
+      label: en ? enLabel.days() : de ? `Pfand • Verbleibende Tage: ${minDaysLeft}` : `Consigne • Jours restants : ${minDaysLeft}`,
       className: 'text-amber-800',
     };
   }
@@ -477,14 +486,14 @@ function computeConsigneSummaryForOrder(order, lang = 'fr') {
   if (hasPending) {
     return {
       hasConsigne: true,
-      label: de ? 'Pfand • Rücksendung nach Zustellung' : 'Consigne • À retourner après livraison',
+      label: en ? enLabel.pending : de ? 'Pfand • Rücksendung nach Zustellung' : 'Consigne • À retourner après livraison',
       className: 'text-slate-700',
     };
   }
 
   return {
     hasConsigne: true,
-    label: de ? 'Pfand • Eingegangen' : 'Consigne • Reçue',
+    label: en ? enLabel.received : de ? 'Pfand • Eingegangen' : 'Consigne • Reçue',
     className: 'text-green-700',
   };
 }
@@ -545,7 +554,7 @@ async function getOrderDetailPage(req, res, next) {
     /* Page d'arrivée après le paiement Mollie : un client allemand y tombait
        sur une confirmation entièrement en français. Même langue que le tunnel. */
     const lang = applyCheckoutLocale(req, res);
-    const formatDateHeure = lang === 'de' ? formatDateTimeDE : formatDateTimeFR;
+    const formatDateHeure = lang === 'de' ? formatDateTimeDE : (lang === 'en' ? formatDateTimeEN : formatDateTimeFR);
     const dbConnected = mongoose.connection.readyState === 1;
     const sessionUser = req.session.user;
     const { orderId } = req.params;
@@ -658,7 +667,7 @@ async function getOrderDetailPage(req, res, next) {
         country: order.shippingAddress.country,
         postalCode: order.shippingAddress.postalCode,
       });
-      if (!(lang !== 'de' && cleDelai === 'shipping.homeDesc')) {
+      if (!(lang === 'fr' && cleDelai === 'shipping.homeDesc')) {
         statusSubtitle = `${traduire(lang, cleDelai)}.`;
       }
     }
@@ -666,9 +675,9 @@ async function getOrderDetailPage(req, res, next) {
     /* Nom affiché d'un article (ou d'une ligne de consigne) : la fiche traduite
        quand la page est en allemand, sinon le nom figé sur la commande. */
     const nomAffiche = (productId, nomCommande) => {
-      if (lang !== 'de' || !productId) return nomCommande;
+      if (!productI18n.isSupportedLang(lang) || !productId) return nomCommande;
       const p = productMap.get(String(productId));
-      const traduit = p ? productI18n.localizeProduct(p, 'de') : null;
+      const traduit = p ? productI18n.localizeProduct(p, lang) : null;
       return (traduit && traduit.name) || nomCommande;
     };
 
@@ -706,7 +715,7 @@ async function getOrderDetailPage(req, res, next) {
         const charged = consigneLigneEncaissee(l);
 
         return {
-          name: nomAffiche(l.productId, l.name) || (lang === 'de' ? 'Produkt' : 'Produit'),
+          name: nomAffiche(l.productId, l.name) || (lang === 'de' ? 'Produkt' : (lang === 'en' ? 'Product' : 'Produit')),
           sku: l.sku || '',
           quantity: qty,
           amount: formatEuro(amountCents),
@@ -788,7 +797,7 @@ async function getOrderDetailPage(req, res, next) {
             if (!d || !d.fileId) continue;
             technicalDocs.push({
               title: (d.title && String(d.title).trim()) || d.filename || 'Document technique',
-              productName: (lang === 'de' ? productI18n.localizeProduct(p, 'de').name : p.name) || '',
+              productName: (productI18n.isSupportedLang(lang) ? productI18n.localizeProduct(p, lang).name : p.name) || '',
               url: `/compte/commandes/${oid}/doc-technique/${d._id}`,
             });
           }
@@ -993,6 +1002,17 @@ function formatTimelineTimeLabel(value, lang = 'fr') {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
+  if (lang === 'en') {
+    const auj = new Date();
+    auj.setHours(0, 0, 0, 0);
+    const jour = new Date(d);
+    jour.setHours(0, 0, 0, 0);
+    const ecart = Math.round((auj.getTime() - jour.getTime()) / (24 * 60 * 60 * 1000));
+    const heure = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    if (ecart === 0) return `${heure} - Today`;
+    if (ecart === 1) return `${heure} - Yesterday`;
+    return `${heure} - ${d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+  }
   if (lang === 'de') {
     /* Suivi de commande allemand (bouton « Sendung verfolgen ») : dates et
        « Aujourd'hui / Hier » restaient en français. */
@@ -1198,7 +1218,7 @@ async function getOrderTrackingPage(req, res, next) {
        bas (ils pilotent aussi l'état de la frise) et sont traduits à la sortie
        par texteCommande. */
     const lang = applyCheckoutLocale(req, res);
-    const formatDateHeure = lang === 'de' ? formatDateTimeDE : formatDateTimeFR;
+    const formatDateHeure = lang === 'de' ? formatDateTimeDE : (lang === 'en' ? formatDateTimeEN : formatDateTimeFR);
     const dbConnected = mongoose.connection.readyState === 1;
     const sessionUser = req.session.user;
     const { orderId } = req.params;
@@ -1576,7 +1596,7 @@ async function getOrderTrackingPage(req, res, next) {
               const pid = it && it.productId ? String(it.productId) : '';
               const p = pid ? productMap.get(pid) : null;
               return {
-                name: (lang === 'de' && p ? productI18n.localizeProduct(p, 'de').name : '') || it.name,
+                name: (productI18n.isSupportedLang(lang) && p ? productI18n.localizeProduct(p, lang).name : '') || it.name,
                 quantity: it.quantity,
                 unitPrice: formatEuro(it.unitPriceCents),
                 optionsSummary: it && typeof it.optionsSummary === 'string' ? it.optionsSummary : '',
@@ -1840,6 +1860,22 @@ function formatDateDE(value) {
   });
 }
 
+function formatDateEN(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function formatDateTimeEN(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return `${date}, ${time}`;
+}
+
 function formatDateTimeDE(value) {
   if (!value) return '—';
   const d = new Date(value);
@@ -1963,9 +1999,104 @@ const TEXTES_COMMANDE_DE = {
   'Aucun numéro de suivi n’est renseigné pour cette commande.': 'Für diese Bestellung ist noch keine Sendungsnummer hinterlegt.',
 };
 
+/* Version anglaise (britannique) des mêmes textes : clé = texte français. */
+const TEXTES_COMMANDE_EN = {
+  "Paiement en attente": "Awaiting payment",
+  "Payée": "Paid",
+  "En préparation": "Being prepared",
+  "Expédiée": "Dispatched",
+  "Livrée": "Delivered",
+  "Terminée": "Completed",
+  "Annulée": "Cancelled",
+  "Remboursée": "Refunded",
+  "En attente": "Pending",
+  "Retrait magasin": "Collection in store",
+  "Livraison à domicile": "Home delivery",
+  "Votre commande est en cours d'expédition": "Your order is on its way",
+  "Livraison prévue sous 2-3 jours ouvrés.": "Delivery expected within 2-3 working days.",
+  "Votre commande est validée": "Your order is confirmed",
+  "Nous préparons votre colis.": "We're preparing your parcel.",
+  "Votre commande a été livrée": "Your order has been delivered",
+  "Merci pour votre commande.": "Thank you for your order.",
+  "Commande terminée": "Order completed",
+  "Tout est en ordre. Merci pour votre confiance.": "Everything is in order. Thank you for your trust.",
+  "Votre commande a été annulée": "Your order has been cancelled",
+  "Si besoin, contactez le support.": "If needed, please contact support.",
+  "Votre commande a été remboursée": "Your order has been refunded",
+  "Le remboursement a été effectué.": "The refund has been issued.",
+  "En attente de paiement": "Awaiting payment",
+  "Votre paiement n'a pas encore été confirmé. Vous pouvez réessayer le paiement ou nous contacter si besoin.": "Your payment has not been confirmed yet. You can retry the payment or contact us if needed.",
+  "Étape 1 : Nous préparons votre étiquette d'envoi": "Step 1: We're preparing your shipping label",
+  "Vous recevrez par email une étiquette UPS pour nous envoyer votre ancienne pièce.": "You'll receive a UPS label by email to send us your old part.",
+  "Étape 2 : Envoyez-nous votre ancienne pièce": "Step 2: Send us your old part",
+  "Votre étiquette UPS est prête. Imprimez-la et déposez votre colis en point relais UPS.": "Your UPS label is ready. Print it and drop your parcel at a UPS Access Point.",
+  "Étape 3 : Votre pièce est en route vers nos ateliers": "Step 3: Your part is on its way to our workshop",
+  "Nous vous notifierons dès réception.": "We'll let you know as soon as it arrives.",
+  "Étape 4 : Pièce reçue, clonage imminent": "Step 4: Part received, cloning about to start",
+  "Nos techniciens vont procéder à la lecture et au transfert des données.": "Our technicians will read and transfer the data.",
+  "Étape 5 : Clonage en cours": "Step 5: Cloning in progress",
+  "Nos techniciens programment votre nouvelle pièce. Délai estimé : 2-5 jours ouvrés.": "Our technicians are programming your new part. Estimated time: 2-5 working days.",
+  "Votre pièce clonée a été expédiée !": "Your cloned part has been dispatched!",
+  "Suivez votre colis avec le numéro de suivi ci-dessous.": "Track your parcel with the tracking number below.",
+  "Étape 6 : Clonage terminé, expédition imminente": "Step 6: Cloning complete, dispatch imminent",
+  "Votre pièce programmée sera expédiée sous 24-48h.": "Your programmed part will be dispatched within 24-48 hours.",
+  "Un problème a été détecté sur votre pièce": "A problem has been found with your part",
+  "Notre équipe technique vous contactera dans les plus brefs délais pour trouver une solution.": "Our technical team will contact you as soon as possible to find a solution.",
+  "Étape 1 : Nous préparons votre étiquette d'expédition aller": "Step 1: We're preparing your outbound shipping label",
+  "Vous recevrez par email votre étiquette aller pré-payée pour nous envoyer vos 2 mécatroniques. Étiquettes aller et retour incluses dans le service.": "You'll receive your prepaid outbound label by email to send us your 2 mechatronic units. Outbound and return labels are included in the service.",
+  "Étape 2 : Envoyez-nous vos 2 mécatroniques": "Step 2: Send us your 2 mechatronic units",
+  "Votre étiquette aller est prête. Emballez l'ancienne et la nouvelle ensemble, collez l'étiquette et expédiez-nous le colis.": "Your outbound label is ready. Pack the old and new units together, attach the label and send us the parcel.",
+  "Étape 3 : Vos pièces sont en route vers notre atelier": "Step 3: Your parts are on their way to our workshop",
+  "Étape 4 : Pièces reçues, clonage imminent": "Step 4: Parts received, cloning about to start",
+  "Nos techniciens vont procéder au transfert logiciel TCU sous 24h ouvrées.": "Our technicians will carry out the TCU software transfer within 24 working hours.",
+  "Transfert TCU en cours sur banc. Délai 24h ouvrées maximum.": "TCU transfer in progress on the test bench. 24 working hours maximum.",
+  "Vos 2 mécatroniques ont été réexpédiées !": "Your 2 mechatronic units have been sent back!",
+  "Étape 6 : Clonage terminé, retour imminent": "Step 6: Cloning complete, return imminent",
+  "Vos 2 mécatroniques clonées vont être réexpédiées sous 24h.": "Your 2 cloned mechatronic units will be sent back within 24 hours.",
+  "Un problème a été détecté lors du clonage": "A problem was found during cloning",
+  "Notre équipe technique vous contactera dans les plus brefs délais.": "Our technical team will contact you as soon as possible.",
+  "En cours d'acheminement": "In transit",
+  "En livraison": "Out for delivery",
+  "Incident de livraison": "Delivery issue",
+  "Suivi introuvable": "Tracking not found",
+  "Validée": "Confirmed",
+  "Préparation": "Preparation",
+  "Étiquette envoyée": "Label sent",
+  "Pièce en transit": "Part in transit",
+  "Pièce reçue": "Part received",
+  "Clonage": "Cloning",
+  "Commande livrée": "Order delivered",
+  "Commande expédiée": "Order dispatched",
+  "Paiement accepté": "Payment accepted",
+  "Commande en préparation": "Order being prepared",
+  "Commande annulée": "Order cancelled",
+  "Commande remboursée": "Order refunded",
+  "Commande créée": "Order created",
+  "Livré": "Delivered",
+  "En cours de livraison": "Out for delivery",
+  "Tentative de livraison": "Delivery attempted",
+  "Pris en charge par le transporteur": "Collected by the carrier",
+  "En transit": "In transit",
+  "Informations d’expédition reçues": "Shipping information received",
+  "Étiquette de récupération envoyée": "Collection label sent",
+  "Votre pièce a été reçue par nos ateliers": "Your part has been received by our workshop",
+  "Clonage/programmation démarré": "Cloning/programming started",
+  "Problème détecté lors du clonage": "Problem found during cloning",
+  "Clonage terminé avec succès": "Cloning completed successfully",
+  "Pièce clonée expédiée": "Cloned part dispatched",
+  "Entre 08:00 et 18:00": "Between 08:00 and 18:00",
+  "Après expédition de votre commande": "After your order is dispatched",
+  "Le suivi transporteur est temporairement indisponible.": "Carrier tracking is temporarily unavailable.",
+  "Le suivi transporteur avancé n'est pas disponible en local.": "Advanced carrier tracking is not available locally.",
+  "Le transporteur n'a pas encore fourni d'informations de suivi. Réessayez un peu plus tard.": "The carrier hasn't provided tracking information yet. Please try again a little later.",
+  "Impossible de récupérer le suivi transporteur.": "Unable to retrieve carrier tracking.",
+  "Aucun numéro de suivi n’est renseigné pour cette commande.": "No tracking number has been entered for this order yet.",
+};
+
 function texteCommande(lang, texteFr) {
-  if (lang !== 'de' || typeof texteFr !== 'string') return texteFr;
-  return Object.prototype.hasOwnProperty.call(TEXTES_COMMANDE_DE, texteFr) ? TEXTES_COMMANDE_DE[texteFr] : texteFr;
+  const table = lang === 'de' ? TEXTES_COMMANDE_DE : (lang === 'en' ? TEXTES_COMMANDE_EN : null);
+  if (!table || typeof texteFr !== 'string') return texteFr;
+  return Object.prototype.hasOwnProperty.call(table, texteFr) ? table[texteFr] : texteFr;
 }
 
 function formatShippingMethod(value) {
@@ -2129,7 +2260,7 @@ async function getAccount(req, res, next) {
       recentOrders = orders.map((o) => ({
         id: String(o._id),
         number: o.number,
-        date: lang === 'de' ? formatDateDE(o.createdAt) : formatDateFR(o.createdAt),
+        date: lang === 'de' ? formatDateDE(o.createdAt) : (lang === 'en' ? formatDateEN(o.createdAt) : formatDateFR(o.createdAt)),
         status: texteCommande(lang, formatOrderStatus(o.status)),
         total: formatEuro(getOrderTotalCents(o)),
       }));
@@ -2510,7 +2641,7 @@ async function getAddresses(req, res, next) {
        mes adresses ») : le pays proposé suit la session, comme au paiement. Avec
        « France », une adresse à Berlin saisie sans toucher au pays partait au
        tarif France. */
-    const paysParDefaut = (req.session && req.session.preferredLang === 'de') ? 'Allemagne' : 'France';
+    const paysParDefaut = ({ de: 'Allemagne', en: 'Royaume-Uni' })[req.session && req.session.preferredLang] || 'France';
     const sessionUser = req.session.user;
 
     if (!sessionUser || !sessionUser._id) {
@@ -2901,7 +3032,7 @@ async function postRegister(req, res, next) {
       /* Langue des e-mails liés au compte (bienvenue, mot de passe oublié) :
          celle du parcours d'inscription, comme le compte créé en invité au
          paiement. Sans elle, le compte valait « fr » par défaut. */
-      lang: lang === 'de' ? 'de' : 'fr',
+      lang: (lang === 'de' || lang === 'en') ? lang : 'fr',
       firstName,
       lastName,
       email,

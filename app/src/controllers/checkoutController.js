@@ -14,7 +14,7 @@ const emailService = require('../services/emailService');
 const smsService = require('../services/smsService');
 const productOptions = require('../services/productOptions');
 const { getShippingMethods } = require('../services/shippingPricing');
-const { applyCheckoutLocale, t } = require('../services/i18n');
+const { applyCheckoutLocale, t, langueTunnel: langueTunnelI18n } = require('../services/i18n');
 const productI18n = require('../services/productI18n');
 const { getLegalPageBySlug } = require('../services/legalPages');
 const { ensureInvoiceIssuedForPaidOrder } = require('../services/orderInvoices');
@@ -167,7 +167,7 @@ function normalizeProduct(product) {
    affiché sous « Fehler » à un acheteur allemand (FIN trop courte, compte
    existant…). */
 function langueTunnel(req) {
-  return (req && req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  return langueTunnelI18n(req);
 }
 
 function messageTunnel(req, cle, params) {
@@ -226,7 +226,7 @@ async function buildCartView(dbConnected, cart, lang) {
     itemsTotalCents += lineTotalCents;
 
     /* Même repli que le panier : dans la langue du tunnel, pas en français. */
-    const produitResume = lang === 'de' ? productI18n.localizeProduct(product, 'de') : product;
+    const produitResume = productI18n.isSupportedLang(lang) ? productI18n.localizeProduct(product, lang) : product;
     const fallbackSummary = productOptions.buildOptionsDisplay(produitResume.options, item.optionsSelection, lang).optionsSummary;
     const optionsSummary = typeof item.optionsSummary === 'string' && item.optionsSummary.trim() ? item.optionsSummary.trim() : fallbackSummary;
 
@@ -1034,7 +1034,8 @@ async function getShipping(req, res, next) {
 
     // Zone de livraison depuis l'adresse connue (sélectionnée pour un compte,
     // saisie pour un invité) → frais de port adaptés ; sinon défaut métropole.
-    const tunnelAllemand = !!(req.session && req.session.preferredLang === 'de');
+    const langueDuTunnel = langueTunnelI18n(req);
+    const tunnelAllemand = langueDuTunnel !== 'fr'; // tunnel traduit (allemand ou anglais)
     /* Pays réellement saisi par l'invité : getGuestCheckoutData remplit
        « France » par défaut, ce qui faisait passer un invité allemand qui n'a
        encore rien saisi pour une adresse en France. */
@@ -1050,13 +1051,13 @@ async function getShipping(req, res, next) {
     }
     /* Pas encore d'adresse : tunnel allemand estimé vers l'Allemagne (même
        montant que la fiche et le panier), pas au tarif France. */
-    if (!shipZoneAddr && tunnelAllemand) shipZoneAddr = { country: 'DE' };
+    if (!shipZoneAddr && tunnelAllemand) shipZoneAddr = { country: langueDuTunnel === 'en' ? 'GB' : 'DE' };
 
     const shippingMethods = await getShippingMethods(
       dbConnected,
       viewItems.map((it) => it.product),
       shipZoneAddr,
-      (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr'
+      langueTunnelI18n(req)
     );
 
     const selectedMethod =
@@ -1097,10 +1098,10 @@ async function getShipping(req, res, next) {
     // Langue du tunnel (mémorisée en session) : rendu DE sur l'URL FR + noms
     // d'articles localisés. Aucune redirection touchée.
     const _coLang = applyCheckoutLocale(req, res);
-    if (_coLang === 'de') { for (const it of viewItems) { if (it && it.product) it.product = productI18n.localizeProduct(it.product, 'de'); } }
+    if (productI18n.isSupportedLang(_coLang)) { for (const it of viewItems) { if (it && it.product) it.product = productI18n.localizeProduct(it.product, _coLang); } }
 
     return res.render('checkout/shipping', {
-      title: _coLang === 'de' ? `Lieferung - ${brand.NAME}` : `Livraison - ${brand.NAME}`,
+      title: _coLang === 'de' ? `Lieferung - ${brand.NAME}` : (_coLang === 'en' ? `Delivery - ${brand.NAME}` : `Livraison - ${brand.NAME}`),
       dbConnected,
       cartItemCount,
       errorMessage,
@@ -1242,7 +1243,7 @@ function buildGuestAccountResetUrl(req, token, lang) {
   const base = getPublicBaseUrl(req);
   if (!base || !token) return '';
   // Ouvert depuis l'e-mail, souvent dans une session neuve : on y garde la langue du compte.
-  const suffixeLangue = lang === 'de' ? '&lang=de' : '';
+  const suffixeLangue = (lang === 'de' || lang === 'en') ? `&lang=${lang}` : '';
   return `${base.replace(/\/$/, '')}/compte/reinitialiser-mot-de-passe?token=${encodeURIComponent(String(token))}${suffixeLangue}`;
 }
 
@@ -1349,7 +1350,7 @@ async function ensureGuestCheckoutUser({ req, checkout } = {}) {
   const guestAddress = buildGuestAddressSnapshot(guest);
   const created = await User.create({
     accountType: 'particulier',
-    lang: (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr',
+    lang: langueTunnelI18n(req),
     firstName: guest.firstName,
     lastName: guest.lastName,
     email: guest.email,
@@ -1398,7 +1399,7 @@ async function postShipping(req, res, next) {
       dbConnected,
       viewItems.map((it) => it.product),
       undefined,
-      (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr'
+      langueTunnelI18n(req)
     );
     const shippingMethodRaw = typeof req.body.shippingMethod === 'string' ? req.body.shippingMethod : '';
     const selectedMethod = shippingMethods.find((m) => m.id === shippingMethodRaw);
@@ -1588,7 +1589,7 @@ async function getPayment(req, res, next) {
       dbConnected,
       viewItems.map((it) => it.product),
       undefined,
-      (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr'
+      langueTunnelI18n(req)
     );
 
     const localMolliePaymentSimulation = shouldSimulateMolliePayment();
@@ -1668,7 +1669,7 @@ async function getPayment(req, res, next) {
         dbConnected,
         viewItems.map((it) => it.product),
         { country: address.country, postalCode: address.postalCode },
-        (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr'
+        langueTunnelI18n(req)
       );
       const zonedSelected = zonedMethods.find((m) => m.id === shippingMethodKey);
       if (zonedSelected) selectedMethod = zonedSelected;
@@ -1729,10 +1730,10 @@ async function getPayment(req, res, next) {
     } catch (e) { vatRC = null; }
 
     const _coLang = applyCheckoutLocale(req, res);
-    if (_coLang === 'de') { for (const it of viewItems) { if (it && it.product) it.product = productI18n.localizeProduct(it.product, 'de'); } }
+    if (productI18n.isSupportedLang(_coLang)) { for (const it of viewItems) { if (it && it.product) it.product = productI18n.localizeProduct(it.product, _coLang); } }
 
     return res.render('checkout/payment', {
-      title: _coLang === 'de' ? `Zahlung - ${brand.NAME}` : `Paiement - ${brand.NAME}`,
+      title: _coLang === 'de' ? `Zahlung - ${brand.NAME}` : (_coLang === 'en' ? `Payment - ${brand.NAME}` : `Paiement - ${brand.NAME}`),
       dbConnected,
       cartItemCount,
       errorMessage,
@@ -2031,7 +2032,7 @@ async function postPayment(req, res, next) {
       /* Repli (lignes déposées avant la localisation du résumé) : dans la
          langue du tunnel, libellés d'options compris. */
       const langueLigne = langueTunnel(req);
-      const produitResume = langueLigne === 'de' ? productI18n.localizeProduct(product, 'de') : product;
+      const produitResume = productI18n.isSupportedLang(langueLigne) ? productI18n.localizeProduct(product, langueLigne) : product;
       const display = productOptions.buildOptionsDisplay(produitResume.options, item.optionsSelection, langueLigne);
       const optionsSummary = typeof item.optionsSummary === 'string' && item.optionsSummary.trim() ? item.optionsSummary.trim() : display.optionsSummary;
 
@@ -2122,7 +2123,7 @@ async function postPayment(req, res, next) {
     const shippingMethods = await getShippingMethods(dbConnected, shippingProducts, {
       country: addressSnapshot.country,
       postalCode: addressSnapshot.postalCode,
-    }, (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr');
+    }, langueTunnelI18n(req));
     const selectedMethod = shippingMethods.find((m) => m.id === shippingMethodKey) || null;
     if (!selectedMethod) {
       req.session.checkoutError = messageTunnel(req, 'checkout.errChooseShippingMethod');
@@ -2231,7 +2232,7 @@ async function postPayment(req, res, next) {
           accountType: user.accountType,
           /* La langue est figée ici : les e-mails de suivi partent des jours
              plus tard, depuis un cron, sans session à interroger. */
-          lang: (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr',
+          lang: langueTunnelI18n(req),
           source: { channel: 'website' },
           paymentProvider,
           paymentStatus: 'pending',
@@ -2375,7 +2376,7 @@ async function postPayment(req, res, next) {
           },
           /* La page Mollie s'ouvrait en français pour un client allemand :
              dernier écran avant de payer, dans la mauvaise langue. */
-          locale: created.lang === 'de' ? 'de_DE' : 'fr_FR',
+          locale: require('../config/langues').localeMollie(created.lang),
         });
       } catch (err) {
         console.error('[Mollie] Erreur création paiement', {
@@ -2575,7 +2576,7 @@ async function getPaymentReturn(req, res, next) {
     /* Messages affichés sur la page paiement, qui suit la langue du tunnel :
        une phrase française en dur s'affichait sous « Fehler » après un
        paiement annulé sur Mollie en allemand. */
-    const retourLang = (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+    const retourLang = langueTunnelI18n(req);
     const message = (cle) => t(retourLang, cle);
     const sessionUser = req.session.user;
 
