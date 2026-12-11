@@ -173,6 +173,30 @@ function slugifier(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/* Copie de la fiche Alibaba (ALV-PT-) sous un autre état, en français et en
+   allemand : une pièce neuve ou « Reconditionné à neuf » sans inventer de
+   fiche. */
+function copieAlibaba(suffixe, etatFr, etatDe, autres = {}) {
+  return versMongo({
+    ...ALIBABA,
+    ...autres,
+    _id: new mongoose.Types.ObjectId().toHexString(),
+    slug: `${ALIBABA.slug}-${suffixe}`,
+    badges: { ...ALIBABA.badges, condition: etatFr },
+    localizations: { de: {
+      ...ALIBABA.localizations.de,
+      slug: `${ALIBABA.localizations.de.slug}-${suffixe}`,
+      badges: { ...ALIBABA.localizations.de.badges, condition: etatDe },
+    } },
+  });
+}
+
+async function ficheDe(p) {
+  const r = await get(`/de/produits/${encodeURIComponent(p.localizations.de.slug)}-${p._id}`);
+  assert.equal(r.status, 200, `${p.slug} en allemand : ${r.status} → ${r.location || ''}`);
+  return r.html;
+}
+
 test('fiche produit rendue par l’application — description et allégations (plan SEO A3)', async (t) => {
   serveur = await MongoMemoryServer.create();
   await mongoose.connect(serveur.getUri());
@@ -551,35 +575,18 @@ test('fiche produit rendue par l’application — description et allégations (
 
     /* Copies de la fiche Alibaba : neuve, neuve avec un prix neuf saisi, et
        « Reconditionné à neuf ». */
-    const copie = (suffixe, etatFr, etatDe, autres = {}) => versMongo({
-      ...ALIBABA,
-      ...autres,
-      _id: new mongoose.Types.ObjectId().toHexString(),
-      slug: `${ALIBABA.slug}-${suffixe}`,
-      badges: { ...ALIBABA.badges, condition: etatFr },
-      localizations: { de: {
-        ...ALIBABA.localizations.de,
-        slug: `${ALIBABA.localizations.de.slug}-${suffixe}`,
-        badges: { ...ALIBABA.localizations.de.badges, condition: etatDe },
-      } },
-    });
-    const neuve = copie('neuve', 'Neuf', 'Neu');
-    const neuveComparee = copie('neuve-prix', 'Neuf', 'Neu', { compareAtPriceCents: ALIBABA.priceCents + 50000 });
-    const refaite = copie('refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
+    const neuve = copieAlibaba('neuve', 'Neuf', 'Neu');
+    const neuveComparee = copieAlibaba('neuve-prix', 'Neuf', 'Neu', { compareAtPriceCents: ALIBABA.priceCents + 50000 });
+    const refaite = copieAlibaba('refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
     const ids = [neuve._id, neuveComparee._id, refaite._id];
     await db.collection('products').insertMany([neuve, neuveComparee, refaite]);
-    const pageDe = async (p) => {
-      const r = await get(`/de/produits/${encodeURIComponent(p.localizations.de.slug)}-${p._id}`);
-      assert.equal(r.status, 200, `${p.slug} en allemand : ${r.status} → ${r.location || ''}`);
-      return r.html;
-    };
     try {
       const fr = (await get(`/product/${neuve.slug}/`)).html;
       const produit = jsonLd(fr).find((n) => n['@type'] === 'Product');
       assert.equal(produit.itemCondition, 'https://schema.org/NewCondition', 'la copie doit être lue neuve');
       assert.ok(!texte(blocPrix(fr)).includes(PASTILLE_FR), 'pièce neuve : la pastille est toujours là');
       assert.ok(!RANGEE_VIDE.test(blocPrix(fr)), 'pièce neuve : rangée de pastilles vide sous le prix');
-      const de = await pageDe(neuve);
+      const de = await ficheDe(neuve);
       assert.ok(!texte(blocPrix(de)).includes(PASTILLE_DE), 'pièce neuve en allemand (« Neu ») : la pastille est toujours là');
       assert.ok(!RANGEE_VIDE.test(blocPrix(de)), 'pièce neuve en allemand : rangée de pastilles vide');
 
@@ -589,10 +596,55 @@ test('fiche produit rendue par l’application — description et allégations (
 
       assert.ok(texte(blocPrix((await get(`/product/${refaite.slug}/`)).html)).includes(PASTILLE_FR),
         '« Reconditionné à neuf » : pastille perdue');
-      assert.ok(texte(blocPrix(await pageDe(refaite))).includes(PASTILLE_DE),
+      assert.ok(texte(blocPrix(await ficheDe(refaite))).includes(PASTILLE_DE),
         '« Neu generalüberholt » : pastille perdue');
     } finally {
       await db.collection('products').deleteMany({ _id: { $in: ids } });
+    }
+  });
+
+  await t.test('blocs « pièce reconditionnée » : les mêmes en allemand qu’en français', async () => {
+    /* Le comparatif « Occasion, reconditionné ou neuf ? », « Comment nous
+       reconditionnons » et « L'échange standard, comment ça marche ? » ne vont
+       qu'aux pièces reconditionnées. La fiche allemande en décidait sur l'état
+       traduit, où « Neu » et « Gebraucht » échappaient aux mots « neuf » et
+       « occasion » : une pièce neuve y annonçait le retour obligatoire de
+       l'ancienne pièce, et « 40 bis 60 % günstiger als neu ». */
+    const COMPARATIF = { FR: 'En moyenne 40 à 60 % moins cher que le neuf', DE: 'Im Durchschnitt 40 bis 60 % günstiger als neu' };
+    const blocs = (html) => ({
+      comparatif: html.includes('class="ap-cmp-scroll"'),
+      atelier: html.includes('class="ap-recond-grid"'),
+      'échange standard': html.includes('id="echange-standard"'),
+    });
+
+    const neuve = copieAlibaba('blocs-neuve', 'Neuf', 'Neu');
+    const pieceNeuve = copieAlibaba('blocs-piece-neuve', 'Pièce neuve', 'Neu');
+    const refaite = copieAlibaba('blocs-refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
+    const copies = [neuve, pieceNeuve, refaite];
+    await db.collection('products').insertMany(copies);
+    try {
+      const cas = [
+        [DQ200, true, 'DQ200 reconditionnée'],
+        [AUTO, false, 'moteur d’occasion (« Gebraucht »)'],
+        [neuve, false, 'pièce neuve (« Neu »)'],
+        /* Le mot « neuf » y manquait : la fiche française gardait les blocs. */
+        [pieceNeuve, false, '« Pièce neuve »'],
+        /* Le mot « neuf » l'en privait en français, pas en allemand. */
+        [refaite, true, '« Reconditionné à neuf »'],
+      ];
+      for (const [p, attendus, nom] of cas) {
+        const fr = copies.includes(p) ? (await get(`/product/${encodeURIComponent(p.slug)}/`)).html : pages.get(p.sku);
+        const de = await ficheDe(p);
+        for (const [langue, html] of [['FR', fr], ['DE', de]]) {
+          for (const [bloc, present] of Object.entries(blocs(html))) {
+            assert.equal(present, attendus, `${nom}, ${langue} : bloc ${bloc} ${attendus ? 'absent' : 'affiché'}`);
+          }
+          assert.equal(texte(html).includes(COMPARATIF[langue]), attendus,
+            `${nom}, ${langue} : « ${COMPARATIF[langue]} » ${attendus ? 'absent' : 'affiché'}`);
+        }
+      }
+    } finally {
+      await db.collection('products').deleteMany({ _id: { $in: copies.map((c) => c._id) } });
     }
   });
 

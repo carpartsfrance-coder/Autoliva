@@ -66,7 +66,45 @@ function estPieceNeuve(value) {
   return mots.length > 0 && (MOTS_NEUF.has(mots[0]) || MOTS_NEUF.has(mots[mots.length - 1]));
 }
 
+/* ─── Blocs « pièce reconditionnée » de la fiche ─────────────────────────────
+   Le comparatif « Occasion, reconditionné ou neuf ? » (« En moyenne 40 à 60 %
+   moins cher que le neuf »), « Comment nous reconditionnons », « L'échange
+   standard, comment ça marche ? » et la réponse de FAQ « le retour de votre
+   ancienne pièce reste obligatoire » ne vont qu'aux pièces reconditionnées :
+   ni aux pièces d'occasion, ni aux pièces neuves (commit 380c5dd, 01/07/2026).
+
+   La fiche les écartait sur l'état AFFICHÉ, avec les seuls mots français
+   « occasion » et « neuf ». Sur une fiche traduite, « Gebraucht », « Neu » ou
+   « New » passaient : une pièce neuve annonçait l'échange standard et le
+   retour obligatoire de l'ancienne pièce. On lit donc le FRANÇAIS saisi au
+   back-office (catégorie, badge d'état, caractéristique « État »), avant
+   traduction : la fiche allemande ou anglaise affiche les mêmes blocs que la
+   française.
+
+   Ce qui écarte les blocs :
+   - « occasion » dans la catégorie ou l'état, comme avant (« Occasion
+     reconditionnée » comprise) ;
+   - une pièce neuve, quelle que soit la tournure (estPieceNeuve) : « Pièce
+     neuve » passait, faute du mot « neuf » ;
+   - le mot « neuf » ailleurs, comme avant (« Comme neuf »), sauf sur une pièce
+     reconditionnée : « Reconditionné à neuf » perdait ses blocs en français
+     alors que sa traduction, « Neu generalüberholt », les gardait.
+   Mêmes mots que le garde des traductions (scripts/fix-badges-de.js, etatFr). */
+const RX_RECONDITIONNEE = /reconditionn|echange standard|renovation/;
+
+/** Les blocs « pièce reconditionnée » vont-ils à cette fiche ? Textes français. */
+function blocsReconditionnement({ categorie, badgeEtat, etat } = {}) {
+  const tout = [categorie, badgeEtat, etat]
+    .map((v) => sansAccents(typeof v === 'string' ? v : '').toLowerCase())
+    .join(' ');
+  if (/occasion/.test(tout)) return false;
+  if (estPieceNeuve(badgeEtat) || estPieceNeuve(etat)) return false;
+  if (/\bneuf\b/.test(tout) && !RX_RECONDITIONNEE.test(tout)) return false;
+  return true;
+}
+
 module.exports = {
+  blocsReconditionnement,
   etatDepuisTexte,
   estPieceNeuve,
   sansAccents,
