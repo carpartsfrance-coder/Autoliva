@@ -339,6 +339,18 @@ test('enquête de satisfaction avant Google', async (t) => {
     const tokenH = (await ReviewFeedback.findOne({ orderId: idH })).token;
     const haut = await requete(`/mon-avis/${tokenH}`, { method: 'POST', form: { note: '5' }, sansSession: true });
     assert.ok(haut.corps.includes(avis.LIEN_PAR_DEFAUT), 'le 5/5 doit garder le bouton Google');
+    /* Google ne pré-remplit pas la note : la page doit prévenir le client et
+       lui rappeler SA note, avec la pièce pour l'aider à écrire. */
+    assert.ok(haut.corps.includes('Mettre mes 5 étoiles sur Google'), 'le bouton doit rappeler la note donnée');
+    assert.ok(haut.corps.includes('votre mécatronique DQ200'), 'la pièce commandée doit être soufflée');
+
+    // Un 4/5 se voit rappeler 4 étoiles, jamais 5.
+    const id4 = await commande();
+    await requete(`/admin/commandes/${id4}/avis`);
+    const token4 = (await ReviewFeedback.findOne({ orderId: id4 })).token;
+    const quatre = await requete(`/mon-avis/${token4}`, { method: 'POST', form: { note: '4' }, sansSession: true });
+    assert.ok(quatre.corps.includes('Mettre mes 4 étoiles sur Google'), 'un 4/5 ne doit pas être poussé vers 5');
+    assert.ok(!quatre.corps.includes('Mettre mes 5 étoiles'), 'un 4/5 ne doit pas être poussé vers 5');
   });
 
   await t.test("le bon n'est émis qu'une fois par commande", async () => {
