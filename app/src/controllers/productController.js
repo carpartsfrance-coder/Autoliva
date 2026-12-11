@@ -40,7 +40,7 @@ const categoryI18n = require('../services/categoryI18n');
 const { buildSeoMediaUrl } = require('../services/mediaStorage');
 const { sanitizeBrandLeak } = require('../services/brandSanitizer');
 const claimFilter = require('../services/claimFilter');
-const { etatDepuisTexte } = require('../services/etatPiece');
+const { blocsReconditionnement, etatDepuisTexte, estPieceNeuve } = require('../services/etatPiece');
 const { promesseLivraisonJours } = require('../services/fluxMerchant');
 const scalapay = require('../services/scalapay');
 const produitsDisparus = require('../services/produitsDisparus');
@@ -131,6 +131,17 @@ function slugifyLoose(value) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/** Valeur d'une caractéristique de la fiche par son libellé (« État », « etat »…). */
+function valeurSpec(specs, ...labels) {
+  const targets = new Set(labels.map((label) => slugifyLoose(label)).filter(Boolean));
+  for (const spec of Array.isArray(specs) ? specs : []) {
+    const key = slugifyLoose(spec && spec.label ? spec.label : '');
+    if (!key || !targets.has(key)) continue;
+    return typeof spec.value === 'string' ? spec.value.trim() : '';
+  }
+  return '';
 }
 
 function normalizeFaqItem(faq) {
@@ -731,6 +742,14 @@ async function getProduct(req, res, next) {
        trouvée et la fiche allemande annonçait le tarif de la classe par
        défaut, plus bas que le port encaissé au paiement. */
     const categorieFr = product.category;
+    /* Blocs « pièce reconditionnée » (comparatif, échange standard, atelier) :
+       lus sur l'état FRANÇAIS, avant la traduction, pour que la fiche allemande
+       ou anglaise affiche les mêmes que la française (blocsReconditionnement). */
+    const blocsReconditionnes = blocsReconditionnement({
+      categorie: categorieFr,
+      badgeEtat: product.badges && product.badges.condition,
+      etat: valeurSpec(product.specs, 'état', 'etat'),
+    });
     if (isLocalized) {
       if (!productI18n.isTranslated(product, pageLang)) {
         if (req.session) delete req.session.cartError;
@@ -815,16 +834,7 @@ async function getProduct(req, res, next) {
     const compatText = firstCompat
       ? [firstCompat.make, firstCompat.model, firstCompat.engine].filter(Boolean).join(' ')
       : '';
-    const findSpecValue = (...labels) => {
-      const targets = new Set(labels.map((label) => slugifyLoose(label)).filter(Boolean));
-      const specs = Array.isArray(product.specs) ? product.specs : [];
-      for (const spec of specs) {
-        const key = slugifyLoose(spec && spec.label ? spec.label : '');
-        if (!key || !targets.has(key)) continue;
-        return typeof spec.value === 'string' ? spec.value.trim() : '';
-      }
-      return '';
-    };
+    const findSpecValue = (...labels) => valeurSpec(product.specs, ...labels);
 
     /* sanitizeBrandLeak : si l'override DB contient encore "CarParts France"
        (rebranding partiel), on remplace par brand.NAME courant. */
@@ -890,6 +900,9 @@ async function getProduct(req, res, next) {
     const schemaBrandName = brandText || (firstCompat && typeof firstCompat.make === 'string' ? firstCompat.make.trim() : '');
     const conditionText = findSpecValue('état', 'etat') || (product.badges && product.badges.condition ? String(product.badges.condition).trim() : '');
     const schemaCondition = mapSchemaCondition(conditionText);
+    /* Même état affiché, lu pour la pastille « 40 à 60 % moins cher que le
+       neuf » de la vue : une pièce neuve ne la porte pas. */
+    const pieceNeuve = estPieceNeuve(conditionText);
     const warrantyText = findSpecValue('garantie') || (product.badges && product.badges.topLeft ? String(product.badges.topLeft).trim() : '');
     const warrantyYears = extractWarrantyYearsFromText(warrantyText);
     /* La fiche affiche la garantie en MOIS quand warranty.months est saisi
@@ -1422,6 +1435,8 @@ async function getProduct(req, res, next) {
          propres textes (« nos ateliers ») par le même filtre que la fiche. */
       descriptionAffichee: !motifSansDescription,
       iso9001Affichable: !allegations.regles.has('iso9001'),
+      pieceNeuve,
+      blocsReconditionnes,
       filtreAllegations: (texte) => claimFilter.filtrer(texte, allegations),
       categoryUrl,
       categoryName,

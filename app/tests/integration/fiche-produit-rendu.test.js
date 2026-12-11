@@ -173,6 +173,30 @@ function slugifier(s) {
   return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/* Copie de la fiche Alibaba (ALV-PT-) sous un autre état, en français et en
+   allemand : une pièce neuve ou « Reconditionné à neuf » sans inventer de
+   fiche. */
+function copieAlibaba(suffixe, etatFr, etatDe, autres = {}) {
+  return versMongo({
+    ...ALIBABA,
+    ...autres,
+    _id: new mongoose.Types.ObjectId().toHexString(),
+    slug: `${ALIBABA.slug}-${suffixe}`,
+    badges: { ...ALIBABA.badges, condition: etatFr },
+    localizations: { de: {
+      ...ALIBABA.localizations.de,
+      slug: `${ALIBABA.localizations.de.slug}-${suffixe}`,
+      badges: { ...ALIBABA.localizations.de.badges, condition: etatDe },
+    } },
+  });
+}
+
+async function ficheDe(p) {
+  const r = await get(`/de/produits/${encodeURIComponent(p.localizations.de.slug)}-${p._id}`);
+  assert.equal(r.status, 200, `${p.slug} en allemand : ${r.status} → ${r.location || ''}`);
+  return r.html;
+}
+
 test('fiche produit rendue par l’application — description et allégations (plan SEO A3)', async (t) => {
   serveur = await MongoMemoryServer.create();
   await mongoose.connect(serveur.getUri());
@@ -528,6 +552,100 @@ test('fiche produit rendue par l’application — description et allégations (
 
     /* Une fiche sans consigne ne parle pas de consigne près du prix. */
     assert.ok(!blocPrix(pages.get(DEK.sku)).includes('consigne'), 'consigne inventée sur une fiche qui n’en a pas');
+  });
+
+  await t.test('« 40 à 60 % moins cher que le neuf » : jamais sur une pièce neuve, FR et DE', async () => {
+    /* Le 11/12/2026, les injecteurs HY (état « Neuf ») affichaient cette
+       pastille sous leur titre « Injecteur neuf ». */
+    const blocPrix = (html) => {
+      const debut = html.indexOf('class="ap-pricebox"');
+      return debut === -1 ? '' : html.slice(debut, debut + 6000);
+    };
+    const PASTILLE_FR = '40 à 60 % moins cher que le neuf';
+    const PASTILLE_DE = '40 bis 60 % günstiger als neu';
+    const RANGEE_VIDE = /<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;">\s*<\/div>/;
+
+    /* Les dix fiches du jeu — reconditionnées, échange standard, occasion —
+       gardent leur argument. */
+    for (const p of FIXTURE.produits) {
+      assert.ok(texte(blocPrix(pages.get(p.sku))).includes(PASTILLE_FR), `${p.sku} (« ${p.badges.condition} ») : pastille perdue`);
+    }
+    const deRecond = await get(`/de/produits/${encodeURIComponent(DQ200.localizations.de.slug)}-${DQ200._id}`);
+    assert.ok(texte(blocPrix(deRecond.html)).includes(PASTILLE_DE), 'DQ200 en allemand : pastille perdue');
+
+    /* Copies de la fiche Alibaba : neuve, neuve avec un prix neuf saisi, et
+       « Reconditionné à neuf ». */
+    const neuve = copieAlibaba('neuve', 'Neuf', 'Neu');
+    const neuveComparee = copieAlibaba('neuve-prix', 'Neuf', 'Neu', { compareAtPriceCents: ALIBABA.priceCents + 50000 });
+    const refaite = copieAlibaba('refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
+    const ids = [neuve._id, neuveComparee._id, refaite._id];
+    await db.collection('products').insertMany([neuve, neuveComparee, refaite]);
+    try {
+      const fr = (await get(`/product/${neuve.slug}/`)).html;
+      const produit = jsonLd(fr).find((n) => n['@type'] === 'Product');
+      assert.equal(produit.itemCondition, 'https://schema.org/NewCondition', 'la copie doit être lue neuve');
+      assert.ok(!texte(blocPrix(fr)).includes(PASTILLE_FR), 'pièce neuve : la pastille est toujours là');
+      assert.ok(!RANGEE_VIDE.test(blocPrix(fr)), 'pièce neuve : rangée de pastilles vide sous le prix');
+      const de = await ficheDe(neuve);
+      assert.ok(!texte(blocPrix(de)).includes(PASTILLE_DE), 'pièce neuve en allemand (« Neu ») : la pastille est toujours là');
+      assert.ok(!RANGEE_VIDE.test(blocPrix(de)), 'pièce neuve en allemand : rangée de pastilles vide');
+
+      /* Un prix neuf saisi garde son texte, neuve ou pas. */
+      assert.match(texte(blocPrix((await get(`/product/${neuveComparee.slug}/`)).html)),
+        /Neuve : 1\s?390,00 € — économisez 500,00 €/);
+
+      assert.ok(texte(blocPrix((await get(`/product/${refaite.slug}/`)).html)).includes(PASTILLE_FR),
+        '« Reconditionné à neuf » : pastille perdue');
+      assert.ok(texte(blocPrix(await ficheDe(refaite))).includes(PASTILLE_DE),
+        '« Neu generalüberholt » : pastille perdue');
+    } finally {
+      await db.collection('products').deleteMany({ _id: { $in: ids } });
+    }
+  });
+
+  await t.test('blocs « pièce reconditionnée » : les mêmes en allemand qu’en français', async () => {
+    /* Le comparatif « Occasion, reconditionné ou neuf ? », « Comment nous
+       reconditionnons » et « L'échange standard, comment ça marche ? » ne vont
+       qu'aux pièces reconditionnées. La fiche allemande en décidait sur l'état
+       traduit, où « Neu » et « Gebraucht » échappaient aux mots « neuf » et
+       « occasion » : une pièce neuve y annonçait le retour obligatoire de
+       l'ancienne pièce, et « 40 bis 60 % günstiger als neu ». */
+    const COMPARATIF = { FR: 'En moyenne 40 à 60 % moins cher que le neuf', DE: 'Im Durchschnitt 40 bis 60 % günstiger als neu' };
+    const blocs = (html) => ({
+      comparatif: html.includes('class="ap-cmp-scroll"'),
+      atelier: html.includes('class="ap-recond-grid"'),
+      'échange standard': html.includes('id="echange-standard"'),
+    });
+
+    const neuve = copieAlibaba('blocs-neuve', 'Neuf', 'Neu');
+    const pieceNeuve = copieAlibaba('blocs-piece-neuve', 'Pièce neuve', 'Neu');
+    const refaite = copieAlibaba('blocs-refaite', 'Reconditionné à neuf', 'Neu generalüberholt');
+    const copies = [neuve, pieceNeuve, refaite];
+    await db.collection('products').insertMany(copies);
+    try {
+      const cas = [
+        [DQ200, true, 'DQ200 reconditionnée'],
+        [AUTO, false, 'moteur d’occasion (« Gebraucht »)'],
+        [neuve, false, 'pièce neuve (« Neu »)'],
+        /* Le mot « neuf » y manquait : la fiche française gardait les blocs. */
+        [pieceNeuve, false, '« Pièce neuve »'],
+        /* Le mot « neuf » l'en privait en français, pas en allemand. */
+        [refaite, true, '« Reconditionné à neuf »'],
+      ];
+      for (const [p, attendus, nom] of cas) {
+        const fr = copies.includes(p) ? (await get(`/product/${encodeURIComponent(p.slug)}/`)).html : pages.get(p.sku);
+        const de = await ficheDe(p);
+        for (const [langue, html] of [['FR', fr], ['DE', de]]) {
+          for (const [bloc, present] of Object.entries(blocs(html))) {
+            assert.equal(present, attendus, `${nom}, ${langue} : bloc ${bloc} ${attendus ? 'absent' : 'affiché'}`);
+          }
+          assert.equal(texte(html).includes(COMPARATIF[langue]), attendus,
+            `${nom}, ${langue} : « ${COMPARATIF[langue]} » ${attendus ? 'absent' : 'affiché'}`);
+        }
+      }
+    } finally {
+      await db.collection('products').deleteMany({ _id: { $in: copies.map((c) => c._id) } });
+    }
   });
 
   await t.test('les logos des garages gardent leurs proportions', () => {
