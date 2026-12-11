@@ -18,6 +18,7 @@
 
 const mongoose = require('mongoose');
 const reviewFeedback = require('../services/reviewFeedback');
+const Order = require('../models/Order');
 const avis = require('../services/avisGoogle');
 const emailService = require('../services/emailService');
 const { buildAvisNegatifAlerteEmail, buildBonAvisEmail } = require('../services/emailTemplates');
@@ -59,10 +60,27 @@ function base(req, { reglages, doc, etape }) {
        sur un téléphone est le genre de friction qui fait abandonner le
        formulaire — et c'est justement celui des clients mécontents. */
     telephoneConnu: texte(doc.rappelTelephone) || texte(doc.clientTelephone),
+    piece: '',
     lienAvis: '',
     erreur: null,
     avertissement: null,
   };
+}
+
+/**
+ * La pièce commandée (« mécatronique DQ200 »), pour souffler au client de quoi
+ * parler sur Google. Lue seulement sur l'écran qui mène à Google : c'est le
+ * seul où elle sert. '' si la commande ne se retrouve pas — la page parle
+ * alors de « la pièce », jamais de « votre commande ».
+ */
+async function pieceDe(doc) {
+  try {
+    const order = await Order.findById(doc.orderId).select('items.name').lean();
+    const nom = avis.nomPiece(order);
+    return nom === 'commande' ? '' : nom;
+  } catch (_) {
+    return '';
+  }
 }
 
 /** Charge le suivi, ou rend une page d'erreur lisible (jamais une 500 brute). */
@@ -105,7 +123,10 @@ async function getEnquete(req, res, next) {
        montre le formulaire, pour qu'il puisse compléter son retour. */
     if (doc.rating) {
       const locals = base(req, { reglages, doc, etape: doc.rating >= reglages.seuil ? 'content' : 'probleme' });
-      if (doc.rating >= reglages.seuil) locals.lienAvis = await avis.getLien();
+      if (doc.rating >= reglages.seuil) {
+        locals.lienAvis = await avis.getLien();
+        locals.piece = await pieceDe(doc);
+      }
       else if (doc.message) locals.etape = 'merci';
       return res.render('avis/enquete', locals);
     }
@@ -150,6 +171,7 @@ async function postNote(req, res, next) {
       if (!bon) return res.redirect(302, r.lienAvis);
       const locals = base(req, { reglages, doc: r.doc, etape: 'content' });
       locals.lienAvis = r.lienAvis;
+      locals.piece = await pieceDe(r.doc);
       return res.render('avis/enquete', locals);
     }
 

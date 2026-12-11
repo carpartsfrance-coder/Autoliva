@@ -77,10 +77,43 @@
              code — sinon on laisse croire à un échange. */%>
         <% blocBon() %>
         <% if (lienAvis) { %>
+          <%/* Google n'accepte AUCUNE note pré-remplie dans son lien (vérifié le
+               11/12/2026 : writereview ne prend que le placeid). Le client
+               retombe donc sur cinq étoiles vides, et une deuxième question
+               qu'il n'attendait pas fait abandonner. On le prévient, et on lui
+               souffle de quoi parler : la page blanche est l'autre abandon.
+
+               On rappelle SA note, jamais « 5 étoiles » d'office : pousser un
+               4/5 à mettre 5 sur Google, ce serait orienter l'avis. */%>
+          <% var etoiles = (note >= 1 && note <= 5) ? note : 5; %>
+          <%/* Le bouton AVANT le guide : sur téléphone, le guide au-dessus le
+               poussait sous la ligne de flottaison. Le guide reste juste en
+               dessous, visible dans le même écran. */%>
           <a href="<%= lienAvis %>" rel="noopener noreferrer"
              class="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-red-600 px-5 py-3.5 text-sm font-bold text-white hover:bg-red-700">
-            Laisser mon avis sur Google
+            Mettre mes <%= etoiles %> étoiles sur Google
           </a>
+          <div class="mt-4 rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Sur Google, en moins d'une minute</div>
+            <ol class="mt-2.5 space-y-2 text-sm leading-snug text-slate-700">
+              <li class="flex gap-2.5">
+                <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-amber-700 ring-1 ring-amber-200">1</span>
+                <span>Connectez-vous si Google le demande&nbsp;: un avis est toujours signé.</span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-amber-700 ring-1 ring-amber-200">2</span>
+                <span>Google ne reprend pas votre note&nbsp;: recliquez sur la <strong><%= etoiles %><sup>e</sup>&nbsp;étoile</strong>
+                  <span class="whitespace-nowrap tracking-wider" aria-hidden="true"><% for (var e = 1; e <= 5; e++) { %><span class="<%= e <= etoiles ? 'text-amber-400' : 'text-slate-300' %>">★</span><% } %></span></span>
+              </li>
+              <li class="flex gap-2.5">
+                <span class="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-bold text-amber-700 ring-1 ring-amber-200">3</span>
+                <span>Une phrase suffit, puis «&nbsp;Publier&nbsp;». Une idée&nbsp;: <%= piece ? 'votre ' + piece + ' et le véhicule' : 'la pièce et le véhicule' %>, le délai, l'échange avec l'équipe.</span>
+              </li>
+            </ol>
+            <p class="mt-3 border-t border-amber-100 pt-2.5 text-xs leading-relaxed text-amber-900/70">
+              Le prochain automobiliste qui hésite à commander la même pièce lira votre phrase.
+            </p>
+          </div>
         <% } %>
 
       <% } else if (etape === 'probleme') { %>
