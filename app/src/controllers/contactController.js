@@ -110,7 +110,7 @@ async function getContactPage(req, res, next) {
     formTimestamp.poser(res);
     const dbConnected = mongoose.connection.readyState === 1;
     const baseUrl = getPublicBaseUrlFromReq(req);
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = require('../config/langues').prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang);
 
@@ -152,7 +152,7 @@ async function postContact(req, res, next) {
   try {
     const dbConnected = mongoose.connection.readyState === 1;
     const baseUrl = getPublicBaseUrlFromReq(req);
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = require('../config/langues').prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang);
 
@@ -383,8 +383,16 @@ async function postContact(req, res, next) {
     }
 
     try {
-      const ackSubject = `Nous avons bien reçu votre message - ${brand.NAME}`;
-      const ackHtml = `
+      const enAnglais = req.lang === 'en';
+      const ackSubject = enAnglais ? `We've received your message - ${brand.NAME}` : `Nous avons bien reçu votre message - ${brand.NAME}`;
+      const ackHtml = enAnglais ? `
+        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
+          <p style="margin:0 0 8px 0;"><strong>Hello${firstName ? ` ${escapeHtml(firstName)}` : ''},</strong></p>
+          <p style="margin:0 0 12px 0;">Thank you for your message. Our team usually replies within 24 working hours.</p>
+          <p style="margin:0 0 12px 0;">If your request is urgent, you can also call us on <strong>${brand.PHONE}</strong> (France, Monday to Friday, 8am–6pm CET).</p>
+          <p style="margin:0;">${brand.NAME}</p>
+        </div>
+      `.trim() : `
         <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
           <p style="margin:0 0 8px 0;"><strong>Bonjour${firstName ? ` ${escapeHtml(firstName)}` : ''},</strong></p>
           <p style="margin:0 0 12px 0;">Merci pour votre message. Notre équipe vous répond généralement sous 24h ouvrées.</p>
@@ -394,7 +402,7 @@ async function postContact(req, res, next) {
       `.trim();
       /* L'accusé suit la langue de la page d'où part le formulaire
          (/contact ou /de/contact). L'e-mail INTERNE reste en français. */
-      await emailService.sendEmail({ toEmail: email, subject: ackSubject, html: ackHtml, text: `Merci pour votre message. Nous vous répondons rapidement. ${brand.NAME}.`, lang: req.lang === 'de' ? 'de' : 'fr' });
+      await emailService.sendEmail({ toEmail: email, subject: ackSubject, html: ackHtml, text: enAnglais ? `Thank you for your message. We'll get back to you shortly. ${brand.NAME}.` : `Merci pour votre message. Nous vous répondons rapidement. ${brand.NAME}.`, lang: req.lang === 'de' ? 'de' : (enAnglais ? 'en' : 'fr') });
     } catch (err) {}
 
     if (req.session && typeof req.session === 'object') {

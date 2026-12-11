@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const { getPublicBaseUrlFromReq } = require('../services/categoryPublic');
 const { listLegalPages, getLegalPageBySlug, metaRobotsProvisoire } = require('../services/legalPages');
 const { buildHreflangSet, t, redirectionFrGardantLaLangue } = require('../services/i18n');
+const langues = require('../config/langues');
 const brand = require('../config/brand');
 
 function getTrimmedString(value) {
@@ -123,8 +124,8 @@ async function getLegalPage(req, res, next) {
   try {
     const dbConnected = mongoose.connection.readyState === 1;
     const baseUrl = getPublicBaseUrlFromReq(req);
-    const isDe = req.lang === 'de';
-    const langPrefix = isDe ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const isDe = langues.estCalque(req.lang); // page demandée dans une langue traduite
+    const langPrefix = langues.prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const slug = req.params && req.params.slug ? String(req.params.slug) : '';
 
@@ -139,7 +140,8 @@ async function getLegalPage(req, res, next) {
        Le pied de page annonçait « Impressum » et « AGB » et menait vers du
        français : promettre un document légal dans une langue et en servir une
        autre est pire que d'assumer le français. */
-    if (isDe && !pageBrute.deTraduite) {
+    const traductions = pageBrute.traductions || { de: !!pageBrute.deTraduite };
+    if (isDe && !traductions[req.lang]) {
       /* …sans perdre la langue du visiteur. Le lien « AGB » obligatoire, juste
          au-dessus de « Zahlungspflichtig bestellen », mène ici : ouvrir les
          conditions — le geste que la loi demande — remettait la session en
@@ -150,9 +152,11 @@ async function getLegalPage(req, res, next) {
     }
     const page = pageBrute;
 
-    const hreflang = buildHreflangSet(baseUrl, pathWithoutLang, pageBrute.deTraduite
-      ? { deHref: baseUrl ? `${baseUrl}/de/legal/${encodeURIComponent(pageBrute.slug)}` : `/de/legal/${pageBrute.slug}` }
-      : undefined);
+    const alternativesLegales = {};
+    if (traductions.de && langues.estCalque('de')) alternativesLegales.deHref = `${baseUrl || ''}/de/legal/${encodeURIComponent(pageBrute.slug)}`;
+    /* Servie en anglais seulement relue : déclarable dès que la couche est ouverte. */
+    if (traductions.en && langues.estCalque('en')) alternativesLegales.enHref = { href: `${baseUrl || ''}/en/legal/${encodeURIComponent(pageBrute.slug)}`, relu: true };
+    const hreflang = buildHreflangSet(baseUrl, pathWithoutLang, Object.keys(alternativesLegales).length ? alternativesLegales : undefined);
 
     const canonicalUrl = baseUrl ? `${baseUrl}${langPrefix}/legal/${encodeURIComponent(page.slug)}` : `${langPrefix}/legal/${encodeURIComponent(page.slug)}`;
     /* Décodée AVANT la coupe à 160 caractères : couper « d&#39; » en plein

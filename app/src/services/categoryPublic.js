@@ -68,7 +68,7 @@ async function getNavCategories() {
     // Triées par « Ordre » (sortOrder) éditable en admin, puis nom.
     const docs = await Category.find({ isActive: true })
       .sort({ sortOrder: 1, name: 1 })
-      .select('name slug sortOrder showInMenu menuIcon localizations.de.name localizations.de.slug')
+      .select('name slug sortOrder showInMenu menuIcon localizations.de.name localizations.de.slug localizations.en.name localizations.en.slug localizations.en.translatedAt')
       .lean();
 
     const toItem = (c) => ({
@@ -80,6 +80,10 @@ async function getNavCategories() {
          chacune des 13 348 pages allemandes. Un lien interne doit viser
          l'adresse finale, pas un renvoi. */
       slugDe: (c.localizations && c.localizations.de && c.localizations.de.slug) ? c.localizations.de.slug : c.slug,
+      /* Anglais : seulement une catégorie TRADUITE (sinon /en/categorie/<slug>
+         répond 301 vers le français) ; sinon nom et lien français. */
+      nameEn: (c.localizations && c.localizations.en && c.localizations.en.translatedAt && c.localizations.en.name) ? c.localizations.en.name : c.name,
+      slugEn: (c.localizations && c.localizations.en && c.localizations.en.translatedAt) ? (c.localizations.en.slug || c.slug) : '',
       icon: (c.menuIcon && String(c.menuIcon).trim()) ? String(c.menuIcon).trim() : _defaultIcon(c.name),
     });
 

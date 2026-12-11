@@ -411,8 +411,10 @@ async function getCategoryLinkingData(category, lang) {
   }
   /* La langue fait partie de la clé : sans ça le maillage allemand et le
      maillage français se seraient écrasés l'un l'autre dans le cache. */
-  const isDe = lang === 'de';
-  const cacheKey = `cat:${category.slug}:${isDe ? 'de' : 'fr'}`;
+  const langues = require('../config/langues');
+  const L = langues.estCalque(lang) ? lang : 'fr';
+  const isDe = L !== 'fr'; // page traduite (allemand ou anglais)
+  const cacheKey = `cat:${category.slug}:${L}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
   const blogI18n = require('./blogI18n');
@@ -423,15 +425,15 @@ async function getCategoryLinkingData(category, lang) {
 
   /* Sibling categories : autres catégories actives, sauf celle-ci. */
   const allCats = await Category.find({ isActive: { $ne: false } })
-    .select('name slug sortOrder localizations.de.name localizations.de.slug localizations.de.translatedAt')
+    .select('name slug sortOrder ' + langues.CALQUES.map((l) => `localizations.${l}.name localizations.${l}.slug localizations.${l}.translatedAt`).join(' '))
     .sort({ sortOrder: 1, name: 1 })
     .lean();
   /* En allemand : nom et URL allemands, et on écarte les catégories non
      traduites — leur page /de fait un 301 vers le français. */
-  const deOf = (c) => (c.localizations && c.localizations.de) || {};
+  const deOf = (c) => (isDe && c.localizations && c.localizations[L]) || {};
   const catName = (c) => (isDe && deOf(c).name) ? deOf(c).name : c.name;
   const catUrl = (c) => (isDe
-    ? `/de/categorie/${(deOf(c).slug || c.slug)}`
+    ? `${langues.prefixe(L)}/categorie/${(deOf(c).slug || c.slug)}`
     : `/categorie/${c.slug}`);
   const traduites = isDe ? allCats.filter((c) => deOf(c).translatedAt) : allCats;
   /* Aucune catégorie VIDE dans le maillage (audit du 25/09/2026) : chaque
@@ -498,23 +500,23 @@ async function getCategoryLinkingData(category, lang) {
   const escCatNameTop = safeRegexEscape(catNameTop);
   const relatedBlogPostsDocs = await BlogPost.find(seoIndexPolicy.publicBlogFilter({
     isPublished: true,
-    ...blogI18n.blogLangFilter(isDe ? 'de' : 'fr'),
+    ...blogI18n.blogLangFilter(L),
     $or: [
       { 'category.slug': category.slug },
       { title: { $regex: escCatNameTop, $options: 'i' } },
     ],
-  }, { lang: isDe ? 'de' : 'fr' }))
+  }, { lang: L }))
     .select(`slug title coverImageUrl publishedAt readingTimeMinutes ${blogI18n.DE_PROJECTION}`)
     .sort({ publishedAt: -1 })
     .limit(6)
     .lean();
   const relatedBlogPosts = relatedBlogPostsDocs.map((d) => ({
     slug: d.slug,
-    title: blogI18n.blogFields(d, isDe ? 'de' : 'fr').title,
+    title: blogI18n.blogFields(d, L).title,
     coverImageUrl: d.coverImageUrl,
     publishedAt: d.publishedAt,
     readingTimeMinutes: d.readingTimeMinutes,
-    url: blogI18n.blogUrl(d.slug, isDe ? 'de' : 'fr'),
+    url: blogI18n.blogUrl(d.slug, L),
   }));
 
   const result = { siblingCategories, subCategories, topMakesForCategory, relatedBlogPosts };

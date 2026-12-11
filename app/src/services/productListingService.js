@@ -24,6 +24,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const demoProducts = require('../demoProducts');
+const langues = require('../config/langues');
 const { rankProducts, sortRankedProducts } = require('./search');
 const { buildProductPublicPath, getPublicBaseUrlFromReq } = require('./productPublic');
 const { buildHreflangSet, t } = require('./i18n');
@@ -147,7 +148,10 @@ const REF_CHAMPS = ['name', 'sku', 'engineCode', 'compatibleReferences', 'search
 /* Plaque SIV : AB-123-CD, AB 123 CD ou AB123CD. */
 const PLAQUE_FR = /^[A-Za-z]{2}[\s-]?\d{3}[\s-]?[A-Za-z]{2}$/;
 
-const REPLI_CHAMPS_DE = ['localizations.de.name', 'localizations.de.shortDescription', 'localizations.de.description'];
+/* Champs traduits interrogés par le préfiltre, par langue (même raison pour
+   l'anglais : « gearbox » n'existe que dans la version anglaise). */
+const REPLI_CHAMPS_TRADUITS = (lang) => [`localizations.${lang}.name`, `localizations.${lang}.shortDescription`, `localizations.${lang}.description`];
+const REPLI_CHAMPS_DE = REPLI_CHAMPS_TRADUITS('de');
 
 /* Mots vides français. Sans eux, « boîte de vitesses » remontait 13 094 fiches
    sur 14 464 — le « de » matche à peu près toutes les descriptions, et le
@@ -250,7 +254,7 @@ function filtreTexteRepli(filter, searchQuery, lang) {
     if (!motif) continue;
     const rx = { $regex: motif, $options: 'i' };
     for (const champ of REPLI_CHAMPS) ou.push({ [champ]: rx });
-    if (lang === 'de') for (const champ of REPLI_CHAMPS_DE) ou.push({ [champ]: rx });
+    if (langues.estCalque(lang)) for (const champ of REPLI_CHAMPS_TRADUITS(lang)) ou.push({ [champ]: rx });
   }
 
   /* Les motifs de référence : sur chaque mot, et sur la requête entière
@@ -572,18 +576,18 @@ async function prepareProductListingData(req, options = {}) {
   if (dbConnected) {
     const dbCategories = await Category.find({ isActive: true })
       .sort({ sortOrder: 1, name: 1 })
-      .select('_id name sortOrder localizations.de.name')
+      .select('_id name sortOrder ' + langues.CALQUES.map((l) => `localizations.${l}.name`).join(' '))
       .lean();
 
     /* Les noms de catégorie servent DEUX rôles : valeur de filtre (elle doit
        rester le nom français stocké sur les produits) et libellé affiché. On
        ne traduit donc pas la valeur — on fournit à la vue une table
        « nom FR → libellé DE », qu'elle applique au seul affichage. */
-    if (req.lang === 'de') {
+    if (langues.estCalque(req.lang)) {
       for (const c of dbCategories) {
         const frName = typeof c.name === 'string' ? c.name.trim() : '';
-        const deName = c.localizations && c.localizations.de && c.localizations.de.name
-          ? String(c.localizations.de.name).trim() : '';
+        const deName = c.localizations && c.localizations[req.lang] && c.localizations[req.lang].name
+          ? String(c.localizations[req.lang].name).trim() : '';
         if (!frName || !deName) continue;
         categoryLabels[frName] = deName;
         /* Aussi segment par segment : le filtre est aplati en « parent » et
@@ -845,7 +849,7 @@ async function prepareProductListingData(req, options = {}) {
      filtre pas par plaque. La recherche texte sortait 11 221 fiches, des
      turbos Fiat « Ab » en tête (audit du 16/11/2026). On ne cherche pas : la
      page propose de faire identifier la pièce à partir de la plaque. */
-  const requetePlaque = req.lang !== 'de' && PLAQUE_FR.test(String(searchQuery || '').trim());
+  const requetePlaque = !langues.estCalque(req.lang) && PLAQUE_FR.test(String(searchQuery || '').trim());
 
   // 7) Récupération produits + pagination
   if (requetePlaque) {
@@ -860,7 +864,7 @@ async function prepareProductListingData(req, options = {}) {
          contient pas la langue. Sous /de on prend donc directement le repli,
          qui, lui, sait lire `localizations.de`. À reconsidérer le jour où les
          champs allemands seront ajoutés à l'index côté Atlas. */
-      const atlas = req.lang === 'de'
+      const atlas = langues.estCalque(req.lang)
         ? null
         : await searchProductsViaAtlas({ baseFilter: filter, searchQuery, sort, page, perPage });
       if (atlas) {
@@ -898,8 +902,8 @@ async function prepareProductListingData(req, options = {}) {
         /* Le classement travaille sur `name`, `description`, `keyPoints`… : en
            allemand il faut lui donner la fiche traduite, sinon il rejette une
            fiche que le préfiltre venait de retenir sur son titre allemand. */
-        const matchedProducts = req.lang === 'de'
-          ? matchedProductsBruts.map((p) => productI18n.localizeProduct(p, 'de'))
+        const matchedProducts = langues.estCalque(req.lang)
+          ? matchedProductsBruts.map((p) => productI18n.localizeProduct(p, req.lang))
           : matchedProductsBruts;
         if (matchedProductsBruts.length >= REPLI_MAX_PRODUITS) {
           /* Jamais silencieux : au plafond, le classement ne voit qu'une
@@ -1036,10 +1040,12 @@ async function prepareProductListingData(req, options = {}) {
   const baseUrl = getPublicBaseUrlFromReq(req);
   /* `de` manquait ici : le catalogue allemand se déclarait canonique vers la
      version FRANÇAISE, donc /de/produits ne pouvait pas être indexé. */
-  const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+  const langPrefix = langues.prefixe(req.lang);
   const pathWithoutLang = (req.res && req.res.locals && req.res.locals.currentPathWithoutLang) || req.path;
   const hreflang = buildHreflangSet(baseUrl, pathWithoutLang, {
     deHref: baseUrl ? `${baseUrl}/de/produits` : '/de/produits',
+    /* Page de listing, sans texte traduit propre : déclarée dès l'ouverture. */
+    enHref: { href: baseUrl ? `${baseUrl}/en/produits` : '/en/produits', relu: true },
   });
   // Note: le canonical par défaut pointe vers /produits. Les controllers
   // peuvent l'override (la page catégorie veut son propre canonical).

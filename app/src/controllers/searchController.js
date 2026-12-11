@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const Product = require('../models/Product');
 const demoProducts = require('../demoProducts');
+const langues = require('../config/langues');
 const { getPublicBaseUrlFromReq } = require('../services/productPublic');
 const { buildSuggestPayload } = require('../services/search');
 const { searchProductsViaAtlas, filtreTexteRepli } = require('../services/productListingService');
@@ -26,7 +27,7 @@ async function getSearchPage(req, res, next) {
     const title = `${t(req.lang, 'search.title')} - ${brand.NAME}`;
     const metaDescription = t(req.lang, 'search.metaDescription');
     const baseUrl = getPublicBaseUrlFromReq(req);
-    const langPrefix = req.lang === 'de' ? '/de' : (req.lang === 'en' ? '/en' : '');
+    const langPrefix = langues.prefixe(req.lang);
     const pathWithoutLang = res.locals.currentPathWithoutLang || req.path;
     const hreflang = buildHreflangSet(baseUrl, pathWithoutLang);
     const canonicalUrl = baseUrl ? `${baseUrl}${langPrefix}/rechercher` : `${langPrefix}/rechercher`;
@@ -60,18 +61,19 @@ const SUGGEST_MAX_PRODUITS = 400;
    middleware i18n n'y touche pas à la session — c'est donc la préférence
    mémorisée qui fait foi, comme pour le panier. */
 function langueSuggestion(req) {
-  if (req.lang === 'de') return 'de';
-  return (req.session && req.session.preferredLang === 'de') ? 'de' : 'fr';
+  if (langues.estCalque(req.lang)) return req.lang;
+  const pref = req.session ? req.session.preferredLang : '';
+  return langues.estCalque(pref) ? pref : 'fr';
 }
 
 /* Les libellés de catégorie du menu sont les noms FRANÇAIS recopiés sur les
    fiches ; les 63 catégories traduites vivent dans Category.localizations. */
 async function traduireSectionCategories(payload, lang) {
-  if (lang !== 'de' || !payload || !Array.isArray(payload.sections)) return payload;
+  if (!langues.estCalque(lang) || !payload || !Array.isArray(payload.sections)) return payload;
   const section = payload.sections.find((s) => s && s.type === 'categories');
   if (!section || !Array.isArray(section.items)) return payload;
   for (const item of section.items) {
-    const traduit = await categoryI18n.traduire(item.label, 'de');
+    const traduit = await categoryI18n.traduire(item.label, lang);
     item.label = traduit;
     item.name = traduit;
   }
@@ -101,7 +103,7 @@ async function getSuggest(req, res, next) {
        Exactement la règle que le catalogue applique déjà
        (productListingService). À revoir le jour où l'index Atlas connaîtra
        l'allemand. */
-    if (dbConnected && lang !== 'de') {
+    if (dbConnected && !langues.estCalque(lang)) {
       const atlas = await searchProductsViaAtlas({
         baseFilter: { isPublished: { $ne: false } },
         searchQuery: q,
@@ -149,14 +151,14 @@ async function getSuggest(req, res, next) {
            affichait les noms français (le calque n'avait rien à lire). Les
            textes allemands servent aussi au CLASSEMENT ci-dessous, sur
            400 fiches au plus — voir le plafond ci-dessus. */
-        .select('_id name sku engineCode brand priceCents imageUrl galleryUrls slug category shortDescription description compatibleReferences compatibility specs keyPoints tags localizations.de.name localizations.de.slug localizations.de.translatedAt localizations.de.shortDescription localizations.de.description localizations.de.keyPoints')
+        .select('_id name sku engineCode brand priceCents imageUrl galleryUrls slug category shortDescription description compatibleReferences compatibility specs keyPoints tags ' + langues.CALQUES.map((l) => `localizations.${l}.name localizations.${l}.slug localizations.${l}.translatedAt localizations.${l}.shortDescription localizations.${l}.description localizations.${l}.keyPoints`).join(' '))
         .limit(SUGGEST_MAX_PRODUITS)
         .lean();
       /* Le classement (rankProducts) note `name`, `description`, `keyPoints`… :
          sans le calque, il rejetait la fiche que le préfiltre venait de retenir
          sur son titre allemand, et le menu restait vide. Même enchaînement que
          le catalogue (productListingService). */
-      if (lang === 'de') products = products.map((p) => productI18n.localizeProduct(p, 'de'));
+      if (langues.estCalque(lang)) products = products.map((p) => productI18n.localizeProduct(p, lang));
     } else {
       products = Array.isArray(demoProducts)
         ? demoProducts.map((product) => ({

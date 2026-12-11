@@ -9,7 +9,8 @@ const signatureArticle = require('../services/signatureArticle');
 const claimFilter = require('../services/claimFilter');
 const scalapay = require('../services/scalapay');
 const { markdownToHtml, escapeHtml, directivesProduitHtml, slugsEncadresProduit, remplirEncadresProduit } = require('../services/blogContent');
-const { buildHreflangSet } = require('../services/i18n');
+const { buildHreflangSet, listeHreflang } = require('../services/i18n');
+const langues = require('../config/langues');
 const mediaStorage = require('../services/mediaStorage');
 const { buildSeoMediaUrl } = mediaStorage;
 const brand = require('../config/brand');
@@ -613,21 +614,22 @@ async function getBlogPost(req, res) {
       return res.status(404).render('errors/404', { title: `Page introuvable - ${brand.NAME}` });
     }
 
-    /* Hreflang DE : quand cet article a une traduction allemande publiée
-     * (post.localizations.de.translatedAt non null), on surcharge le hreflang
-     * standard pour ajouter <link rel="alternate" hreflang="de"> et signaler
-     * la réciprocité à Google. Sinon comportement inchangé. */
-    const hasDeTranslation = Boolean(
-      post.localizations && post.localizations.de && post.localizations.de.translatedAt
-    );
-    if (hasDeTranslation) {
-      const frHref = baseUrl ? `${baseUrl}/blog/${encodeURIComponent(post.slug)}` : `/blog/${encodeURIComponent(post.slug)}`;
-      const deHref = baseUrl ? `${baseUrl}/de/blog/${encodeURIComponent(post.slug)}` : `/de/blog/${encodeURIComponent(post.slug)}`;
-      hreflang.hreflangTags = [
-        { lang: 'fr', href: frHref },
-        { lang: 'de', href: deHref },
-        { lang: 'x-default', href: frHref },
-      ];
+    /* Hreflang des traductions : quand cet article a une traduction publiée
+     * (allemande, anglaise), on surcharge le hreflang standard pour déclarer
+     * les alternatives et la réciprocité à Google. L'anglais n'est déclaré
+     * qu'ouvert et relu (services/i18n.js, listeHreflang). */
+    {
+      const _alternatives = {};
+      for (const _l of langues.CALQUES) {
+        if (!langues.estCalque(_l)) continue;
+        const _loc = post.localizations && post.localizations[_l];
+        if (!(_loc && _loc.translatedAt)) continue;
+        const _href = `${baseUrl || ''}${langues.prefixe(_l)}/blog/${encodeURIComponent(post.slug)}`;
+        _alternatives[_l] = _l === 'en' ? { href: _href, relu: !!_loc.reviewedAt } : _href;
+      }
+      if (Object.keys(_alternatives).length) {
+        hreflang.hreflangTags = listeHreflang(`${baseUrl || ''}/blog/${encodeURIComponent(post.slug)}`, _alternatives);
+      }
     }
 
     const finalMarkdown = markdownAffiche(post);
