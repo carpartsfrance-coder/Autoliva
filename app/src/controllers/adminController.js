@@ -4135,12 +4135,15 @@ async function getAdminOrderDetailPage(req, res, next) {
           const p = orderDoc.purchase || {};
           const scheme = String(orderDoc.vatScheme || 'normal');
           const a = vatScheme.apercu(orderDoc, {});
-          const autoliquidee = !!(orderDoc.vat && orderDoc.vat.reverseCharge);
+          const exportUk = !!(orderDoc.vat && orderDoc.vat.export);
+          const autoliquidee = exportUk || !!(orderDoc.vat && orderDoc.vat.reverseCharge);
           return {
             scheme,
             /* Le libellé dit le régime ET son fondement : sur une facture, un
                régime sans texte n'aide personne à le vérifier plus tard. */
-            label: autoliquidee
+            label: exportUk
+              ? 'Export hors UE — exonérée (art. 262 I)'
+              : autoliquidee
               ? 'Autoliquidation UE (art. 283-1)'
               : (scheme === 'margin' ? 'TVA sur marge (art. 297 A)' : 'TVA 20 % (taux normal)'),
             autoliquidee,
@@ -7849,6 +7852,8 @@ function parseShippingZonePrices(body) {
     corse: one(body && body.zoneCorse),
     domtom: one(body && body.zoneDomtom),
     europe: one(body && body.zoneEurope),
+    /* Vide → prix Europe (Grande-Bretagne seule ; l'Irlande du Nord reste Europe). */
+    royaumeuni: one(body && body.zoneRoyaumeUni),
     international: one(body && body.zoneInternational),
   };
 }
@@ -7856,7 +7861,7 @@ function parseShippingZonePrices(body) {
 function formatShippingZoneInputs(zonePricesCents) {
   const z = zonePricesCents || {};
   const fmt = (v) => (typeof v === 'number' && Number.isFinite(v)) ? formatPriceForInput(v) : '';
-  return { corse: fmt(z.corse), domtom: fmt(z.domtom), europe: fmt(z.europe), international: fmt(z.international) };
+  return { corse: fmt(z.corse), domtom: fmt(z.domtom), europe: fmt(z.europe), royaumeuni: fmt(z.royaumeuni), international: fmt(z.international) };
 }
 
 async function getAdminShippingClassesPage(req, res, next) {

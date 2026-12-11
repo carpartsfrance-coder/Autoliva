@@ -685,6 +685,8 @@ app.use((req, res, next) => {
      sur les pages véhicule, et une seule d'entre elles laissée en place
      promettrait un moyen de paiement qui n'existe plus au moment de payer. */
   res.locals.scalapayActif = require('./services/scalapay').estActif();
+  /* Export Grande-Bretagne (HT, TVA britannique à la livraison) : lu à chaque requête. */
+  res.locals.exportUkActif = require('./services/exportRoyaumeUni').exportActif();
   /* Popup « code promo » (partials/exit-intent.ejs) : RETIRÉ DE TOUT LE SITE
      le 30/11/2026 sur décision de Killian (il faisait fuir les clients).
      `POPUP_SORTIE_ENABLED=on` sur Render le remet, sans redéploiement — mais

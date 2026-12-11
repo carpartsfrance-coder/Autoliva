@@ -292,7 +292,7 @@
                   <% } %>
                   <% if (_recapRC) { %>
                     <div class="flex items-start justify-between gap-3 text-indigo-700">
-                      <div><%= t('checkout.vatReverseCharged') %></div>
+                      <div><%= vatRC.export ? t('checkout.vatExport') : t('checkout.vatReverseCharged') %></div>
                       <div class="shrink-0 font-black">− <%= _euros(vatRC.vatAmountCents) %></div>
                     </div>
                   <% } %>
@@ -390,7 +390,7 @@
             <% } %>
             <% if (typeof vatRC !== 'undefined' && vatRC && vatRC.active) { %>
               <div class="flex items-center justify-between text-indigo-700">
-                <div><%= t('checkout.vatReverseCharged') %> <span class="text-slate-400 font-normal"><%= t('checkout.vatReverseChargedPro') %></span></div>
+                <div><%= vatRC.export ? t('checkout.vatExport') : t('checkout.vatReverseCharged') %> <span class="text-slate-400 font-normal"><%= vatRC.export ? t('checkout.vatExportSub') : t('checkout.vatReverseChargedPro') %></span></div>
                 <div class="font-black">− <%= (vatRC.vatAmountCents / 100).toFixed(2).replace('.', ',') %> €</div>
               </div>
             <% } %>
@@ -411,7 +411,7 @@
                   TOTAL du contrat en français sur une page allemande. Le numéro
                   saisi est échappé avant d'entrer dans un texte rendu en HTML. %>
               <% var _rcNum = String(vatRC.vatNumber || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); %>
-              <span><%- t('checkout.vatReverseChargeNote', { vat: _rcNum }) %></span>
+              <span><%- vatRC.export ? t('checkout.vatExportNote') : t('checkout.vatReverseChargeNote', { vat: _rcNum }) %></span>
             </div>
           <% } %>
 

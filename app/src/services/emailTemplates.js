@@ -60,10 +60,16 @@ function computeOrderTotals(order) {
     ? order.totalCents
     : itemsTotalAfterDiscountCents + shippingCostCents;
 
-  const htCents = Math.round(totalCents / 1.2);
+  /* Autoliquidation UE ou export Grande-Bretagne : le total encaissé est déjà
+     HT. Lui retirer 20 % annonçait au client une TVA qu'il n'a pas payée. */
+  const horsTaxe = !!(order && order.vat && (order.vat.reverseCharge || order.vat.export));
+  const exportUk = !!(order && order.vat && order.vat.export);
+  const htCents = horsTaxe ? totalCents : Math.round(totalCents / 1.2);
   const vatCents = totalCents - htCents;
 
   return {
+    horsTaxe,
+    exportUk,
     shippingCostCents,
     itemsSubtotalCents,
     clientDiscountCents,
@@ -282,7 +288,7 @@ ${attachmentsInfo}
     <td align="right" style="padding:6px 0;font-weight:900;white-space:nowrap;">${totals.shippingCostCents === 0 ? 'OFFERT' : escapeHtml(formatEuro(totals.shippingCostCents))}</td>
   </tr>
   <tr>
-    <td style="padding:10px 0;font-weight:900;border-top:1px solid #e5e7eb;">Total TTC</td>
+    <td style="padding:10px 0;font-weight:900;border-top:1px solid #e5e7eb;">${totals.horsTaxe ? 'Total HT' : 'Total TTC'}</td>
     <td align="right" style="padding:10px 0;font-weight:900;white-space:nowrap;border-top:1px solid #e5e7eb;">${escapeHtml(formatEuro(totals.totalCents))}</td>
   </tr>
   <tr>
@@ -290,7 +296,7 @@ ${attachmentsInfo}
     <td align="right" style="padding:6px 0;font-weight:900;white-space:nowrap;">${escapeHtml(formatEuro(totals.htCents))}</td>
   </tr>
   <tr>
-    <td style="padding:6px 0;color:#64748b;">TVA (20%)</td>
+    <td style="padding:6px 0;color:#64748b;">${totals.exportUk ? 'TVA (export, exonérée)' : (totals.horsTaxe ? 'TVA (autoliquidée)' : 'TVA (20%)')}</td>
     <td align="right" style="padding:6px 0;font-weight:900;white-space:nowrap;">${escapeHtml(formatEuro(totals.vatCents))}</td>
   </tr>
 </table>
@@ -568,7 +574,7 @@ ${moreCount ? `<div style="margin-top:10px;font-size:12px;color:#64748b;">+ ${es
 
 <div style="margin-top:12px;padding:12px 14px;border:1px solid #e5e7eb;background:#f8fafc;border-radius:14px;color:#0f172a;font-size:13px;line-height:1.6;">
   <div style="display:flex;justify-content:space-between;gap:10px;">
-    <div style="font-weight:900;">Total TTC</div>
+    <div style="font-weight:900;">${totals.horsTaxe ? 'Total HT' : 'Total TTC'}</div>
     <div style="font-weight:900;white-space:nowrap;">${escapeHtml(formatEuro(totals.totalCents))}</div>
   </div>
 </div>
@@ -1092,7 +1098,7 @@ ${moreCount ? `<div style="margin-top:10px;font-size:12px;color:#64748b;">+ ${es
 
 <div style="margin-top:12px;padding:12px 14px;border:1px solid #e5e7eb;background:#f8fafc;border-radius:14px;color:#0f172a;font-size:13px;line-height:1.6;">
   <div style="display:flex;justify-content:space-between;gap:10px;">
-    <div style="font-weight:900;">Total TTC</div>
+    <div style="font-weight:900;">${totals.horsTaxe ? 'Total HT' : 'Total TTC'}</div>
     <div style="font-weight:900;white-space:nowrap;">${escapeHtml(formatEuro(totals.totalCents))}</div>
   </div>
 </div>

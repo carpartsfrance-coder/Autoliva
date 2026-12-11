@@ -11,6 +11,8 @@ function priceForZone(cls, zone) {
   const z = cls.zonePricesCents || {};
   const specific = z[zone];
   if (typeof specific === 'number' && Number.isFinite(specific)) return specific;
+  // Royaume-Uni sans prix propre → prix Europe (comportement d'avant la zone).
+  if (zone === 'royaumeuni' && typeof z.europe === 'number' && Number.isFinite(z.europe)) return z.europe;
   const metro = z.metropole;
   if (typeof metro === 'number' && Number.isFinite(metro)) return metro;
   return Number.isFinite(cls.domicilePriceCents) ? cls.domicilePriceCents : 0;

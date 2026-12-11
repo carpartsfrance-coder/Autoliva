@@ -19,6 +19,9 @@ const ZONES = [
   { id: 'corse', label: 'Corse' },
   { id: 'domtom', label: 'DOM-TOM' },
   { id: 'europe', label: 'Europe' },
+  /* Grande-Bretagne seule : l'Irlande du Nord (BT…) reste en zone Europe. Sans
+     prix propre, la zone retombe sur le prix Europe (shippingPricing). */
+  { id: 'royaumeuni', label: 'Royaume-Uni (hors Irlande du Nord)' },
   { id: 'international', label: 'International' },
 ];
 
@@ -255,6 +258,7 @@ function resolveZone(country, postalCode) {
     if (/^20\d{3}/.test(pc)) return 'corse'; // 20xxx → Corse
     return 'metropole';
   }
+  if (cc === 'GB' && !/^BT/i.test(pc)) return 'royaumeuni';
   if (EUROPE_COUNTRY_CODES.has(cc)) return 'europe';
   return 'international';
 }

@@ -648,7 +648,10 @@ async function getOrderDetailPage(req, res, next) {
         .filter((l) => consigneLigneEncaissee(l))
         .reduce((sum, l) => sum + (Number(l.chargedCents) || 0), 0);
     const taxableCents = Math.max(0, totalCents - consigneChargedCents);
-    const htCents = Math.round(taxableCents / 1.2);
+    /* Autoliquidation UE ou export Grande-Bretagne : le montant encaissé est
+       déjà HT. En retirer 20 % une seconde fois inventait une TVA payée. */
+    const horsTaxe = !!(order.vat && (order.vat.reverseCharge || order.vat.export));
+    const htCents = horsTaxe ? taxableCents : Math.round(taxableCents / 1.2);
     const vatCents = taxableCents - htCents;
 
     const statusBanner = getOrderStatusBanner(order);
@@ -885,6 +888,8 @@ async function getOrderDetailPage(req, res, next) {
         htCents,
         vat: formatEuro(vatCents),
         vatCents,
+        horsTaxe,
+        exportUk: !!(order.vat && order.vat.export),
         itemsSubtotal: formatEuro(itemsSubtotalCents),
         itemsSubtotalCents,
         clientDiscountPercent: Number.isFinite(order.clientDiscountPercent) ? order.clientDiscountPercent : 0,

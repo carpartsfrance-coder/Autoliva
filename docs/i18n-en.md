@@ -76,23 +76,50 @@ Il n'existe pas encore d'écran d'administration pour cette relecture.
 
 ## Ce qui reste à décider, hors code
 
-- **TVA et douane.** Le Royaume-Uni est hors UE : une commande britannique
-  est aujourd'hui encaissée TTC avec la TVA française
-  (`services/reverseCharge.js`, « France ou hors UE → TTC »). Une vente B2C
-  au Royaume-Uni relève normalement de l'export HT, et le client paie la TVA
-  britannique et les droits à l'import (ou le vendeur, en DDP). Pour les colis
-  de plus de 135 £, la TVA est perçue à l'import. Décision comptable à
-  prendre avec l'expert-comptable **avant** `SITE_ANGLAIS=1`.
+- **TVA et douane — codé, éteint par défaut (`EXPORT_UK_ACTIF=1`).**
+  Voir `services/exportRoyaumeUni.js`. Interrupteur éteint : rien ne change
+  (TTC, comme avant). Allumé, pour une livraison en **Grande-Bretagne** :
+  - prix payé **HT** : la TVA française (20/120) est retirée des lignes au
+    taux normal et du port (art. 262 I du CGI) ; les lignes sous marge gardent
+    leur prix. Le client paie la TVA britannique (20 %) et les droits
+    éventuels au transporteur à la livraison (DAP) ; c'est annoncé sur la
+    fiche, l'étape livraison et le paiement ;
+  - commandes de **135 £ ou moins** refusées (au-dessous, la TVA britannique
+    doit être facturée par le vendeur, immatriculé au Royaume-Uni). Seuil :
+    valeur HT des pièces ≤ `UK_SEUIL_TVA_EUR` (165 € par défaut) ;
+  - **consigne encaissée** à la commande : refusée en ligne (retour de
+    l'ancienne pièce à travers la douane), le client passe par un devis.
+    La consigne « sans caution » reste possible ;
+  - **Irlande du Nord** (codes postaux BT) : ni export ni zone Royaume-Uni,
+    TVA française normale comme une vente vers l'UE ;
+  - la commande porte `vat.export: true` et la mention légale. Facture PDF,
+    export comptable (régime `export`, TVA 0), marge, fiche admin, page
+    client et e-mails la traitent en HT.
+  **À faire valider par l'expert-comptable avant d'allumer**, ainsi que la
+  preuve d'exportation (suivi UPS + déclaration export du transporteur).
+  Droits de douane : selon le code exact (8708.40 : 0 à 4 %) et l'origine
+  (0 % si origine UE prouvée, accord de commerce et de coopération).
 - **Pages légales.** CGV, rétractation et confidentialité pour un client
   britannique relèvent du Consumer Contracts Regulations 2013, du Consumer
   Rights Act 2015 et du UK GDPR. Les brouillons traduits ne suffisent pas :
   faire relire par un juriste, puis `marquer-relu-en.js --type legal`.
   Tant qu'elles ne sont pas relues, `/en/legal/…` renvoie vers la version
   française.
-- **Frais de port.** Le Royaume-Uni et l'Irlande sont dans la zone
-  « europe » (12,90 € sur la fiche d'essai). Vérifier le tarif réel UPS
-  vers le Royaume-Uni, douane comprise. Le retrait en atelier (Click &
-  collect) reste proposé aux visiteurs anglais.
+- **Frais de port — zone « Royaume-Uni » ajoutée.** Champ « Royaume-Uni »
+  dans Admin → Classes d'expédition (saisi TTC comme les autres zones). Vide :
+  le prix Europe s'applique, comme avant. Coûts UPS Standard relevés sur
+  Jumingo le 11/12/2026, Rognac → Birmingham, dépôt en point relais, HT, sans
+  la remise première commande :
+
+  | Colis | Poids, dimensions | UPS Standard | Prix conseillé (saisi) |
+  |---|---|---|---|
+  | Calculateur | 2 kg, 10×10×10 | 24,15 € | 29 € |
+  | Mécatronique | 10 kg, 28×28×28 | 38,56 € | 47 € |
+  | Différentiel, boîte de transfert | 15 kg, 30×30×30 | 46,23 € | 56 € |
+  | Boîte de vitesses | 40 kg, 60×40×40 | 127,42 € (enlèvement seul) | 155 € |
+
+  Avec l'export allumé, le client paie le prix saisi moins 20 % (56 € →
+  46,67 €), soit à peu près le coût UPS. Moteurs : palette, sur devis.
 - **Téléphone.** Le numéro affiché est français : prévoir une mention
   « international calls » ou un numéro britannique.
 - **Google Merchant.** Pas de flux anglais : seul le flux allemand existe.

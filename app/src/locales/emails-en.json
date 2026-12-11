@@ -536,5 +536,8 @@
   "Livraison prévue :": "Delivery scheduled:",
   "Nous avons une date de livraison pour votre commande.": "We have a delivery date for your order.",
   "La date de livraison de votre commande a changé.": "The delivery date for your order has changed.",
-  "Cette date est une estimation. Dès l'expédition, vous recevrez le numéro de suivi par e-mail.": "This date is an estimate. As soon as it's dispatched, you'll receive the tracking number by email."
+  "Cette date est une estimation. Dès l'expédition, vous recevrez le numéro de suivi par e-mail.": "This date is an estimate. As soon as it's dispatched, you'll receive the tracking number by email.",
+  "TVA (20%)": "VAT (20%)",
+  "TVA (export, exonérée)": "French VAT (export, not charged)",
+  "TVA (autoliquidée)": "VAT (reverse charge)"
 }

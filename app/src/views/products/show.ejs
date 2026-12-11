@@ -706,6 +706,9 @@
                 <% if (lang === 'en' && _versandDe !== null) { %>
                   <div><%= _versandDe > 0 ? t('product.shippingToUk', { amount: formatMoney(_versandDe) }) : t('product.freeShippingToUk') %></div>
                 <% } %>
+                <% if (lang === 'en' && typeof exportUkActif !== 'undefined' && exportUkActif) { %>
+                  <div class="text-slate-500 font-medium" data-uk-vat-note><%= t('product.ukVatNote') %></div>
+                <% } %>
                 <% if (consigneUpfront) { %>
                   <div><%= t('product.depositUpfrontLine', { amount: consigneAmountEuro, days: consigneDelayDays }) %></div>
                 <% } else if (hasConsigne) { %>

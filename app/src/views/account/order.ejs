@@ -511,7 +511,9 @@
               </div>
 
               <div class="mt-6 pt-6 border-t border-slate-200 flex items-center justify-between">
-                <div class="font-black text-slate-900"><%= _de ? "Gesamt inkl. MwSt." : ((typeof lang !== 'undefined' && lang === 'en') ? "Total incl. VAT" : "Total TTC") %></div>
+                <div class="font-black text-slate-900"><%= order.horsTaxe
+                  ? (_de ? "Gesamt ohne MwSt." : ((typeof lang !== 'undefined' && lang === 'en') ? "Total excl. VAT" : "Total HT"))
+                  : (_de ? "Gesamt inkl. MwSt." : ((typeof lang !== 'undefined' && lang === 'en') ? "Total incl. VAT" : "Total TTC")) %></div>
                 <div class="text-primary font-black text-2xl"><%= order.total %></div>
               </div>
 
@@ -525,7 +527,11 @@
                   <div class="font-bold text-slate-700"><%= order.ht %></div>
                 </div>
                 <div class="flex items-center justify-between">
-                  <div><%= _de ? "MwSt. (20 %)" : ((typeof lang !== 'undefined' && lang === 'en') ? "VAT (20%)" : "TVA (20%)") %></div>
+                  <div><%= order.exportUk
+                    ? (_de ? "Französische USt. (Ausfuhr, steuerfrei)" : ((typeof lang !== 'undefined' && lang === 'en') ? "French VAT (export, not charged)" : "TVA (export, exonérée)"))
+                    : (order.horsTaxe
+                      ? (_de ? "USt. (Reverse-Charge)" : ((typeof lang !== 'undefined' && lang === 'en') ? "VAT (reverse charge)" : "TVA (autoliquidée)"))
+                      : (_de ? "MwSt. (20 %)" : ((typeof lang !== 'undefined' && lang === 'en') ? "VAT (20%)" : "TVA (20%)"))) %></div>
                   <div class="font-bold text-slate-700"><%= order.vat %></div>
                 </div>
               </div>

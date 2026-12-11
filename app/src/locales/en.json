@@ -975,5 +975,12 @@
   "product.proBlockTitle": "Are you a garage?",
   "product.proBlockText": "10% off the catalogue with a trade account, activated by our team after verification.",
   "product.proBlockCta": "Open a trade account",
-  "cart.proHint": "A garage? <a href=\"/compte/inscription?type=pro&returnTo=%2Fpanier\" class=\"font-semibold text-primary hover:underline\">Open a trade account</a>. Once verified, our team activates your 10% discount on the catalogue."
+  "cart.proHint": "A garage? <a href=\"/compte/inscription?type=pro&returnTo=%2Fpanier\" class=\"font-semibold text-primary hover:underline\">Open a trade account</a>. Once verified, our team activates your 10% discount on the catalogue.",
+  "checkout.vatExport": "French VAT — not charged (export)",
+  "checkout.vatExportSub": "(Great Britain)",
+  "checkout.vatExportNote": "Export to Great Britain: amount charged <strong>excl. VAT</strong> (exempt under art. 262 I of the French Tax Code). UK import VAT (20%) and any customs duty are paid by you to the carrier on delivery, together with the carrier's handling fee.",
+  "checkout.errUkSeuil": "We can't ship orders worth £135 or less to Great Britain: for these, UK law requires the seller to charge UK VAT, and we are not registered for it. Please add items or contact us for a quote.",
+  "checkout.errUkConsigne": "Exchange orders with an upfront surcharge can't be ordered online for Great Britain yet (the old part would have to clear customs on its way back). Please contact us for a quote.",
+  "checkout.ukDutiesNote": "Delivery to Great Britain: French VAT is removed at the payment step. UK import VAT and any customs duty are paid on delivery.",
+  "product.ukVatNote": "Price incl. 20% French VAT. For delivery to Great Britain, French VAT is removed at checkout; UK import VAT and any duty are paid on delivery."
 }

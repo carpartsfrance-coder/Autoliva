@@ -25,6 +25,7 @@ const { buildOrderAttribution } = require('../middlewares/captureAttribution');
 const { track: trackEvent } = require('../services/eventTracker');
 const comptoir = require('../services/comptoir');
 const reverseChargeSvc = require('../services/reverseCharge');
+const exportRoyaumeUni = require('../services/exportRoyaumeUni');
 const viesValidator = require('../services/viesValidator');
 // Flag d'activation de l'autoliquidation TVA B2B UE (HT). OFF par défaut →
 // comportement 100% inchangé. On l'active après une commande de test.
@@ -1709,10 +1710,29 @@ async function getPayment(req, res, next) {
     // les mêmes fonctions que le débit (applyDiscount + applyReverseCharge) → le
     // total affiché = le montant qui sera débité. Inerte si flag OFF / conditions KO.
     let vatRC = null;
+    /* Export Grande-Bretagne (EXPORT_UK_ACTIF) : prix HT, mêmes calculs que le
+       débit ; ≤ £135 ou caution encaissée → retour à l'étape livraison. */
+    const regimeUk = exportRoyaumeUni.regimeRoyaumeUni({
+      adresse: address,
+      lignes: applyDiscountToOrderItems(viewItems.map((it) => ({
+        unitPriceCents: it.unitPriceCents, quantity: it.quantity, lineTotalCents: it.lineTotalCents,
+        vatRecoverable: it.product && it.product.vatRecoverable === true,
+      })), computed.itemsTotalAfterDiscountCents),
+      portCents: computed.shippingCostCents,
+      consigneCents: consigneChargeCents,
+    });
+    if (regimeUk.export && regimeUk.bloque) {
+      req.session.checkoutError = messageTunnel(req, regimeUk.bloque === 'seuil' ? 'checkout.errUkSeuil' : 'checkout.errUkConsigne');
+      return res.redirect('/commande/livraison');
+    }
+    if (regimeUk.export) {
+      const c = regimeUk.calcul;
+      vatRC = { active: true, export: true, vatNumber: '', htBaseCents: c.htBaseCents, vatAmountCents: c.vatAmountCents, totalCents: c.newTotalCents };
+    }
     try {
       const vatNumber = getTrimmedString((checkout && checkout.vatNumberEu) || '');
       const billingCountry = (billingAddress && billingAddress.country) || (address && address.country) || '';
-      if (REVERSE_CHARGE_ENABLED && consigneChargeCents === 0 && vatNumber) {
+      if (!regimeUk.export && REVERSE_CHARGE_ENABLED && consigneChargeCents === 0 && vatNumber) {
         const rcItems = viewItems.map((it) => ({
           unitPriceCents: it.unitPriceCents, quantity: it.quantity, lineTotalCents: it.lineTotalCents,
           vatRecoverable: it.product && it.product.vatRecoverable === true,
@@ -1727,7 +1747,7 @@ async function getPayment(req, res, next) {
           }
         }
       }
-    } catch (e) { vatRC = null; }
+    } catch (e) { if (!regimeUk.export) vatRC = null; }
 
     const _coLang = applyCheckoutLocale(req, res);
     if (productI18n.isSupportedLang(_coLang)) { for (const it of viewItems) { if (it && it.product) it.product = productI18n.localizeProduct(it.product, _coLang); } }
@@ -2170,7 +2190,28 @@ async function postPayment(req, res, next) {
     let orderVat;
     let scalapayItemsSource = discountedOrderItems; // lignes Scalapay (HT si autoliquidation)
     let scalapayShippingCents = shippingCostCents;
-    if (REVERSE_CHARGE_ENABLED && consigneChargeCents === 0) {
+
+    // ─── Export Grande-Bretagne (EXPORT_UK_ACTIF) — prime sur l'autoliquidation :
+    // la marchandise quitte l'UE, quel que soit le pays de facturation.
+    const regimeUk = exportRoyaumeUni.regimeRoyaumeUni({
+      adresse: addressSnapshot,
+      lignes: discountedOrderItems,
+      portCents: shippingCostCents,
+      consigneCents: consigneChargeCents,
+    });
+    if (regimeUk.export && regimeUk.bloque) {
+      req.session.checkoutError = messageTunnel(req, regimeUk.bloque === 'seuil' ? 'checkout.errUkSeuil' : 'checkout.errUkConsigne');
+      return res.redirect('/commande/livraison');
+    }
+    if (regimeUk.export) {
+      const c = regimeUk.calcul;
+      totalCents = c.newTotalCents;               // Mollie + Order : montant HT débité
+      scalapayItemsSource = c.transformedItems;
+      scalapayShippingCents = c.shippingHtCents;
+      orderVat = exportRoyaumeUni.vatCommande(c, 'GB');
+    }
+
+    if (!regimeUk.export && REVERSE_CHARGE_ENABLED && consigneChargeCents === 0) {
       const checkoutState = getCheckoutState(req);
       const vatNumber = getTrimmedString((checkoutState && checkoutState.vatNumberEu) || user.vatNumberEu || '');
       // Un n° de TVA intracommunautaire (validé VIES juste après) suffit à prouver

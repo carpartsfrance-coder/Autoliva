@@ -75,7 +75,8 @@ function margeCommande(order, opts = {}) {
   const base = vatScheme.baseTaxableCents(o); // encaissé − consigne
   if (base <= 0) return rien('sans_valeur');
 
-  const autoliquidee = !!(o.vat && o.vat.reverseCharge);
+  /* Export Grande-Bretagne : encaissé HT comme une autoliquidation. */
+  const autoliquidee = !!(o.vat && (o.vat.reverseCharge || o.vat.export));
   const sousMarge = !autoliquidee && String(o.vatScheme || 'normal') === 'margin';
   const achatSaisi = o.purchase && Number.isFinite(o.purchase.priceCents) && o.purchase.priceCents > 0
     ? o.purchase.priceCents
@@ -146,7 +147,7 @@ function margeCommande(order, opts = {}) {
 }
 
 // Les champs dont margeCommande a besoin (projection Mongo).
-const CHAMPS_MARGE = 'status totalCents consigne.chargedTotalCents shippingCostCents vatScheme vat.reverseCharge '
+const CHAMPS_MARGE = 'status totalCents consigne.chargedTotalCents shippingCostCents vatScheme vat.reverseCharge vat.export '
   + 'purchase.priceCents purchase.supplierRegime refunds.amountCents refunds.kind items.productId items.quantity deletedAt';
 
 module.exports = { margeCommande, tauxMargeParDefaut, TAUX_MARGE_DEFAUT, CHAMPS_MARGE };
