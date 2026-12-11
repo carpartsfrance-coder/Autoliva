@@ -8,7 +8,11 @@
  * fiche FR (jamais de page à moitié traduite indexée). Si un champ donné n'est
  * pas traduit, on garde le FR pour CE champ → jamais de trou. */
 
-const SUPPORTED_LANGS = ['de'];
+const langues = require('../config/langues');
+
+/* Langues servies en calque. Vérifiée à l'appel (estCalque) : l'anglais n'existe
+   qu'avec SITE_ANGLAIS=1. */
+const SUPPORTED_LANGS = langues.CALQUES;
 
 /* Vocabulaire des OPTIONS produit (« Clonage », « Avec programmation »…).
  *
@@ -46,7 +50,7 @@ function traduireOptions(options, lang) {
 }
 
 function isSupportedLang(lang) {
-  return SUPPORTED_LANGS.indexOf(lang) >= 0;
+  return langues.estCalque(lang);
 }
 
 function getLoc(product, lang) {

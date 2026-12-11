@@ -1,5 +1,15 @@
 const mongoose = require('mongoose');
 
+function localeLegale() {
+  return {
+    title: { type: String, default: '', trim: true },
+    content: { type: String, default: '', trim: false },
+    translatedAt: { type: Date, default: null },
+    translatedBy: { type: String, default: '', trim: true },
+    reviewedAt: { type: Date, default: null },
+  };
+}
+
 const legalPageSchema = new mongoose.Schema(
   {
     slug: { type: String, required: true, trim: true, lowercase: true, unique: true, index: true },
@@ -10,13 +20,12 @@ const legalPageSchema = new mongoose.Schema(
        pages FRANÇAISES — pire qu'un lien honnêtement français, parce qu'il
        promet un document allemand. Tant qu'il n'existe pas, on redirige. */
     localizations: {
-      de: {
-        title: { type: String, default: '', trim: true },
-        content: { type: String, default: '', trim: false },
-        translatedAt: { type: Date, default: null },
-        translatedBy: { type: String, default: '', trim: true },
-        reviewedAt: { type: Date, default: null },
-      },
+      de: localeLegale(),
+      /* Version anglaise : même règle. Les CGV et le droit de rétractation
+         d'un client britannique relèvent du droit anglais (Consumer Contracts
+         Regulations 2013) : un texte juridique à faire valider, jamais servi
+         sans `reviewedAt` (voir legalController). */
+      en: localeLegale(),
     },
     isPublished: { type: Boolean, default: true },
     sortOrder: { type: Number, default: 0 },

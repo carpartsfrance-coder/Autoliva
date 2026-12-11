@@ -1,5 +1,33 @@
 const mongoose = require('mongoose');
 
+/* Une langue traduite de l'article (DE, EN). Une FONCTION, pas un objet
+   partagé : Mongoose lit la définition, et deux clés qui pointeraient vers le
+   même objet littéral partageraient ses sous-objets. */
+function localeBlog() {
+  return {
+    title: { type: String, default: '', trim: true },
+    excerpt: { type: String, default: '', trim: true },
+    contentHtml: { type: String, default: '', trim: true },
+    contentMarkdown: { type: String, default: '', trim: true },
+    seo: {
+      primaryKeyword: { type: String, default: '', trim: true },
+      metaTitle: { type: String, default: '', trim: true },
+      metaDescription: { type: String, default: '', trim: true },
+    },
+    /* Voir Product : empreinte du texte source, pas `updatedAt`. */
+    sourceHash: { type: String, default: '', trim: true },
+    failedHash: { type: String, default: '', trim: true },
+    failedCount: { type: Number, default: 0 },
+    failedAt: { type: Date, default: null },
+    translatedAt: { type: Date, default: null },
+    translatedBy: { type: String, default: '', trim: true }, // ex: 'claude-sonnet-4-6'
+    translationBucket: { type: String, default: '', trim: true }, // 'technical' | 'comparative' | 'simple'
+    reviewedAt: { type: Date, default: null },
+    reviewedBy: { type: String, default: '', trim: true },
+    reviewerRole: { type: String, default: '', trim: true },
+  };
+}
+
 const blogPostSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -62,28 +90,8 @@ const blogPostSchema = new mongoose.Schema(
      * exposé dans cette langue (fallback FR ou article masqué selon la
      * route). */
     localizations: {
-      de: {
-        title: { type: String, default: '', trim: true },
-        excerpt: { type: String, default: '', trim: true },
-        contentHtml: { type: String, default: '', trim: true },
-        contentMarkdown: { type: String, default: '', trim: true },
-        seo: {
-          primaryKeyword: { type: String, default: '', trim: true },
-          metaTitle: { type: String, default: '', trim: true },
-          metaDescription: { type: String, default: '', trim: true },
-        },
-        /* Voir Product : empreinte du texte source, pas `updatedAt`. */
-        sourceHash: { type: String, default: '', trim: true },
-        failedHash: { type: String, default: '', trim: true },
-        failedCount: { type: Number, default: 0 },
-        failedAt: { type: Date, default: null },
-        translatedAt: { type: Date, default: null },
-        translatedBy: { type: String, default: '', trim: true }, // ex: 'claude-sonnet-4-6'
-        translationBucket: { type: String, default: '', trim: true }, // 'technical' | 'comparative' | 'simple'
-        reviewedAt: { type: Date, default: null },
-        reviewedBy: { type: String, default: '', trim: true },
-        reviewerRole: { type: String, default: '', trim: true },
-      },
+      de: localeBlog(),
+      en: localeBlog(),
     },
   },
   {

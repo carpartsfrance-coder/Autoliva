@@ -306,6 +306,7 @@ const productSchema = new mongoose.Schema(
      * (purement additif, zéro impact sur les 549 fiches existantes). */
     localizations: {
       de: { type: localizedProductSchema, default: undefined },
+      en: { type: localizedProductSchema, default: undefined },
     },
   },
   {
@@ -316,6 +317,8 @@ const productSchema = new mongoose.Schema(
 /* Servir + lister les fiches traduites (route /de/produits + sitemap DE). */
 productSchema.index({ 'localizations.de.translatedAt': 1 });
 productSchema.index({ 'localizations.de.slug': 1 }, { sparse: true });
+productSchema.index({ 'localizations.en.translatedAt': 1 });
+productSchema.index({ 'localizations.en.slug': 1 }, { sparse: true });
 /* Filtre catalogue par état (occasion / reconditionné / neuf), champ texte libre. */
 productSchema.index({ 'badges.condition': 1 });
 /* Listing public : « publié » + tri nouveautés (le défaut), et « publié » +

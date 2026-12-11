@@ -14,11 +14,22 @@
  *   3. le lien pointait vers /blog/… au lieu de /de/blog/….
  */
 
-const CATEGORIES_DE = require('../locales/blogCategoriesDe.json');
+const langues = require('../config/langues');
+
+const CATEGORIES = {
+  de: require('../locales/blogCategoriesDe.json'),
+  en: require('../locales/blogCategoriesEn.json'),
+};
+
+/** Langue traduite servie (calque ouvert), sinon null : le français. */
+function calque(lang) {
+  return langues.estCalque(lang) ? lang : null;
+}
 
 /** Restreint une requête BlogPost aux articles réellement traduits. */
 function blogLangFilter(lang) {
-  return lang === 'de' ? { 'localizations.de.translatedAt': { $ne: null } } : {};
+  const l = calque(lang);
+  return l ? { [`localizations.${l}.translatedAt`]: { $ne: null } } : {};
 }
 
 /** Libellé de catégorie, par SLUG : les libellés en base ont des variantes
@@ -26,27 +37,30 @@ function blogLangFilter(lang) {
 function blogCategoryLabel(category, lang) {
   if (!category) return '';
   const slug = String(category.slug || '').trim().toLowerCase();
-  if (lang === 'de' && CATEGORIES_DE[slug]) return CATEGORIES_DE[slug];
+  const l = calque(lang);
+  if (l && CATEGORIES[l] && CATEGORIES[l][slug]) return CATEGORIES[l][slug];
   return String(category.label || slug || '');
 }
 
 /** Champs rédactionnels d'un article dans la langue demandée. */
 function blogFields(doc, lang) {
-  const de = (doc && doc.localizations && doc.localizations.de) || {};
-  const useDe = lang === 'de';
+  const l = calque(lang);
+  const loc = (l && doc && doc.localizations && doc.localizations[l]) || {};
   return {
-    title: (useDe ? de.title : '') || (doc && doc.title) || '',
-    excerpt: (useDe ? de.excerpt : '') || (doc && doc.excerpt) || '',
-    contentHtml: (useDe ? de.contentHtml : '') || (doc && doc.contentHtml) || '',
+    title: loc.title || (doc && doc.title) || '',
+    excerpt: loc.excerpt || (doc && doc.excerpt) || '',
+    contentHtml: loc.contentHtml || (doc && doc.contentHtml) || '',
   };
 }
 
 /** URL publique de l'article dans la langue demandée. */
 function blogUrl(slug, lang) {
-  return `${lang === 'de' ? '/de' : ''}/blog/${encodeURIComponent(String(slug || ''))}`;
+  return `${langues.prefixe(calque(lang) || 'fr')}/blog/${encodeURIComponent(String(slug || ''))}`;
 }
 
-/** Projection Mongo à ajouter pour disposer des champs allemands. */
-const DE_PROJECTION = 'localizations.de.title localizations.de.excerpt localizations.de.contentHtml localizations.de.translatedAt';
+/** Projection Mongo à ajouter pour disposer des champs traduits (toutes langues). */
+const DE_PROJECTION = langues.CALQUES
+  .map((l) => `localizations.${l}.title localizations.${l}.excerpt localizations.${l}.contentHtml localizations.${l}.translatedAt`)
+  .join(' ');
 
 module.exports = { blogLangFilter, blogCategoryLabel, blogFields, blogUrl, DE_PROJECTION };

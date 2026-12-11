@@ -23,11 +23,13 @@
  * rarement, une heure suffit largement.
  */
 
+const langues = require('../config/langues');
+
 const CACHE_TTL_MS = 60 * 60 * 1000;
 
 /* Map<langue, Map<nomFrançaisEnMinuscules, nomTraduit>> */
 let cache = null;
-/* Map<nomFrançaisEnMinuscules, { slug, slugDe, deTraduite }> — pour construire
+/* Map<nomFrançaisEnMinuscules, { slug, traductions: { de: slug|null, en: … } }> — pour construire
    le LIEN de la catégorie (fil d'Ariane de la fiche), pas seulement son nom. */
 let cacheLiens = null;
 let cacheExpire = 0;
@@ -45,22 +47,24 @@ async function chargerCache() {
 
   chargementEnCours = (async () => {
     const mongoose = require('mongoose');
-    const nouvelle = new Map([['de', new Map()]]);
+    const nouvelle = new Map(langues.CALQUES.map((l) => [l, new Map()]));
     const liens = new Map();
     try {
       if (mongoose.connection.readyState === 1) {
         const Category = require('../models/Category');
-        const cats = await Category.find({}).select('name slug localizations.de.name localizations.de.slug localizations.de.translatedAt').lean();
+        const champs = langues.CALQUES
+          .map((l) => `localizations.${l}.name localizations.${l}.slug localizations.${l}.translatedAt`).join(' ');
+        const cats = await Category.find({}).select('name slug ' + champs).lean();
         for (const c of cats) {
-          const loc = (c.localizations && c.localizations.de) || {};
-          if (c.name && loc.name) nouvelle.get('de').set(normaliser(c.name), loc.name);
-          if (c.name && c.slug) {
-            liens.set(normaliser(c.name), {
-              slug: c.slug,
-              slugDe: loc.slug || c.slug,
-              deTraduite: !!loc.translatedAt,
-            });
+          const traductions = {};
+          for (const l of langues.CALQUES) {
+            const loc = (c.localizations && c.localizations[l]) || {};
+            if (c.name && loc.name) nouvelle.get(l).set(normaliser(c.name), loc.name);
+            /* Slug servi sous /<lang>/categorie : seulement si la catégorie est
+               réellement traduite (sinon la page répondrait 301 vers le FR). */
+            traductions[l] = loc.translatedAt ? (loc.slug || c.slug) : null;
           }
+          if (c.name && c.slug) liens.set(normaliser(c.name), { slug: c.slug, traductions });
         }
       }
     } catch (err) {
@@ -88,7 +92,7 @@ async function chargerCache() {
  */
 async function traduire(nomFr, langue) {
   const brut = String(nomFr || '').trim();
-  if (!brut || langue !== 'de') return brut;
+  if (!brut || !langues.estCalque(langue)) return brut;
 
   const table = (await chargerCache()).get(langue);
   if (!table || !table.size) return brut;
@@ -130,7 +134,8 @@ async function lienCategorie(nomFr, langue) {
   for (const candidat of candidats) {
     const fiche = table.get(normaliser(candidat));
     if (!fiche) continue;
-    if (langue === 'de' && fiche.deTraduite) return '/de/categorie/' + encodeURIComponent(fiche.slugDe);
+    const slugTraduit = langues.estCalque(langue) && fiche.traductions ? fiche.traductions[langue] : null;
+    if (slugTraduit) return langues.prefixe(langue) + '/categorie/' + encodeURIComponent(slugTraduit);
     return '/categorie/' + encodeURIComponent(fiche.slug);
   }
   return '';
