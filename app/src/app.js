@@ -223,8 +223,27 @@ app.use(helmet({
         "https://www.googletagmanager.com",
         "https://*.g.doubleclick.net",
         "https://*.googleadservices.com",
+        // Balise Google Ads (conversions, remarketing, liaison des conversions) :
+        // domaines demandés par Google pour connect-src
+        // (developers.google.com/tag-platform/security/guides/csp, section « Google Ads »).
+        // Sans eux, les mesures partaient bloquées après l'accord du bandeau
+        // cookies (vu le 30/11/2026 : ad.doubleclick.net/ccm/s/collect refusé).
+        "https://ad.doubleclick.net",
+        "https://pagead2.googlesyndication.com",
         "https://www.google.com",
+        // www.google.<pays> : Google choisit le pays du visiteur ; on garde les
+        // pays où l'on livre (config/shippingZones.js), outre-mer compris (.fr).
         "https://www.google.fr",
+        "https://www.google.be",
+        "https://www.google.de",
+        "https://www.google.es",
+        "https://www.google.it",
+        "https://www.google.pt",
+        "https://www.google.nl",
+        "https://www.google.lu",
+        "https://www.google.ch",
+        "https://www.google.at",
+        "https://www.google.ie",
         "https://*.mollie.com",
         "https://*.scalapay.com",
         "https://getcomptoir.fr",
@@ -514,6 +533,9 @@ app.get('/sitemap-vehicles.xml', seoController.getSitemapVehicles);
 app.get('/sitemap-references.xml', seoController.getSitemapReferences);
 app.get('/sitemap-blog.xml', seoController.getSitemapBlog);
 app.get('/sitemap-blog-de.xml', seoController.getSitemapBlogDe);
+/* Pages allemandes remises dans Google (keep-de.txt) : servi seulement quand
+   la famille « de » de SEO_PRUNE retire le reste de la couche allemande. */
+app.get('/sitemap-de-selection.xml', seoController.getSitemapDeSelection);
 /* Sitemaps de retrait (plan de reprise SEO, action A5.6) : ils n'existent que
    pendant les huit semaines qui suivent l'allumage d'une famille de SEO_PRUNE ;
    sinon la requête continue son chemin jusqu'au 404, comme avant. */
@@ -616,6 +638,7 @@ function _safeMtime(relPath) {
 }
 const ASSET_VERSIONS = {
   mainCss: _safeMtime('css/styles.css'),
+  suiviJs: _safeMtime('js/suivi-complet.js'),
   adminCss: _safeMtime('admin/style.css'),
   adminCommandesCss: _safeMtime('admin/commandes.css'),
   adminCommandesJs: _safeMtime('js/admin-commandes.js'),
@@ -662,6 +685,11 @@ app.use((req, res, next) => {
      sur les pages véhicule, et une seule d'entre elles laissée en place
      promettrait un moyen de paiement qui n'existe plus au moment de payer. */
   res.locals.scalapayActif = require('./services/scalapay').estActif();
+  /* Popup « code promo » (partials/exit-intent.ejs) : RETIRÉ DE TOUT LE SITE
+     le 30/11/2026 sur décision de Killian (il faisait fuir les clients).
+     `POPUP_SORTIE_ENABLED=on` sur Render le remet, sans redéploiement — mais
+     jamais sur les landings de devis, exclues dans le partiel lui-même. */
+  res.locals.popupSortieActif = String(process.env.POPUP_SORTIE_ENABLED || '').trim().toLowerCase() === 'on';
   next();
 });
 
@@ -785,6 +813,31 @@ app.use(express.static(path.join(__dirname, '..', 'public'), staticOptions));
 // SAV : exposition statique des PDF de rapports et docs uploadés
 app.use('/uploads/sav-reports', express.static(path.join(__dirname, '..', '..', 'uploads', 'sav-reports')));
 app.use('/uploads/sav', express.static(path.join(__dirname, '..', '..', 'uploads', 'sav')));
+
+/* Suivi des visiteurs (services/suiviComplet.js, back-office → « Suivi des
+   visiteurs »). Sans SUIVI_COMPLET : rien n'est monté, aucun cookie ni script.
+   En ligne (SUIVI_COMPLET=accord, render.yaml) : seulement les visiteurs qui
+   acceptent « Mesure d'audience » dans le bandeau cookies (sans le texte
+   tapé), et les navigateurs testeurs. Après les fichiers statiques (qui ne
+   sont donc pas notés), avec son propre limiteur. Corps lu en octets : texte
+   JSON, ou gzip avec ?z=1 — express.json ne le touche pas. */
+const suiviComplet = require('./services/suiviComplet');
+app.locals.suiviCompletActif = suiviComplet.estActif();
+app.locals.suiviCompletMode = suiviComplet.mode();
+app.locals.suiviRetentionJours = Number(process.env.SUIVI_RETENTION_JOURS) || 30;
+if (suiviComplet.estActif()) {
+  const suiviCompletController = require('./controllers/suiviCompletController');
+  const limiteurSuivi = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false });
+  app.get('/suivi/rrweb.js', suiviCompletController.getRrweb);
+  app.get('/suivi/testeur/:cle', limiteurSuivi, suiviCompletController.getDevenirTesteur);
+  app.get('/suivi/arreter', suiviCompletController.getArreterTesteur);
+  app.post('/api/suivi/collect', limiteurSuivi, express.raw({ type: () => true, limit: isProd ? '5mb' : '30mb' }), suiviCompletController.postCollecte);
+  app.use(suiviComplet.middleware);
+  if (process.env.NODE_ENV !== 'test') {
+    const qui = { tous: 'tous les visiteurs', testeurs: 'navigateurs testeurs seulement', accord: 'visiteurs qui acceptent la mesure d’audience, et testeurs' }[suiviComplet.mode()];
+    console.log(`[suivi] Suivi des visiteurs ACTIF (${qui}) — /admin/suivi`);
+  }
+}
 
 // ── Anti-scraping : limiteur de débit du site public ───────────────────────
 // Garde-fou anti-flood/abus par IP. Les assets statiques ci-dessus ne comptent

@@ -169,14 +169,124 @@ function resolveArticleParts(sku, priceRaw, label, articles, baseUrl) {
   return { name, url, priceStr };
 }
 
-/* Rendu texte brut (WhatsApp, version texte de l'email, dégradé SMS sans URL). */
+/* Rendu texte brut (WhatsApp, version texte de l'email, dégradé SMS sans URL).
+   Les liens [texte](https://…) deviennent « texte (https://…) » quand l'URL est
+   permise. En SMS (includeUrl: false) on les laisse tels quels : le garde-fou
+   anti-lien du SMS les refuse avec un message clair, plutôt que d'envoyer un
+   « cliquez ici » privé de son lien. */
 function replaceArticleTokensPlain(text, articles, baseUrl, opts) {
   if (typeof text !== 'string' || !text) return text || '';
   const includeUrl = !opts || opts.includeUrl !== false;
-  return text.replace(ARTICLE_TOKEN_RE, (match, sku, priceRaw, label) => {
+  const sansJetons = text.replace(ARTICLE_TOKEN_RE, (match, sku, priceRaw, label) => {
     const { name, url, priceStr } = resolveArticleParts(sku, priceRaw, label, articles, baseUrl);
     return url && includeUrl ? `${name}${priceStr} : ${url}` : `${name}${priceStr}`;
   });
+  return includeUrl ? liensEnTexte(balisesEnMarkdown(sansJetons)) : sansJetons;
+}
+
+/* ──────────────────────────────────────────────────────────────────────── */
+/*  LIENS DANS LE CORPS DU MESSAGE                                          */
+/*                                                                          */
+/*  Le commercial écrit du texte, pas du HTML. Deux écritures donnent un    */
+/*  lien cliquable :                                                        */
+/*   - [Boîte de transfert ATC45L](https://autoliva.com/product/…/)         */
+/*     → le nom souligné et cliquable (c'est ce qu'insère « Ajouter un      */
+/*       article », suivi du prix) ;                                        */
+/*   - une adresse seule https://… → cliquable, le texte = l'adresse.        */
+/*                                                                          */
+/*  Sécurité : tout le corps est ÉCHAPPÉ d'abord, les liens sont posés      */
+/*  ensuite sur le texte échappé. Seuls http et https sont reconnus :       */
+/*  javascript:, data:, mailto: & co restent du texte inerte. Une balise    */
+/*  <script> s'affiche comme du texte, elle ne s'exécute jamais.            */
+/*                                                                          */
+/*  Le style est en ligne (couleur + soulignement) : Gmail retire les       */
+/*  <style>, Outlook ignore les classes. Pas de suivi des clics.            */
+/* ──────────────────────────────────────────────────────────────────────── */
+const STYLE_LIEN = 'color:#1a56db;text-decoration:underline;';
+
+/* Sur du texte DÉJÀ échappé : « & » n'y existe plus que sous forme d'entité.
+   On n'accepte dans une URL que « &amp; » (vrai « & » d'une query string) :
+   « &quot; », « &#039; », « &lt; »… marquent la fin de l'adresse, ce qui
+   empêche une guillemet d'en sortir. Les parenthèses ne sont pas admises dans
+   l'URL d'un lien [texte](…) : elles fermeraient le lien au mauvais endroit. */
+const LIENS_ECHAPPES_RE = /\[([^\]\n]{1,300})\]\((https?:\/\/(?:&amp;|[^\s()&\u0000])+)\)|(https?:\/\/(?:&amp;|[^\s&\u0000])+)/gi;
+
+/* « Voir https://autoliva.com/x. » : le point final n'appartient pas à
+   l'adresse. Une parenthèse fermante non plus, sauf si l'adresse en ouvre une. */
+function separerPonctuationFinale(url) {
+  let fin = '';
+  let u = url;
+  for (;;) {
+    const c = u.slice(-1);
+    const parenSurnumeraire = c === ')' && (u.split('(').length < u.split(')').length);
+    if (!c || !('.,;:!?]'.includes(c) || parenSurnumeraire)) break;
+    fin = c + fin;
+    u = u.slice(0, -1);
+  }
+  return [u, fin];
+}
+
+function lienHtml(urlEchappee, texteEchappe) {
+  return `<a href="${urlEchappee}" style="${STYLE_LIEN}">${texteEchappe}</a>`;
+}
+
+/** Pose les liens sur un texte déjà échappé par escapeHtml(). */
+function lierTexteEchappe(html) {
+  return String(html || '').replace(LIENS_ECHAPPES_RE, (m, libelle, urlLien, urlSeule) => {
+    if (urlLien) return lienHtml(urlLien, libelle.trim() || urlLien);
+    const [url, fin] = separerPonctuationFinale(urlSeule);
+    if (!/^https?:\/\/[^/?#]/i.test(url)) return m;
+    return lienHtml(url, url) + fin;
+  });
+}
+
+/* Libellé d'un lien [libellé](…) : pas de crochets (ils fermeraient le lien),
+   pas de saut de ligne. */
+function libelleLien(s) {
+  return String(s || '').replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/* Une balise <a href="https://…">texte</a> tapée ou collée dans le corps
+   s'affichait telle quelle chez le client. On la convertit en [texte](…) :
+   même rendu qu'un lien du composeur, mêmes règles (http/https seulement,
+   texte simple — une balise imbriquée ou un href javascript: n'est pas
+   reconnu et reste du texte échappé). */
+const BALISE_A_RE = /<a\s+[^>]*?href\s*=\s*(["'])(https?:\/\/[^"'\s<>]+)\1[^>]*>([^<]{1,300})<\/a\s*>/gi;
+function balisesEnMarkdown(text) {
+  return String(text || '').replace(BALISE_A_RE, (m, q, url, texte) => {
+    const libelle = libelleLien(texte);
+    return libelle ? `[${libelle}](${url})` : url;
+  });
+}
+
+/* Jetons [[article|…]] des anciens brouillons → [Nom](url) (prix), pour qu'ils
+   passent par le même chemin que les liens du composeur. */
+function jetonsEnMarkdown(text, articles, baseUrl) {
+  return String(text || '').replace(ARTICLE_TOKEN_RE, (match, sku, priceRaw, label) => {
+    const { name, url, priceStr } = resolveArticleParts(sku, priceRaw, label, articles, baseUrl);
+    const libelle = libelleLien(name) || 'la pièce';
+    return url ? `[${libelle}](${url})${priceStr}` : `${libelle}${priceStr}`;
+  });
+}
+
+/** Version texte : [texte](https://…) → « texte (https://…) ». */
+function liensEnTexte(text) {
+  return String(text || '').replace(/\[([^\]\n]{1,300})\]\((https?:\/\/[^\s()]+)\)/gi,
+    (m, libelle, url) => `${libelle.trim() || url} (${url})`);
+}
+
+/**
+ * Corps du message → HTML sûr, avec liens cliquables et sauts de ligne.
+ * Seul point d'entrée pour l'envoi ET l'aperçu (renderEmailHtml).
+ */
+function corpsEnHtml(body, { articles, baseUrl } = {}) {
+  const markdown = jetonsEnMarkdown(balisesEnMarkdown(body), articles, baseUrl);
+  return lierTexteEchappe(escapeHtml(markdown)).replace(/\r?\n/g, '<br/>');
+}
+
+/** Corps du message → texte brut de l'email (multipart/alternative). */
+function corpsEnTexte(body, { articles, baseUrl } = {}) {
+  return liensEnTexte(jetonsEnMarkdown(balisesEnMarkdown(body), articles, baseUrl));
 }
 
 /* ──────────────────────────────────────────────────────────────────────── */
@@ -394,22 +504,7 @@ const SMS_TEMPLATES = [
  * humain — pas un call-to-action de newsletter.
  */
 function renderEmailHtml({ subject, body, vars, ctaUrl, articles, baseUrl }) {
-  /* Les articles insérés deviennent des liens texte inline. On remplace chaque
-     token par une sentinelle AVANT d'échapper le corps (pour que le nom du
-     produit soit échappé par nous, pas par l'échappeur du corps), puis on
-     réinjecte le <a> après échappement. */
-  const linkFrags = [];
-  const preBody = String(body || '').replace(ARTICLE_TOKEN_RE, (match, sku, priceRaw, label) => {
-    const { name, url, priceStr } = resolveArticleParts(sku, priceRaw, label, articles, baseUrl);
-    const frag = url
-      ? `<a href="${escapeHtml(url)}" style="color:#1a56db;text-decoration:underline;">${escapeHtml(name)}</a>${escapeHtml(priceStr)}`
-      : `${escapeHtml(name)}${escapeHtml(priceStr)}`;
-    linkFrags.push(frag);
-    return ` A${linkFrags.length - 1} `;
-  });
-  const safeBody = escapeHtml(preBody)
-    .replace(/\r?\n/g, '<br/>')
-    .replace(/ A(\d+) /g, (m, i) => linkFrags[Number(i)] || '');
+  const safeBody = corpsEnHtml(body, { articles, baseUrl });
   const greeting = vars.prenom && vars.prenom !== 'Bonjour' ? `Bonjour ${escapeHtml(vars.prenom)},` : 'Bonjour,';
   const senderName = escapeHtml(vars.nom_commercial || ('L’équipe ' + brand.NAME));
   const logoUrl = escapeHtml((brand.SITE_URL || '') + (brand.LOGO_URL || ''));
@@ -420,7 +515,7 @@ function renderEmailHtml({ subject, body, vars, ctaUrl, articles, baseUrl }) {
   const RED = '#E10613';
 
   const ctaBlock = ctaUrl
-    ? `<p style="margin:16px 0;">Reprendre votre commande : <a href="${escapeHtml(ctaUrl)}" style="color:#1a56db;">${escapeHtml(ctaUrl)}</a></p>`
+    ? `<p style="margin:16px 0;">Reprendre votre commande : ${lienHtml(escapeHtml(ctaUrl), escapeHtml(ctaUrl))}</p>`
     : '';
 
   const contactParts = [];
@@ -458,7 +553,7 @@ function renderEmailHtml({ subject, body, vars, ctaUrl, articles, baseUrl }) {
 }
 
 function renderEmailText({ body, vars, articles, baseUrl }) {
-  const resolvedBody = replaceArticleTokensPlain(body || '', articles, baseUrl);
+  const resolvedBody = corpsEnTexte(body || '', { articles, baseUrl });
   const greeting = vars.prenom && vars.prenom !== 'Bonjour' ? `Bonjour ${vars.prenom},` : 'Bonjour,';
   const lines = [
     greeting,
@@ -489,4 +584,6 @@ module.exports = {
   getBaseUrl,
   extractArticleSkus,
   replaceArticleTokensPlain,
+  corpsEnHtml,
+  corpsEnTexte,
 };

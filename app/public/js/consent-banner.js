@@ -53,6 +53,11 @@
       ad_personalization: state.ads ? 'granted' : 'denied',
       analytics_storage: state.analytics ? 'granted' : 'denied'
     });
+    // Annonce le choix aux scripts de la page (suivi des visiteurs :
+    // démarre dès l'accord, s'arrête si l'accord est retiré).
+    try {
+      document.dispatchEvent(new CustomEvent('cpf:consent', { detail: { analytics: !!state.analytics, ads: !!state.ads } }));
+    } catch (e) {}
     window.dataLayer.push({
       event: 'cpf_consent_update',
       cpf_consent: {

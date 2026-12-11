@@ -735,28 +735,47 @@ test('politique d’indexation servie par l’application (plan SEO A5)', async 
 
   /* ── de ───────────────────────────────────────────────────────────────── */
 
-  await t.test('de : toute la couche allemande sort de Google et reste en ligne ; plus de hreflang de, le sélecteur reste', async () => {
+  await t.test('de : la couche allemande sort de Google et reste en ligne ; plus de hreflang de, le sélecteur reste', async () => {
     activer('de');
-    /* Les 13 pages statiques de noindex-de.txt ont chacune leur gabarit : les
-       index (/de/produits, /de/categorie, /de/legal) comme les pages. */
-    for (const chemin of ['/de', '/de/blog', `/de/blog/${S.K_DQ200}`, urlDe(DQ200), '/de/categorie/motoren', '/de/contact', '/de/devis', '/de/legal/cgv', '/de/produits', '/de/categorie', '/de/legal']) {
+    /* Les pages statiques de noindex-de.txt ont chacune leur gabarit : les
+       index (/de/produits, /de/legal) comme les pages. L'accueil, le sommaire
+       des catégories et la fiche DQ200 font partie de la sélection remise dans
+       Google (keep-de.txt) : test suivant. */
+    for (const chemin of ['/de/blog', `/de/blog/${S.K_DQ200}`, urlDe(ALV_BX), urlDe(TRANSFERT), '/de/categorie/motoren', '/de/contact', '/de/devis', '/de/legal/cgv', '/de/produits', '/de/legal']) {
       estNoindex(await get(chemin), chemin);
     }
-    /* Fiche française : fr et x-default (français), plus de de ; le sélecteur
-       FR/DE de l'en-tête et la suggestion de langue gardent le lien allemand. */
-    const fr = await get(urlFr(DQ200), { entetes: { 'Accept-Language': 'de-DE,de;q=0.9' } });
-    estIndexable(fr, 'fiche DQ200 française');
-    assert.deepEqual(alternates(fr.corps), [['fr', `${base}${urlFr(DQ200)}`], ['x-default', `${base}${urlFr(DQ200)}`]]);
-    const versDe = `${base}${urlDe(DQ200)}`;
+    /* Fiche française hors sélection : fr et x-default (français), plus de de ;
+       le sélecteur FR/DE de l'en-tête et la suggestion de langue gardent le
+       lien allemand. */
+    const fr = await get(urlFr(ALV_BX), { entetes: { 'Accept-Language': 'de-DE,de;q=0.9' } });
+    estIndexable(fr, 'fiche ALV-BX française');
+    assert.deepEqual(alternates(fr.corps), [['fr', `${base}${urlFr(ALV_BX)}`], ['x-default', `${base}${urlFr(ALV_BX)}`]]);
+    const versDe = `${base}${urlDe(ALV_BX)}`;
     assert.ok(new RegExp(`href="${versDe.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}" hreflang="de"`).test(fr.corps), 'le sélecteur FR/DE mène toujours à la page allemande');
     assert.ok(/id="lang-suggest-go" href="[^"]*\/de\/produits\//.test(fr.corps), 'la suggestion de langue propose toujours l’allemand');
     const article = await get(`/blog/${S.K_DQ200}`);
     assert.deepEqual(alternates(article.corps).map(([l]) => l), ['fr', 'x-default']);
     assert.ok(liens(article.corps).includes(`${base}/de/blog/${S.K_DQ200}`), 'le sélecteur de l’article mène à sa version allemande');
-    const accueil = await get('/');
-    assert.ok(!alternates(accueil.corps).some(([l]) => l === 'de'), 'accueil : plus de hreflang de');
     activer('');
-    assert.ok(alternates((await get(urlFr(DQ200))).corps).some(([l]) => l === 'de'), 'famille coupée : le hreflang de revient');
+    assert.ok(alternates((await get(urlFr(ALV_BX))).corps).some(([l]) => l === 'de'), 'famille coupée : le hreflang de revient');
+  });
+
+  await t.test('de : la sélection de keep-de.txt reste dans Google, sa paire hreflang FR/DE reste réciproque', async () => {
+    activer('de');
+    for (const chemin of ['/de', '/de/categorie', urlDe(DQ200)]) estIndexable(await get(chemin), chemin);
+    /* Fiche gardée : la page allemande et la française s'annoncent l'une l'autre. */
+    const de = await get(urlDe(DQ200));
+    const altDe = alternates(de.corps).map(([l, h]) => `${l} ${h.replace(base, '')}`);
+    assert.ok(altDe.includes(`fr ${urlFr(DQ200)}`) && altDe.includes(`de ${urlDe(DQ200)}`), `page allemande gardée : ${altDe.join(' | ')}`);
+    const fr = await get(urlFr(DQ200));
+    estIndexable(fr, 'fiche DQ200 française');
+    assert.ok(alternates(fr.corps).some(([l, h]) => l === 'de' && h === `${base}${urlDe(DQ200)}`), 'la fiche française annonce sa jumelle allemande gardée');
+    /* Accueil : l'allemand est gardé, le hreflang de reste. */
+    const accueil = await get('/');
+    assert.ok(alternates(accueil.corps).some(([l]) => l === 'de'), 'accueil : hreflang de gardé');
+    /* La page allemande gardée : tableau des véhicules en allemand. */
+    assert.ok(!/\d ch\b|boîte automatique|selon version/.test(de.corps), 'plus de français dans le tableau des véhicules');
+    activer('');
   });
 
   /* ── products ─────────────────────────────────────────────────────────── */
@@ -908,13 +927,28 @@ test('politique d’indexation servie par l’application (plan SEO A5)', async 
     }
     assert.ok(index.includes('sitemap-retraits-de.xml') && robots.includes('sitemap-retraits-de.xml'));
     const retraits = entrees((await get('/sitemap-retraits-de.xml')).corps);
-    for (const u of ['/de', '/de/blog', '/de/legal/cgv', '/de/categorie/motoren', urlDe(DQ200), `/de/blog/${S.K_DQ200}`]) {
+    for (const u of ['/de/blog', '/de/legal/cgv', '/de/categorie/motoren', urlDe(ALV_BX), `/de/blog/${S.K_DQ200}`]) {
       assert.equal(retraits.get(u), bascule, `retraits-de : ${u}`);
     }
+    /* La sélection de keep-de.txt ne sort pas : elle a son propre sitemap. */
+    for (const u of ['/de', '/de/categorie', urlDe(DQ200)]) assert.ok(!retraits.has(u), `retraits-de ne doit pas citer ${u}`);
+    assert.ok(!entrees((await get('/sitemap-products-de.xml')).corps).has(urlDe(DQ200)), 'sitemap-products-de retiré : sans la fiche gardée');
+    assert.ok(index.includes('sitemap-de-selection.xml') && robots.includes('sitemap-de-selection.xml'), 'sitemap-de-selection annoncé');
+    const selection = entrees((await get('/sitemap-de-selection.xml')).corps);
+    assert.ok(selection.has('/de/') && selection.has('/de/categorie'), 'accueil (canonique /de/) et sommaire');
+    assert.ok(selection.has(urlDe(DQ200)), 'fiche gardée et traduite');
+    for (const p of [ALV_BX, ASY, DM, TRANSFERT]) assert.ok(!selection.has(urlDe(p)), `${p.sku} : hors sélection`);
+    assert.ok(!selection.has('/de/categorie/motoren'), 'catégorie hors sélection');
+
     activer('de', { de: jour(-60) });
     for (const e of ['sitemap-categories-de.xml', 'sitemap-products-de.xml', 'sitemap-blog-de.xml', 'sitemap-retraits-de.xml']) {
       assert.equal((await get(`/${e}`)).status, 404, `${e} : 404 après huit semaines`);
     }
+    /* La sélection, elle, ne vit pas huit semaines : tant que « de » est allumée. */
+    assert.equal((await get('/sitemap-de-selection.xml')).status, 200, 'sitemap-de-selection reste servi');
+    activer('');
+    assert.equal((await get('/sitemap-de-selection.xml')).status, 404, 'famille coupée : les sitemaps allemands complets reprennent la main');
+    assert.ok(!(await get('/sitemap.xml')).corps.includes('sitemap-de-selection.xml'));
   });
 
   await t.test('flux Merchant : toutes les familles allumées, les flux ne bougent pas (français et allemand)', async () => {

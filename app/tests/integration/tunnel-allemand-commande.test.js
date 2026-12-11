@@ -250,13 +250,22 @@ test('parcours allemand de bout en bout (application réelle)', async (t) => {
       assert.equal(langueHtml((await nav('/panier')).html), 'de', `${url} a remis la session en français`);
     }
 
-    /* Page légale sans version allemande : même règle. C'est le lien « AGB »
-       obligatoire, juste au-dessus du bouton de commande. */
+    /* Les AGB existent en allemand (src/content/legal-de, 30/11/2026) : c'est
+       le lien « AGB » obligatoire, juste au-dessus du bouton de commande. Les
+       ouvrir ne doit pas remettre la commande en français. */
     const cgv = await nav('/de/legal/cgv');
-    assert.equal(cgv.status, 301);
-    assert.equal(cgv.location, '/legal/cgv?lang=de');
-    await nav(cgv.location);
+    assert.equal(cgv.status, 200);
+    assert.equal(langueHtml(cgv.html), 'de');
+    assert.ok(cgv.html.includes('Widerrufsbelehrung'), 'AGB allemandes sans Widerrufsbelehrung');
     assert.equal(langueHtml((await nav('/panier')).html), 'de', 'ouvrir les AGB a remis la commande en français');
+
+    /* Page légale sans version allemande : redirection vers le français, sans
+       perdre la langue. */
+    const cookies = await nav('/de/legal/cookies');
+    assert.equal(cookies.status, 301);
+    assert.equal(cookies.location, '/legal/cookies?lang=de');
+    await nav(cookies.location);
+    assert.equal(langueHtml((await nav('/panier')).html), 'de', 'ouvrir une page légale française a remis la commande en français');
 
     /* Pages françaises sans équivalent allemand, liées depuis le bandeau de
        sécurité (toutes les pages, tunnel compris) et depuis le bouton SAV

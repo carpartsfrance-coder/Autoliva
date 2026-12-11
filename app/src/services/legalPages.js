@@ -1,4 +1,5 @@
 const LegalPage = require('../models/LegalPage');
+const legalPagesDe = require('./legalPagesDe');
 
 function getTrimmedString(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -196,6 +197,21 @@ async function getLegalPageBySlug({ slug, dbConnected, includeUnpublished = fals
   if (!key) return null;
 
   if (!dbConnected) {
+    /* Base indisponible : le texte allemand du dépôt reste servable. */
+    const depotSeul = lang === 'de' ? legalPagesDe.texteDe(key) : null;
+    if (depotSeul) {
+      return {
+        slug: key,
+        title: depotSeul.title,
+        content: depotSeul.content,
+        contentHtml: renderContentHtml(depotSeul.content),
+        isPublished: true,
+        sortOrder: 0,
+        updatedAt: depotSeul.updatedAt,
+        deTraduite: true,
+        provisoire: false,
+      };
+    }
     return getDefaultLegalPage(key);
   }
 
@@ -205,8 +221,11 @@ async function getLegalPageBySlug({ slug, dbConnected, includeUnpublished = fals
   if (!page) return null;
   if (!includeUnpublished && page.isPublished === false) return null;
 
-  const de = (page.localizations && page.localizations.de) || {};
-  const deTraduite = Boolean(de.translatedAt && String(de.content || '').trim());
+  /* Le texte allemand relu du dépôt (src/content/legal-de) passe devant la
+     traduction automatique stockée en base : voir services/legalPagesDe.js. */
+  const depot = legalPagesDe.texteDe(page.slug);
+  const de = depot || (page.localizations && page.localizations.de) || {};
+  const deTraduite = Boolean(depot || (de.translatedAt && String(de.content || '').trim()));
   /* Anglais : traduit ET relu. Des CGV ou un droit de rétractation adressés à
      un client britannique relèvent du droit anglais (Consumer Contracts
      Regulations 2013) ; une traduction machine non validée ne doit jamais
@@ -226,7 +245,7 @@ async function getLegalPageBySlug({ slug, dbConnected, includeUnpublished = fals
     contentHtml: renderContentHtml(contenu),
     isPublished: page.isPublished !== false,
     sortOrder: Number.isFinite(page.sortOrder) ? page.sortOrder : 0,
-    updatedAt: page.updatedAt || null,
+    updatedAt: (lang === 'de' && servirDe && depot) ? depot.updatedAt : (page.updatedAt || null),
     deTraduite,
     traductions,
     /* Jugé sur le texte FRANÇAIS, qui fait foi : sa traduction n'en est

@@ -18,7 +18,8 @@
  * D'où l'exigence de DEUX signaux concordants, validée sur les 3 027 leads
  * existants : 72/72 spams détectés, 0 faux positif sur 2 955 leads légitimes.
  *
- * Ces tests figent ce compromis. Un seul signal ne doit JAMAIS suffire.
+ * Ces tests figent ce compromis. Un seul signal ne doit JAMAIS suffire —
+ * sauf un lien dans le nom (12/2026) : personne ne s'appelle « https://… ».
  */
 
 const test = require('node:test');
@@ -67,7 +68,7 @@ test('le robot observé en production est écarté', async (t) => {
   });
 });
 
-test('un seul signal ne suffit JAMAIS à écarter quelqu’un', async (t) => {
+test('un seul signal ne suffit JAMAIS à écarter quelqu’un (hors lien dans le nom)', async (t) => {
   /* C'est la garantie qui protège les vrais clients. Chaque cas ci-dessous a
      été relevé dans la base de production. */
 
@@ -133,5 +134,64 @@ test('un client français typique ne déclenche aucun signal', async (t) => {
     /* Certains parcours ne demandent qu'un e-mail (popup de sortie). */
     assert.deepEqual(filtre.signaux({ email: 'a@b.fr', hasFormTimestamp: true }), []);
     assert.deepEqual(filtre.signaux({}), []);
+  });
+});
+
+/* ── Troisième robot (06/12/2026) : le lien dans le nom ─────────────────────
+ * 72 faux contacts en 18 heures, un toutes les deux minutes. Gabarit relevé
+ * en production : la phrase d'appât, lien compris, dans le prénom ET le nom,
+ * recopiée en message. Un téléphone qui a l'air français, le formulaire bien
+ * affiché : il ne réunissait qu'un signal et passait. */
+const ROBOT_LIEN = {
+  firstName: 'Sofia_plus started a chat: https://share.google/vyq6bucQpsayv2ACg',
+  lastName: 'Sofia_plus started a chat: https://share.google/vyq6bucQpsayv2ACg',
+  phone: '0612345678',
+  message: 'Sofia_plus started a chat: https://share.google/vyq6bucQpsayv2ACg',
+  vehicle: '',
+  plate: '',
+  ref: '',
+  hasFormTimestamp: true,
+};
+
+test('le robot au lien dans le nom est écarté', async (t) => {
+  await t.test('son gabarit exact', () => {
+    assert.ok(filtre.signaux(ROBOT_LIEN).includes('lien_dans_le_nom'));
+    assert.equal(filtre.estSpam(ROBOT_LIEN), true);
+  });
+
+  await t.test('même seul, sans aucun autre signal', () => {
+    /* Message long, véhicule renseigné : seul le nom le trahit. */
+    const c = { ...ROBOT_LIEN, vehicle: 'Audi A4', message: 'x'.repeat(120) };
+    assert.deepEqual(filtre.signaux(c), ['lien_dans_le_nom']);
+    assert.equal(filtre.estSpam(c), true);
+  });
+
+  await t.test('ses variantes de phrase et de lien', () => {
+    for (const nom of [
+      '(1) Message from @sofia_99: https://share.google/uWPoAAc1SjVNJFP2o',
+      '@sofia.online is typing... https://share.google/ir0Nn3et917EZG6Y2',
+      'New message :https://autoliva.com/contact:',
+      'Chat waiting: @sofi_sky share.google/B7MnGuceSn8rsc23p',
+      'Voir www.exemple.com',
+    ]) {
+      assert.equal(filtre.estSpam({ ...ROBOT_LIEN, firstName: nom, lastName: '' }), true, nom);
+    }
+  });
+
+  await t.test('un lien dans le MESSAGE d’un vrai client ne compte pas', () => {
+    /* Un client colle volontiers le lien d'une annonce ou d'une photo. */
+    const c = {
+      firstName: 'Didier', lastName: 'Franck', phone: '0784279293', vehicle: 'Audi A4 B8',
+      message: 'Bonjour, la boîte de cette annonce irait-elle sur mon A4 ? https://www.leboncoin.fr/ad/123456',
+      hasFormTimestamp: true,
+    };
+    assert.deepEqual(filtre.signaux(c), []);
+    assert.equal(filtre.estSpam(c), false);
+  });
+
+  await t.test('les noms ordinaires, même avec point ou tiret, passent', () => {
+    for (const [p, n] of [['Jean-Pierre', 'Dussaussois'], ['J.P.', 'Martin'], ['Anne', "D'Arc"], ['mr', 'achour'], ['Garage', 'Auto 2000 S.A.R.L.']]) {
+      assert.equal(filtre.lienDansLeNom(p, n), false, p + ' ' + n);
+    }
   });
 });

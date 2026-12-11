@@ -88,30 +88,64 @@ const VARIANTS = {
     path: RECOND_PATH,
     view: 'moteur-occasion/index',
     conditionLabel: 'Moteur reconditionné',
-    title: `Moteur reconditionné, comme neuf, garantie 1 an — ${brand.NAME}`,
+    title: `Moteur reconditionné en échange standard, garanti 1 an — ${brand.NAME}`,
     metaDescription:
-      "Moteurs reconditionnés essence et diesel : pièces d'usure remplacées, contrôles compression & endoscopie, garantie 1 an. Devis personnalisé sous 24h, livraison partout en Europe.",
-    jsonLdServiceType: 'Vente de moteurs reconditionnés garantis 1 an',
+      'Moteurs reconditionnés en échange standard : moteur remis à neuf, prêt à monter, garanti 1 an. Livraison en 5 à 10 jours selon le moteur, sur palette ou en caisse. Devis gratuit.',
+    jsonLdServiceType: 'Vente de moteurs reconditionnés en échange standard, garantis 1 an',
     jsonLdDescription:
-      "Moteurs reconditionnés essence et diesel : remise à neuf (pièces d'usure remplacées), contrôles compression et endoscopie, garantie 1 an. Devis personnalisé sous 24h.",
+      'Moteurs reconditionnés en échange standard : moteur remis à neuf par notre atelier partenaire, prêt à monter, garanti 1 an. Livraison en 5 à 10 jours selon le moteur. Ancien moteur repris contre consigne.',
     copy: {
       formAction: '/moteurs-reconditionnes/devis',
       funnelName: 'moteur-reconditionne',
       showStateField: false,
-      eyebrow: 'Moteurs reconditionnés premium',
-      h1Html: 'Des moteurs reconditionnés,<br>comme neufs,<br><span class="text-brand-red">garantis 1 an.</span>',
-      sub: "Pièces d'usure remplacées, contrôlés et testés, prêts à rouler — expédiés rapidement partout en Europe.",
+      eyebrow: 'Moteurs reconditionnés · échange standard',
+      h1Html: 'Moteurs reconditionnés,<br>garantis 1 an,<br><span class="text-brand-red">prêts à monter.</span>',
+      sub: 'En échange standard : vous recevez un moteur déjà remis à neuf, prêt à monter, et vous nous renvoyez votre ancien moteur.',
       warrantyLabel: 'Garantie 1 an',
-      qualitySubtitle: 'Une remise à neuf en 7 étapes, pour une fiabilité maximale.',
-      steps: [
-        { n: '01', icon: 'doc', title: 'Identification', desc: 'Vérification de la référence et compatibilité' },
-        { n: '02', icon: 'wrench', title: 'Démontage complet', desc: 'Dépose intégrale du moteur par nos experts' },
-        { n: '03', icon: 'clean', title: 'Nettoyage & contrôle', desc: 'Dégraissage et métrologie des pièces' },
-        { n: '04', icon: 'gear', title: 'Remise à neuf', desc: "Rectification + remplacement des pièces d'usure", highlight: true },
-        { n: '05', icon: 'cog', title: 'Remontage', desc: 'Remontage aux couples constructeur' },
-        { n: '06', icon: 'shield', title: 'Tests & rapport', desc: 'Compression, endoscopie + attestation de conformité' },
-        { n: '07', icon: 'truck', title: 'Expédition', desc: 'Emballage sécurisé et expédition rapide' },
+      // Conditions confirmées (nov. 2026) : garantie 1 an, livraison 5 à 10 jours
+      // selon le moteur, palette ou caisse, consigne liée au retour de l'ancien moteur.
+      proofs: [
+        { title: 'Moteurs reconditionnés', desc: 'Remis à neuf, prêts à monter' },
+        { title: 'Livraison en 5 à 10 jours', desc: 'Selon le moteur, sur palette ou en caisse' },
+        { title: 'Garantie 1 an', desc: 'Sur le moteur reconditionné' },
       ],
+      qualityEyebrow: 'Échange standard',
+      qualitySubtitle: 'Votre moteur reconditionné en 7 étapes.',
+      steps: [
+        { n: '01', icon: 'doc', title: 'Identification', desc: 'Vérification de la référence avec votre plaque ou VIN' },
+        { n: '02', icon: 'shield', title: 'Devis détaillé', desc: 'Prix, transport, consigne, garantie et délai' },
+        { n: '03', icon: 'check', title: 'Commande', desc: 'Paiement par carte ou par virement' },
+        { n: '04', icon: 'gear', title: 'Remise à neuf', desc: 'Moteur reconditionné par notre atelier partenaire', highlight: true },
+        { n: '05', icon: 'truck', title: 'Expédition', desc: 'Sur palette ou en caisse, en 5 à 10 jours' },
+        { n: '06', icon: 'cog', title: 'Montage', desc: 'Par le garage de votre choix' },
+        { n: '07', icon: 'swap', title: "Retour de l'ancien moteur", desc: 'Consigne remboursée après contrôle' },
+      ],
+      // Bloc « Conditions de reprise de votre ancien moteur » sous les 7 étapes.
+      showReprise: true,
+      trust: [
+        { title: 'Garantie 1 an', desc: 'Sur le moteur reconditionné.' },
+        { title: 'Livraison en 5 à 10 jours', desc: 'Selon le moteur, sur palette ou en caisse.' },
+        { title: 'Échange standard', desc: 'Votre ancien moteur repris contre consigne.' },
+        { title: 'Service client réactif', desc: 'Une équipe à votre écoute 5j/7.' },
+      ],
+      onlyReconditioned: true,
+      enginesTitle: 'QUELQUES MOTEURS RECONDITIONNÉS LIVRÉS',
+      enginesSubtitle: 'Aperçu des moteurs reconditionnés livrés à nos clients ces derniers mois',
+      sourcingTitle: 'On trouve votre moteur reconditionné, même hors catalogue',
+      sourcingText: 'Donnez-nous votre plaque ou votre code moteur : on identifie la bonne référence et on vous envoie un devis détaillé, consigne comprise.',
+      deliveryCaption: 'Chargement atelier · livraison en 5 à 10 jours',
+      faq: [
+        { q: "Qu'est-ce qu'un moteur reconditionné en échange standard ?", a: 'Vous recevez un moteur déjà remis à neuf par notre atelier partenaire, prêt à monter. Vous nous renvoyez ensuite votre ancien moteur : une consigne est liée à ce retour.' },
+        { q: 'Quels sont les délais de livraison ?', a: 'Entre 5 et 10 jours selon le moteur, sur palette ou en caisse. Le délai exact de votre moteur est indiqué sur le devis.' },
+        { q: 'La garantie est-elle incluse ?', a: 'Oui, garantie 1 an sur le moteur reconditionné. Les conditions sont précisées sur votre devis.' },
+        { q: 'Comment fonctionne la consigne ?', a: "La consigne est liée au retour de votre ancien moteur. Son montant, le délai de retour et le remboursement sont indiqués sur votre devis. Elle est remboursée après réception et contrôle de l'ancien moteur." },
+        { q: 'Mon ancien moteur peut-il être refusé ?', a: "Oui, s'il présente un trou dans le bloc, des microfissures ou un vilebrequin cassé. La consigne n'est alors pas remboursée. Cela ne change rien à la garantie de votre moteur reconditionné." },
+        { q: 'Pouvez-vous livrer directement à mon garage ?', a: "Oui, le moteur peut être livré à l'adresse de votre choix, y compris au garage qui fera le montage." },
+        { q: 'Comment se passe le retour si besoin ?', a: 'Procédure SAV simplifiée — déclaration en ligne, prise en charge logistique et remplacement ou remboursement selon le cas.' },
+        { q: "Livrez-vous dans toute l'Europe ?", a: "Oui — France, Belgique, Luxembourg, Allemagne, Espagne, Italie et toute l'Union Européenne." },
+      ],
+      finalText: 'Demandez votre devis gratuit : notre équipe technique vous répond par mail ou par téléphone, avec le prix, la consigne et le délai de votre moteur reconditionné.',
+      finalNote: 'Devis 100 % gratuit et sans engagement',
     },
   },
 };
@@ -126,9 +160,70 @@ function generateQuoteRef() {
   return `AUT-${year}-${month}-${suffix}`;
 }
 
+/* Textes de l'accusé de réception, par type de demande. OCCASION = textes
+ * historiques (inchangés). RECOND = landing /moteurs-reconditionnes. */
+const ACK_TEXTS_OCCASION = {
+  preheader: "Retour d'un technicien sous 24h ouvrées.",
+  intro: 'Merci pour votre demande. Un technicien Autoliva va analyser votre véhicule et vous recontacter <strong>sous 24 heures ouvrées</strong>, par email ou téléphone.',
+  delayLabel: 'Délai de retour',
+  delayValue: '24h ouvrées max.',
+  trust: "Banc d'essai obligatoire · Kilométrage certifié · Garantie incluse sans franchise",
+  footer: "Autoliva — Spécialiste moteurs d'occasion testés et garantis.",
+};
+const ACK_TEXTS_RECOND = {
+  preheader: 'Un conseiller vous recontacte avec votre devis détaillé.',
+  intro: 'Merci pour votre demande. Un conseiller Autoliva vérifie la référence de votre moteur et vous recontacte <strong>par e-mail ou par téléphone</strong> avec votre devis détaillé.',
+  delayLabel: 'Livraison',
+  delayValue: '5 à 10 jours selon le moteur',
+  trust: 'Moteur reconditionné · Garantie 1 an · Livraison en 5 à 10 jours selon le moteur, sur palette ou en caisse',
+  footer: 'Autoliva — Moteurs reconditionnés en échange standard.',
+  stepsHtml: `        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">1</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Vérification de la référence.</strong> On identifie le code moteur de votre véhicule à partir de votre plaque, de votre VIN ou de votre code moteur.</p>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">2</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Devis détaillé par e-mail.</strong> Prix, transport, consigne (sur une ligne séparée), garantie de 1 an et délai de livraison.</p>
+            </td>
+          </tr>
+        </table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
+          <tr>
+            <td valign="top" width="28" style="padding-right:14px;">
+              <div style="width:24px;height:24px;border-radius:50%;background:#0f172a;color:#ffffff;text-align:center;line-height:24px;font-weight:700;font-size:12px;">3</div>
+            </td>
+            <td valign="top">
+              <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Échange standard.</strong> Vous recevez un moteur déjà remis à neuf, prêt à monter, puis vous nous renvoyez votre ancien moteur selon les modalités du devis. La consigne est remboursée après réception et contrôle.</p>
+            </td>
+          </tr>
+        </table>`,
+  text: (brandObj) => [
+    "Un conseiller vérifie la référence de votre moteur et vous recontacte par e-mail ou par téléphone avec votre devis détaillé.",
+    '',
+    'La suite :',
+    '• Vérification de la référence à partir de votre plaque, VIN ou code moteur',
+    '• Devis détaillé par e-mail : prix, transport, consigne (ligne séparée), garantie 1 an, délai',
+    "• Échange standard : vous recevez un moteur déjà remis à neuf, prêt à monter, puis vous renvoyez l'ancien moteur selon les modalités du devis",
+    '',
+    'Livraison en 5 à 10 jours selon le moteur, sur palette ou en caisse.',
+    '',
+    `Une question ? ${brandObj.PHONE_MOTEUR}`,
+  ],
+};
+
 /* Template HTML brandé pour l'accusé réception client.
  * Utilise des tables inline (compat email client maximale). */
-function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUrl, brandObj }) {
+function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUrl, brandObj, recond = false }) {
   const safeFirstName = firstName ? String(firstName).replace(/[<>&"]/g, '') : '';
   const safePlate = plate ? String(plate).replace(/[<>&"]/g, '') : '';
   const safeEngineType = engineTypeLabel || '—';
@@ -141,6 +236,10 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
   const phoneIntl = brandObj.PHONE_MOTEUR_INTL || '+33465848539';
   const phoneDisplay = brandObj.PHONE_MOTEUR || '04 65 84 85 39';
   const greeting = safeFirstName ? `Bonjour ${safeFirstName},` : 'Bonjour,';
+  // Demande venue de /moteurs-reconditionnes : textes propres au reconditionné en
+  // échange standard (garantie 1 an, livraison 5 à 10 jours, consigne). Sans
+  // `recond`, l'e-mail reste celui des moteurs d'occasion, inchangé.
+  const T = recond ? ACK_TEXTS_RECOND : ACK_TEXTS_OCCASION;
 
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -151,7 +250,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
 </head>
 <body style="margin:0;padding:0;background:#f4f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#1f2937;">
 <!-- Preheader -->
-<div style="display:none;font-size:1px;color:#f4f5f7;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Demande ${quoteRef} bien reçue · Retour d'un technicien sous 24h ouvrées.</div>
+<div style="display:none;font-size:1px;color:#f4f5f7;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">Demande ${quoteRef} bien reçue · ${T.preheader}</div>
 
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background:#f4f5f7;padding:32px 12px;">
   <tr><td align="center">
@@ -175,7 +274,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <tr><td style="padding:36px 32px 24px;">
         <p style="margin:0 0 6px;font-size:13px;color:#10b981;font-weight:600;letter-spacing:0.02em;">Demande reçue le ${dateOnly} à ${timeOnly}</p>
         <h1 style="margin:0 0 14px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:#0f172a;">${greeting}</h1>
-        <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">Merci pour votre demande. Un technicien Autoliva va analyser votre véhicule et vous recontacter <strong>sous 24 heures ouvrées</strong>, par email ou téléphone.</p>
+        <p style="margin:0;font-size:15px;color:#374151;line-height:1.6;">${T.intro}</p>
       </td></tr>
 
       <!-- RÉCAP 2 COLONNES (4 fields, 2 par ligne) -->
@@ -194,11 +293,11 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
           <tr>
             <td style="padding:18px 20px;width:50%;border-right:1px solid #eef0f3;">
               <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">Type demandé</p>
-              <p style="margin:0;font-size:14px;color:#0f172a;">${safeEngineType}</p>
+              <p style="margin:0;font-size:14px;color:#0f172a;">${recond ? 'Moteur reconditionné (échange standard)' : safeEngineType}</p>
             </td>
             <td style="padding:18px 20px;width:50%;">
-              <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">Délai de retour</p>
-              <p style="margin:0;font-size:14px;color:#0f172a;">24h ouvrées max.</p>
+              <p style="margin:0 0 4px;font-size:11px;color:#94a3b8;font-weight:500;">${T.delayLabel}</p>
+              <p style="margin:0;font-size:14px;color:#0f172a;">${T.delayValue}</p>
             </td>
           </tr>
         </table>
@@ -208,7 +307,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <tr><td style="padding:8px 32px 8px;">
         <h2 style="margin:0 0 16px;font-size:14px;font-weight:600;color:#475569;letter-spacing:-0.01em;">Comment ça se passe maintenant</h2>
 
-        <!-- Étape 1 -->
+${recond ? ACK_TEXTS_RECOND.stepsHtml : `        <!-- Étape 1 -->
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom:14px;">
           <tr>
             <td valign="top" width="28" style="padding-right:14px;">
@@ -258,13 +357,13 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
               <p style="margin:0;font-size:14px;color:#1f2937;line-height:1.6;"><strong style="color:#0f172a;">Aucun moteur n'est expédié sans banc d'essai.</strong> Compression, étanchéité, endoscopie — même quand on doit sourcer le moteur pour vous.</p>
             </td>
           </tr>
-        </table>
+        </table>`}
       </td></tr>
 
       <!-- TRUST STRIP : une ligne discrète au lieu d'un gros bloc -->
       <tr><td style="padding:24px 32px 8px;">
         <p style="margin:0;padding:14px 18px;background:#fafbfc;border:1px solid #eef0f3;border-radius:8px;font-size:13px;color:#475569;text-align:center;line-height:1.5;">
-          Banc d'essai obligatoire · Kilométrage certifié · Garantie incluse sans franchise
+          ${T.trust}
         </p>
       </td></tr>
 
@@ -283,7 +382,7 @@ function buildAckEmailHtml({ firstName, quoteRef, plate, engineTypeLabel, baseUr
       <!-- FOOTER -->
       <tr><td style="padding:18px 32px 28px;">
         <p style="margin:0;font-size:11px;color:#94a3b8;line-height:1.5;">
-          Autoliva — Spécialiste moteurs d'occasion testés et garantis.<br>
+          ${T.footer}<br>
           <a href="mailto:contact@autoliva.com" style="color:#94a3b8;text-decoration:underline;">contact@autoliva.com</a> · <a href="tel:${phoneIntl}" style="color:#94a3b8;text-decoration:none;">${phoneDisplay}</a> · <a href="${publicSite}" style="color:#94a3b8;text-decoration:underline;">autoliva.com</a><br>
           Vos données sont confidentielles et traitées conformément au RGPD. Référence à conserver : <strong style="color:#475569;font-family:'SF Mono',monospace;">${quoteRef}</strong>
         </p>
@@ -362,6 +461,47 @@ function escapeHtml(value) {
   return String(value || '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+/* E-mail d'alerte interne d'une demande moteur. Son objet et son titre disent
+ * ce que le client a demandé (`conditionLabel` : « Moteur reconditionné »,
+ * « Moteur d'occasion », « Moteur (état à préciser) ») et la page d'où il
+ * vient : avant le 01/12/2026, toutes les demandes partaient en
+ * « [Moteur occasion] », y compris celles de /moteurs-reconditionnes. */
+function buildInternalNotification({ quoteRef, displayName, email, phone, plate, conditionLabel, engineTypeLabel, message, pagePath }) {
+  const demande = conditionLabel || "Moteur d'occasion";
+  const etiquette = /recondition/i.test(demande) ? 'Moteur reconditionné'
+    : /préciser/i.test(demande) ? 'Moteur — état à préciser'
+    : 'Moteur occasion';
+  const typeDemande = `${demande}${engineTypeLabel ? ' · ' + engineTypeLabel : ''}`;
+  const page = pagePath || LANDING_PATH;
+
+  const subject = `[${etiquette}] ${quoteRef} — ${displayName}${plate ? ` — ${plate}` : ''}`.slice(0, 180);
+  const html = `
+      <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">
+        <h2 style="margin:0 0 8px 0;">Nouveau lead — ${escapeHtml(demande)}</h2>
+        <p style="margin:0 0 12px 0;"><strong>N° de dossier :</strong> <code style="background:#f3f4f6;padding:2px 6px;border-radius:4px;">${escapeHtml(quoteRef)}</code></p>
+        <p style="margin:0 0 12px 0;"><strong>Type demandé :</strong> ${escapeHtml(typeDemande)}</p>
+        <p style="margin:0 0 12px 0;"><strong>Source :</strong> ${CAPTURE_SOURCE} (page ${escapeHtml(page)})</p>
+        <p style="margin:0 0 12px 0;"><strong>Nom :</strong> ${escapeHtml(displayName)}</p>
+        ${email ? `<p style="margin:0 0 12px 0;"><strong>Email :</strong> <a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>` : ''}
+        ${phone ? `<p style="margin:0 0 12px 0;"><strong>Téléphone :</strong> <a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a></p>` : ''}
+        ${plate ? `<p style="margin:0 0 12px 0;"><strong>Immat/châssis/code :</strong> ${escapeHtml(plate)}</p>` : ''}
+        ${message ? `<hr/><p style="margin:0 0 8px 0;"><strong>Message :</strong></p><div style="font-size:14px;">${escapeHtml(message).replace(/\r?\n/g, '<br/>')}</div>` : ''}
+        <p style="margin-top:16px;color:#6b7280;font-size:12px;">Détails complets dans /admin/devis-moteurs et /admin/activite-panier (filtre : Landing moteurs).</p>
+      </div>`.trim();
+  const text = [
+    `Nouveau lead — ${demande}`,
+    `N° de dossier: ${quoteRef}`,
+    `Type demandé: ${typeDemande}`,
+    `Source: ${CAPTURE_SOURCE} (page ${page})`,
+    `Nom: ${displayName}`,
+    email ? `Email: ${email}` : '',
+    phone ? `Téléphone: ${phone}` : '',
+    plate ? `Immat/châssis/code: ${plate}` : '',
+    message ? `\nMessage:\n${message}` : '',
+  ].filter(Boolean).join('\n');
+  return { subject, html, text };
 }
 
 function getClientIp(req) {
@@ -590,32 +730,17 @@ async function postDevis(req, res, next) {
     const quoteRef = generateQuoteRef();
 
     // 1) Email interne (notification commercial)
-    const internalSubject = `[Moteur occasion] ${quoteRef} — ${displayName}${form.plate ? ` — ${form.plate}` : ''}`.slice(0, 180);
-    const internalHtml = `
-      <div style="font-family:Arial,sans-serif;line-height:1.5;color:#111827;">
-        <h2 style="margin:0 0 8px 0;">Nouveau lead — Moteur d'occasion</h2>
-        <p style="margin:0 0 12px 0;"><strong>N° de dossier :</strong> <code style="background:#f3f4f6;padding:2px 6px;border-radius:4px;">${escapeHtml(quoteRef)}</code></p>
-        <p style="margin:0 0 12px 0;"><strong>Source :</strong> ${CAPTURE_SOURCE} (landing /moteurs)</p>
-        <p style="margin:0 0 12px 0;"><strong>Nom :</strong> ${escapeHtml(displayName)}</p>
-        ${cleanEmail ? `<p style="margin:0 0 12px 0;"><strong>Email :</strong> <a href="mailto:${escapeHtml(cleanEmail)}">${escapeHtml(cleanEmail)}</a></p>` : ''}
-        ${cleanPhone ? `<p style="margin:0 0 12px 0;"><strong>Téléphone :</strong> <a href="tel:${escapeHtml(cleanPhone)}">${escapeHtml(cleanPhone)}</a></p>` : ''}
-        ${form.plate ? `<p style="margin:0 0 12px 0;"><strong>Immat/châssis/code :</strong> ${escapeHtml(form.plate)}</p>` : ''}
-        ${engineTypeLabel ? `<p style="margin:0 0 12px 0;"><strong>Type demandé :</strong> ${escapeHtml(engineTypeLabel)}</p>` : ''}
-        ${form.message ? `<hr/><p style="margin:0 0 8px 0;"><strong>Message :</strong></p><div style="font-size:14px;">${escapeHtml(form.message).replace(/\r?\n/g, '<br/>')}</div>` : ''}
-        <p style="margin-top:16px;color:#6b7280;font-size:12px;">Détails complets dans /admin/activite-panier (filtre: Moteur occasion).</p>
-      </div>`.trim();
-
-    const internalText = [
-      `Nouveau lead — Moteur d'occasion`,
-      `N° de dossier: ${quoteRef}`,
-      `Source: ${CAPTURE_SOURCE} (landing /moteurs)`,
-      `Nom: ${displayName}`,
-      cleanEmail ? `Email: ${cleanEmail}` : '',
-      cleanPhone ? `Téléphone: ${cleanPhone}` : '',
-      form.plate ? `Immat/châssis/code: ${form.plate}` : '',
-      engineTypeLabel ? `Type demandé: ${engineTypeLabel}` : '',
-      form.message ? `\nMessage:\n${form.message}` : '',
-    ].filter(Boolean).join('\n');
+    const { subject: internalSubject, html: internalHtml, text: internalText } = buildInternalNotification({
+      quoteRef,
+      displayName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      plate: form.plate,
+      conditionLabel,
+      engineTypeLabel,
+      message: form.message,
+      pagePath: (VARIANTS[variant] || VARIANTS.occasion).path,
+    });
 
     try {
       await emailService.sendEmail({
@@ -640,8 +765,19 @@ async function postDevis(req, res, next) {
           engineTypeLabel,
           baseUrl,
           brandObj: brand,
+          recond: isReconVariant,
         });
-        const ackText = [
+        const ackText = isReconVariant ? [
+          `Votre demande de devis Autoliva est bien reçue.`,
+          ``,
+          `N° de dossier : ${quoteRef}`,
+          form.plate ? `Véhicule : ${form.plate}` : null,
+          `Type demandé : Moteur reconditionné (échange standard)`,
+          ``,
+          ...ACK_TEXTS_RECOND.text(brand),
+          ``,
+          `L'équipe Autoliva`,
+        ].filter((l) => l !== null).join('\n') : [
           `Votre demande de devis Autoliva est bien reçue.`,
           ``,
           `N° de dossier : ${quoteRef}`,
@@ -804,7 +940,9 @@ async function postDevis(req, res, next) {
 
     return await renderPage(res, req, {
       form: buildInitialForm({ query: {} }),
-      successMessage: `Merci ${firstName || ''} ! Votre demande est bien reçue. Un technicien ${brand.NAME} vous recontacte sous 24h.`,
+      successMessage: isReconVariant
+        ? `Merci ${firstName || ''} ! Votre demande est bien reçue. Un conseiller ${brand.NAME} vérifie la référence et vous recontacte avec votre devis détaillé.`
+        : `Merci ${firstName || ''} ! Votre demande est bien reçue. Un technicien ${brand.NAME} vous recontacte sous 24h.`,
       // Conversion Google Ads (lead) — déclenchée sur la page de succès. ref = dédoublonnage,
       // email/phone (E.164) = suivi avancé des conversions (matching sans cookie).
       conversion: { ref: quoteRef, email: cleanEmail || '', phone: cleanPhone || '', value: 1 },
@@ -818,5 +956,5 @@ module.exports = {
   getLanding,
   postDevis,
   buildAckEmailHtml,
-  _internal: { LANDING_DATA, CAPTURE_SOURCE, LANDING_PATH },
+  _internal: { LANDING_DATA, CAPTURE_SOURCE, LANDING_PATH, buildInternalNotification },
 };

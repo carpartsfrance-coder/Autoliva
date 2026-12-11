@@ -1,0 +1,100 @@
+Datenschutzerklärung
+
+Datenschutzerklärung von Autoliva (Car Parts France)
+
+Diese Datenschutzerklärung informiert Sie gemäß Artikel 13 und 14 der Datenschutz-Grundverordnung (DSGVO) darüber, welche personenbezogenen Daten wir beim Besuch der Website autoliva.com und bei einer Bestellung verarbeiten, zu welchen Zwecken und auf welcher Rechtsgrundlage, und welche Rechte Sie haben.
+
+1. Verantwortlicher
+Car Parts France SASU, die unter der Marke Autoliva auftritt
+50 boulevard Stalingrad, 06300 Nice, Frankreich
+E-Mail: contact@autoliva.com – Telefon: +33 4 65 84 54 88
+Für alle Fragen zum Datenschutz erreichen Sie uns unter contact@autoliva.com.
+
+2. Besuch der Website
+Beim Aufruf der Website verarbeitet unser Hosting-Anbieter technisch notwendige Daten (IP-Adresse, Datum und Uhrzeit, aufgerufene Seite, Browser und Betriebssystem). Sie sind erforderlich, um die Website auszuliefern und ihre Sicherheit zu gewährleisten (Abwehr von Angriffen und missbräuchlichen Zugriffen). Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und funktionsfähigen Betrieb (Art. 6 Abs. 1 lit. f DSGVO).
+
+3. Kundenkonto, Bestellung, Zahlung, Lieferung
+Für ein Kundenkonto und für Bestellungen verarbeiten wir Name, E-Mail-Adresse, Telefonnummer, Liefer- und Rechnungsadresse, gegebenenfalls Firmenname und USt-IdNr., die bestellten Waren, die Fahrzeug-Identifizierungsnummer (FIN), soweit Sie sie für die Kompatibilitätsprüfung oder Programmierung angeben, sowie Angaben zur Zahlung. Kartendaten erhält ausschließlich unser Zahlungsdienstleister, nicht wir.
+Zweck ist die Durchführung des Vertrags (Art. 6 Abs. 1 lit. b DSGVO) und die Erfüllung gesetzlicher Pflichten, insbesondere handels- und steuerrechtlicher Aufbewahrungspflichten (Art. 6 Abs. 1 lit. c DSGVO). Prüfungen zur Betrugsvorbeugung erfolgen auf Grundlage unseres berechtigten Interesses (Art. 6 Abs. 1 lit. f DSGVO).
+Ohne diese Angaben können wir den Vertrag nicht abschließen oder erfüllen.
+
+4. Anfragen, Angebote und Kundenservice
+Wenn Sie uns per Formular, E-Mail, Telefon oder WhatsApp kontaktieren, ein Angebot anfragen oder einen Kundendienstfall eröffnen, verarbeiten wir Ihre Angaben (Name, Kontaktdaten, Fahrzeugangaben, Ihre Nachricht sowie Fotos, Videos oder Fehlercodes, die Sie uns senden), um Ihre Anfrage zu bearbeiten. Rechtsgrundlage ist die Durchführung vorvertraglicher Maßnahmen oder des Vertrags (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an der Beantwortung von Anfragen (Art. 6 Abs. 1 lit. f DSGVO).
+Wenn Sie uns anrufen und niemanden erreichen, erfassen wir Ihre Telefonnummer, um Sie zurückzurufen (Art. 6 Abs. 1 lit. f DSGVO).
+Geben Sie im Bestellvorgang Ihre E-Mail-Adresse oder Telefonnummer ein und schließen die Bestellung nicht ab, speichern wir diese Angaben mit dem Inhalt Ihres Warenkorbs, um Ihnen bei Fragen zur Bestellung helfen zu können (Art. 6 Abs. 1 lit. f DSGVO). Sie können dem jederzeit widersprechen.
+
+5. E-Mails, SMS und Bewertungsanfragen
+Wir senden Ihnen die für Ihre Bestellung oder Anfrage nötigen Nachrichten (Bestellbestätigung, Versand, Kundenservice) per E-Mail und gegebenenfalls per SMS (Art. 6 Abs. 1 lit. b DSGVO).
+Werbung, z. B. einen Newsletter, senden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Sie jederzeit widerrufen können.
+Nach einem Kauf bitten wir Sie gegebenenfalls per E-Mail um eine Bewertung unserer Produkte und unseres Services (Art. 6 Abs. 1 lit. f DSGVO, § 7 Abs. 3 UWG). Sie können dieser Verwendung Ihrer E-Mail-Adresse jederzeit widersprechen, z. B. per E-Mail an contact@autoliva.com, ohne dass Ihnen dafür andere als die Übermittlungskosten nach den Basistarifen entstehen.
+
+6. Cookies und Einwilligung
+Notwendige Cookies setzen wir für Warenkorb, Anmeldung, Sprachwahl und Sicherheit; sie sind für den Betrieb der Website unbedingt erforderlich (Art. 6 Abs. 1 lit. f DSGVO in Verbindung mit § 25 Abs. 2 TDDDG). Ihre Auswahl im Cookie-Banner speichern wir in einem Cookie (cpf_consent).
+Alle anderen Cookies und ähnlichen Technologien verwenden wir nur mit Ihrer Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Sie können Ihre Einwilligung jederzeit über den Link „Cookies verwalten“ unten auf jeder Seite ändern oder widerrufen; der Widerruf gilt für die Zukunft.
+
+6a. Reichweitenmessung der Website
+Wenn Sie im Cookie-Banner „Reichweitenmessung“ akzeptieren, zeichnet die Website auch Ihre Navigation auf, um zu verstehen, wie sie genutzt wird, und sie zu verbessern: aufgerufene Seiten, Klicks, Scrollen, Verweildauer, Schritte im Warenkorb und in der Bestellung, Gerätetyp, Browser, Bildschirmgröße, Sprache, IP-Adresse und eine Bildschirmaufzeichnung, mit der sich der Besuch noch einmal ansehen lässt. Was Sie in Felder eingeben, wird nie aufgezeichnet, ebenso wenig Passwörter und Zahlungsdaten; die Seiten Ihres Kontos und der Bestellung werden ohne ihren Text aufgezeichnet. Wenn Sie bestellen oder sich in Ihr Konto einloggen, wird diese Navigation Ihrer Bestellung oder Ihrem Konto zugeordnet.
+Zwei Cookies verbinden Ihre Seitenaufrufe: alt_vid (13 Monate) und alt_sid (30 Minuten). Diese Daten werden bei unserem Hosting-Anbieter gespeichert, sind unserem Team vorbehalten, werden nie verkauft oder weitergegeben und 7 Tage nach Ihrem letzten Besuch gelöscht. Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG); wenn Sie sie widerrufen, endet die Aufzeichnung und ihre Cookies werden gelöscht.
+
+6b. Google Tag Manager und Google Ads
+Wir verwenden Google Tag Manager und Google Ads (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) im sogenannten Einwilligungsmodus.
+Google Tag Manager und das Google-Ads-Tag werden beim Aufruf jeder Seite geladen. Solange Sie nicht eingewilligt haben, setzen sie keine Cookies für Werbung oder Messung; Google erhält dabei aber technisch bedingt cookielose Signale (Zeitpunkt, aufgerufene Seite, Browserinformationen, Ihre IP-Adresse und gegebenenfalls die Kennung des Anzeigenklicks, über den Sie gekommen sind). Rechtsgrundlage dafür ist unser berechtigtes Interesse an der Messung des Erfolgs unserer Werbung (Art. 6 Abs. 1 lit. f DSGVO).
+Werbe- und Mess-Cookies werden erst gesetzt, wenn Sie im Cookie-Banner „Personalisierte Werbung“ bzw. „Reichweitenmessung“ akzeptieren (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).
+Kommen Sie über eine Google-Anzeige zu uns, speichern wir die Kennung dieses Anzeigenklicks (gclid) in Ihrem Browser und mit Ihrer Anfrage oder Bestellung. Führt der Klick zu einer Anfrage oder Bestellung, melden wir Google diese Conversion (Kennung des Klicks, Zeitpunkt, Wert) und, damit Google sie der Anzeige zuordnen kann, Ihre E-Mail-Adresse und Telefonnummer in gehashter (pseudonymisierter) Form. Rechtsgrundlage ist unser berechtigtes Interesse an der Messung des Erfolgs unserer Werbung (Art. 6 Abs. 1 lit. f DSGVO); Sie können dem jederzeit widersprechen (Ziffer 10).
+Dabei können Daten an Google LLC in den USA übermittelt werden (siehe Ziffer 8).
+
+6c. Zählung ohne Cookies
+Zur Zählung unserer Besuche und Verkäufe verwenden wir zusätzlich den Dienst Comptoir (getcomptoir.fr, Frankreich). Er setzt keine Cookies und beachtet die „Do Not Track“-Einstellung Ihres Browsers; Ihre IP-Adresse wird dabei technisch bedingt übermittelt, nach Angaben des Anbieters aber nicht gespeichert. Für unsere Verkaufsstatistik erhält er je Bestellung Betrag, Status, Datum, Produktbezeichnung und den Namen des Kunden. Rechtsgrundlage ist unser berechtigtes Interesse an einer Statistik unserer Besuche und Verkäufe (Art. 6 Abs. 1 lit. f DSGVO).
+
+7. Empfänger
+Ihre Daten erhalten nur, soweit für den jeweiligen Zweck erforderlich:
+– unser Team und die mit der Abwicklung betrauten Mitarbeiter,
+– Hosting und Datenbank: Render Services, Inc. (USA) und MongoDB, Inc. (MongoDB Atlas),
+– Zahlungsabwicklung: Mollie B.V. (Niederlande),
+– E-Mail-Versand: MailerSend,
+– SMS-Versand: Brevo (Frankreich),
+– Telefonie: Ringover (Frankreich),
+– WhatsApp (Meta Platforms Ireland Limited), wenn Sie uns darüber kontaktieren,
+– Transportunternehmen und Speditionen (Name, Lieferadresse, Telefonnummer) für die Lieferung und die Abholung von Altteilen,
+– unsere Lieferanten und Werkstattpartner, soweit für Ihren Auftrag oder Kundendienstfall nötig (Fahrzeug- und Teileangaben, Fehlerbeschreibung; nicht Ihre Kontaktdaten, soweit nicht erforderlich),
+– ein KI-Dienst (OpenAI), mit dem wir Texte von Anfragen und Kundendienstfällen umformulieren lassen,
+– Google (siehe Ziffer 6b) und Comptoir (siehe Ziffer 6c),
+– unser Steuerberater sowie Behörden und Gerichte, soweit wir gesetzlich dazu verpflichtet sind.
+Hosting-, Datenbank-, E-Mail-, SMS-, Telefonie- und KI-Dienstleister sowie Comptoir verarbeiten die Daten in unserem Auftrag und nach unseren Weisungen (Art. 28 DSGVO). Zahlungsdienstleister, Transportunternehmen, Lieferanten und Werkstattpartner, Google, Meta, unser Steuerberater sowie Behörden und Gerichte verarbeiten die Daten in eigener Verantwortung. Wir verkaufen Ihre Daten nicht.
+
+8. Übermittlung in Drittländer
+Einige Dienstleister haben ihren Sitz in den USA oder können Daten dorthin übermitteln (insbesondere Render, MongoDB, Google, OpenAI). Wir übermitteln Daten in die USA nur, wenn der Empfänger nach dem EU-US Data Privacy Framework zertifiziert ist (Angemessenheitsbeschluss der EU-Kommission vom 10. Juli 2023) oder wenn mit ihm EU-Standardvertragsklauseln vereinbart sind (Art. 46 Abs. 2 lit. c DSGVO). Eine Kopie dieser Garantien erhalten Sie auf Anfrage unter contact@autoliva.com.
+
+9. Speicherdauer
+Wir speichern personenbezogene Daten nur so lange, wie es für den jeweiligen Zweck erforderlich ist:
+– Vertrags-, Bestell- und Rechnungsdaten: für die Dauer der gesetzlichen Aufbewahrungsfristen (nach französischem Handels- und Steuerrecht bis zu zehn Jahre),
+– Kundenkonto: bis Sie es löschen lassen, danach gelten die vorstehenden Fristen,
+– Anfragen und Kundendienstfälle: bis zu ihrer Erledigung und für die Dauer möglicher Ansprüche,
+– Daten der Reichweitenmessung: 7 Tage nach Ihrem letzten Besuch (siehe Ziffer 6a),
+– Einwilligungsbasierte Daten: bis zum Widerruf Ihrer Einwilligung.
+
+10. Ihre Rechte
+Sie haben das Recht auf
+– Auskunft über Ihre bei uns gespeicherten Daten (Art. 15 DSGVO),
+– Berichtigung unrichtiger Daten (Art. 16 DSGVO),
+– Löschung (Art. 17 DSGVO),
+– Einschränkung der Verarbeitung (Art. 18 DSGVO),
+– Datenübertragbarkeit (Art. 20 DSGVO),
+– Widerruf einer erteilten Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO).
+
+Widerspruchsrecht (Art. 21 DSGVO)
+Soweit wir Daten auf Grundlage unseres berechtigten Interesses verarbeiten, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit Widerspruch gegen die Verarbeitung einlegen. Der Verarbeitung Ihrer Daten zu Zwecken der Direktwerbung können Sie jederzeit ohne Angabe von Gründen widersprechen.
+
+Zur Ausübung Ihrer Rechte genügt eine E-Mail an contact@autoliva.com oder ein Brief an die oben genannte Anschrift.
+
+Beschwerderecht
+Sie können sich bei einer Datenschutz-Aufsichtsbehörde beschweren, insbesondere bei der Behörde Ihres Aufenthaltsorts oder bei der für uns zuständigen französischen Behörde, der Commission nationale de l’informatique et des libertés (CNIL), 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, Frankreich – https://www.cnil.fr
+
+11. Automatisierte Entscheidungen
+Eine ausschließlich automatisierte Entscheidungsfindung einschließlich Profiling im Sinne von Art. 22 DSGVO findet nicht statt.
+
+12. Sicherheit
+Wir schützen Ihre Daten durch angemessene technische und organisatorische Maßnahmen, insbesondere durch verschlüsselte Übertragung (HTTPS). Eine absolute Sicherheit der Datenübertragung im Internet kann jedoch niemand garantieren.
+
+13. Änderungen
+Wir passen diese Datenschutzerklärung an, wenn sich unsere Verarbeitungen oder die Rechtslage ändern. Es gilt die auf dieser Seite veröffentlichte Fassung.

@@ -1,7 +1,27 @@
 <%/*
   Popup d'intention de sortie : email contre code promo BIENVENUE3.
+
+  ⚠ COUPÉ SUR TOUT LE SITE depuis le 30/11/2026 (décision de Killian : il
+  faisait fuir les clients). Ne s'affiche que si `POPUP_SORTIE_ENABLED=on` sur
+  Render (res.locals.popupSortieActif, app.js). Avant de le rallumer, ce qui
+  posait problème vu côté client :
+    * le montant du code n'est écrit nulle part ;
+    * le titre promet une vérification de compatibilité, le formulaire ne
+      demande qu'un e-mail et renvoie un code promo ;
+    * sur mobile il s'ouvre au bout de 30 s, quand on remonte en haut de page,
+      ou au retour d'une autre appli (le client parti chercher son VIN) ;
+    * le fermer ne vaut que pour l'onglet (sessionStorage) : il revient à
+      chaque visite, seul l'envoi de l'e-mail le fait taire (cookie 30 j) —
+      contrairement au « une fois par 7 jours » ci-dessous.
+
   - Ne s'affiche QUE :
     * sur les pages publiques (pas /admin, /commande, /panier, /compte)
+    * JAMAIS sur les landings de demande de devis (moteurs, boîtes, ponts,
+      boîtes de transfert, suspension, 2→5 places, /devis) : le visiteur
+      vient d'une annonce pour remplir le formulaire, le popup « code promo »
+      le coupait dans son élan et le faisait partir (décision de Killian,
+      30/11/2026). Toute vue qui reçoit `landing` (tunnel devis commun) est
+      aussi exclue, pour que la prochaine landing le soit sans y penser.
     * pour les visiteurs anonymes (pas connectés)
     * une fois par 7 jours (cookie + sessionStorage)
     * après un délai minimum sur la page (5s) pour ne pas saouler
@@ -10,7 +30,8 @@
     * Mobile  : scroll-up rapide après scroll-down (proxy de "user about to leave")
 */%>
 <% var _eiPath = (typeof currentPathWithoutLang !== 'undefined' ? currentPathWithoutLang : (typeof currentPath === 'string' ? currentPath : '')).split('?')[0].split('#')[0]; %>
-<% var _showExitIntent = !/^\/(admin|commande|panier|compte|legal|sav|moteurs|transformation-5-places)(\/|$)/.test(_eiPath) && !(typeof currentUser !== 'undefined' && currentUser); %>
+<% var _eiLeadLanding = /^\/(moteurs|moteurs-reconditionnes|boites-vitesse|boites-vitesse-reconditionnees|ponts-differentiels|boites-de-transfert|suspension-pneumatique|suspension-pneumatique-camping-car|transformation-5-places|devis)(\/|$)/.test(_eiPath) || (typeof landing !== 'undefined' && !!landing); %>
+<% var _showExitIntent = (typeof popupSortieActif !== 'undefined' && popupSortieActif === true) && !_eiLeadLanding &&!/^\/(admin|commande|panier|compte|legal|sav)(\/|$)/.test(_eiPath) && !(typeof currentUser !== 'undefined' && currentUser); %>
 
 <% if (_showExitIntent) { %>
 <div id="exit-intent-popup" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="ei-title">

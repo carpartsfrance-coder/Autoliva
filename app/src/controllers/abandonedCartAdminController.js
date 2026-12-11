@@ -94,7 +94,24 @@ function getStatusBadge(status, manualStatus) {
   return badges[status] || { label: status || '—', className: 'bg-slate-100 text-slate-500' };
 }
 
-function getCaptureSourceLabel(captureSource) {
+/**
+ * Étiquette de la source d'un lead (liste « Leads à traiter », fiche, connecteur).
+ * `lead` (facultatif) : le document, pour les sources dont l'étiquette dépend de
+ * la demande.
+ *
+ * /moteurs et /moteurs-reconditionnes enregistrent tous deux
+ * captureSource = 'landing_moteurs' : l'étiquette suit donc ce que le client a
+ * demandé (« Type demandé » = requested.vehicle), pas la page. Sans ça, les
+ * demandes de moteur reconditionné de la campagne Google Ads s'affichaient
+ * « Moteur occasion » et ont été traitées comme des demandes d'occasion
+ * (constat du 01/12/2026).
+ */
+function getCaptureSourceLabel(captureSource, lead) {
+  if (captureSource === 'landing_moteurs' && lead) {
+    const demande = String((lead.requested && lead.requested.vehicle) || '').toLowerCase();
+    if (demande.includes('recondition')) return { label: 'Moteur reconditionné', className: 'bg-red-50 text-red-700' };
+    if (demande.includes('à préciser')) return { label: 'Moteur (état à préciser)', className: 'bg-red-50 text-red-700' };
+  }
   const labels = {
     user: { label: 'Compte', className: 'bg-indigo-50 text-indigo-700' },
     guest_checkout: { label: 'Guest checkout', className: 'bg-purple-50 text-purple-700' },
@@ -105,6 +122,7 @@ function getCaptureSourceLabel(captureSource) {
     landing_boites: { label: 'Boîte occasion', className: 'bg-red-50 text-red-700' },
     landing_ponts: { label: 'Pont / Transfert', className: 'bg-amber-50 text-amber-700' },
     landing_5places: { label: 'Transfo 2→5 places', className: 'bg-sky-50 text-sky-700' },
+    landing_suspension: { label: 'Suspension pneumatique', className: 'bg-violet-50 text-violet-700' },
     cart_activity: { label: 'Panier', className: 'bg-slate-100 text-slate-700' },
     blog_cta: { label: 'Article blog', className: 'bg-emerald-50 text-emerald-700' },
     appel_manque: { label: 'Appel manqué', className: 'bg-orange-50 text-orange-700' },
@@ -127,7 +145,7 @@ const ENGINE_PIPELINE_SOURCES = ['landing_moteurs', 'landing_boites', 'landing_p
  * demandes de devis/contact, déjà suivies par leur propre canal.
  * Doit rester aligné avec l'exclusion du cron (sendAbandonedCartReminders).
  */
-const NON_CART_SOURCES = ['landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'contact', 'devis', 'blog_cta'];
+const NON_CART_SOURCES = ['landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'landing_suspension', 'contact', 'devis', 'blog_cta'];
 
 /** Statuts de commande = vraie vente (exclut brouillons/annulées/remboursées). */
 const SALE_STATUSES = ['paid', 'processing', 'label_created', 'shipped', 'delivered', 'completed'];
@@ -273,7 +291,7 @@ function toCardModel(c, now = new Date()) {
   /* Demande explicite = formulaires devis/contact ET tunnels moteur/boîte
      (leur `requested` est l'info primaire ; sans ça un lead moteur sans
      panier affichait « 0,00 € » au lieu de sa demande) */
-  const isExplicitRequest = ['devis', 'contact', 'landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'blog_cta', 'manual'].includes(c.captureSource || '');
+  const isExplicitRequest = ['devis', 'contact', 'landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'landing_suspension', 'blog_cta', 'manual'].includes(c.captureSource || '');
   const hasRequested = !!(requested.vehicle || requested.vin || requested.plate || requested.ref || requested.message);
 
   /* ── Données « suivi commercial » (timeline de la carte) ── */
@@ -429,7 +447,7 @@ function toCardModel(c, now = new Date()) {
     totalAmount: formatEuro(c.totalAmountCents),
     totalAmountCents: c.totalAmountCents || 0,
     captureSource: c.captureSource || '',
-    captureBadge: getCaptureSourceLabel(c.captureSource),
+    captureBadge: getCaptureSourceLabel(c.captureSource, c),
     status: c.status,
     manualStatus: c.manualStatus || null,
     /* Leads devis moteur/boîte : le badge reflète le pipeline devis
@@ -590,6 +608,9 @@ async function getAdminLeadsPage(req, res, next) {
       pagination: { page: 1, perPage, totalItems: 0, totalPages: 1, from: 0, to: 0, hasPrev: false, hasNext: false, prevPage: 1, nextPage: 1 },
       emailTemplates: mergedTemplates.email,
       smsTemplates: mergedTemplates.sms,
+      /* Adresse du site pour le bouton « Ajouter un article » : la même que
+         celle de {lien_produit} dans le mail (PUBLIC_BASE_URL). */
+      lienBaseUrl: getBaseUrl(req),
       /* Plages d'ouverture à venir : le navigateur garde « Retard 2 h » et
          « attend 2 h 10 » à l'heure sans recharger la page. */
       horloge: fenetreOuvree(maintenant),
@@ -617,7 +638,7 @@ async function getAdminLeadsPage(req, res, next) {
     if (manualStatusFilter === 'none') query.manualStatus = null;
     else if (['contacted', 'converted', 'lost'].includes(manualStatusFilter)) query.manualStatus = manualStatusFilter;
 
-    const allowedSources = new Set(['user', 'guest_checkout', 'newsletter', 'contact', 'devis', 'landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'cart_activity', 'blog_cta', 'appel_manque', 'manual']);
+    const allowedSources = new Set(['user', 'guest_checkout', 'newsletter', 'contact', 'devis', 'landing_moteurs', 'landing_boites', 'landing_ponts', 'landing_5places', 'landing_suspension', 'cart_activity', 'blog_cta', 'appel_manque', 'manual']);
     if (captureSource && allowedSources.has(captureSource)) query.captureSource = captureSource;
 
     if (channel === 'email') query.email = { $ne: '' };
@@ -833,7 +854,7 @@ async function getAdminLeadDetail(req, res, next) {
         firstName: cart.firstName,
         lastName: cart.lastName,
         captureSource: cart.captureSource,
-        captureSourceLabel: getCaptureSourceLabel(cart.captureSource).label,
+        captureSourceLabel: getCaptureSourceLabel(cart.captureSource, cart).label,
         requested: {
           vehicle: requested.vehicle || '',
           vin: requested.vin || '',
@@ -888,6 +909,12 @@ async function getAdminLeadDetail(req, res, next) {
           atIso: l.at ? new Date(l.at).toISOString() : '',
           reconstitue: !!l.reconstitue,
           partiel: !!l.partiel,
+          /* « boite_mail » : lu dans contact@autoliva.com (envoyé ou reçu
+             hors back-office). Expéditeur et pièces jointes à plat pour les
+             lecteurs du JSON ; le détail reste dans `meta`. */
+          origine: (l.meta && l.meta.origine) || '',
+          de: (l.meta && l.meta.de) || null,
+          piecesJointes: (l.meta && l.meta.piecesJointes) || [],
           meta: l.meta || {},
         })),
         commResume: resumeComm,
@@ -1035,6 +1062,11 @@ async function postLeadSendEmail(req, res, next) {
       text,
       lang: ['de', 'en'].includes(cart.lang) ? cart.lang : 'fr',
       replyTo: admin.email ? { email: admin.email, name: admin.name } : undefined,
+      /* Le compte MailerSend suit les clics : il réécrirait chaque lien du
+         message vers son domaine de redirection. Le client doit voir
+         autoliva.com, comme dans un mail écrit depuis la boîte. Coupé pour CE
+         message seulement (ouvertures comprises), le compte n'est pas touché. */
+      sansSuivi: true,
     });
 
     if (!sendResult || !sendResult.ok) {
@@ -1343,6 +1375,9 @@ module.exports = {
   /* Exposé pour les tests : la liste et la fiche sont rendues à partir de cet
      objet, c'est lui qu'il faut vérifier (tests/unit/leads-liste-ligne.test.js). */
   toCardModel,
+  /* Libellé de la source (« Devis », « Appel manqué »…) : le connecteur MCP
+     (outils leads) affiche les mêmes mots que le back-office. */
+  getCaptureSourceLabel,
   // legacy aliases (pour rétro-compat des routes existantes)
   getAdminAbandonedCartsPage: getAdminLeadsPage,
   getAdminAbandonedCartDetail: getAdminLeadDetail,

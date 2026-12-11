@@ -80,7 +80,7 @@ function filtreBase(now) {
       /* Le client NOUS a écrit récemment : il attend une réponse, quelle que
          soit la façon dont il était arrivé (un panier abandonné qui répond à
          un SMS de relance est une vraie demande, pas un passage). */
-      { communications: { $elemMatch: { sens: 'entrant', at: { $gte: depuis } } } },
+      { communications: { $elemMatch: { sens: 'entrant', at: { $gte: depuis }, 'meta.fournisseur': { $ne: true } } } },
       /* Dossier pris en main récemment (y compris « Contacté » d'avant). */
       { takenAt: { $gte: depuis } },
       { manualStatus: 'contacted', $or: [{ manualStatusAt: { $gte: depuis } }, { lastManualContactAt: { $gte: depuis } }] },

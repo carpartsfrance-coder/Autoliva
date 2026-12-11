@@ -76,6 +76,12 @@
         <span class="material-symbols-outlined">visibility</span>
         <span class="sidebar-link-text">Visiteurs</span>
       </a>
+      <% if (typeof suiviCompletActif !== 'undefined' && suiviCompletActif) { %>
+      <a class="sidebar-link <%= activeKey === 'suivi' ? 'sidebar-link--active' : '' %>" href="/admin/suivi" title="Suivi des visiteurs (parcours et replay)">
+        <span class="material-symbols-outlined">manage_search</span>
+        <span class="sidebar-link-text">Suivi des visiteurs</span>
+      </a>
+      <% } %>
       <a class="sidebar-link <%= activeKey === 'clients' ? 'sidebar-link--active' : '' %>" href="/admin/clients" title="Clients">
         <span class="material-symbols-outlined">group</span>
         <span class="sidebar-link-text">Clients</span>
@@ -106,6 +112,10 @@
       <a class="sidebar-link <%= activeKey === 'catalog' ? 'sidebar-link--active' : '' %>" href="/admin/catalogue" title="Produits">
         <span class="material-symbols-outlined">inventory_2</span>
         <span class="sidebar-link-text">Produits</span>
+      </a>
+      <a class="sidebar-link <%= activeKey === 'avis-produits' ? 'sidebar-link--active' : '' %>" href="/admin/avis-produits" title="Avis produits">
+        <span class="material-symbols-outlined">star</span>
+        <span class="sidebar-link-text">Avis produits</span>
       </a>
       <a class="sidebar-link <%= activeKey === 'categories' ? 'sidebar-link--active' : '' %>" href="/admin/categories" title="Catégories">
         <span class="material-symbols-outlined">category</span>

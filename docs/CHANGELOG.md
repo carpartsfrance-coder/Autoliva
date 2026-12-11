@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-11-21 — Pied de page : lien vers LEDVROOM
+
+ledvroom.com (éclairage LED auto et moto, ouvert le 8 novembre 2026) n'a aucun lien entrant : le 21 novembre, Search Console y comptait 384 pages indexées et 33 502 « détectées, actuellement non indexées ». Un lien depuis autoliva.com donne à Google une raison de plus de l'explorer.
+
+- **Lien « LEDVROOM — éclairage LED auto et moto »** en bas de la colonne « Informations » du pied de page (`views/partials/footer.ejs`), vers `https://ledvroom.com/`, dans un nouvel onglet. Suivi par les robots (pas de `nofollow`), et sans `noreferrer` pour que les visites venues d'ici restent visibles dans les statistiques de LEDVROOM.
+- **Pages françaises seulement** : LEDVROOM n'existe qu'en français, le lien n'apparaît ni sur `/de/…` ni dans le tunnel allemand. La clé `footer.sisterSiteLedvroom` existe quand même dans `de.json`, les deux fichiers de langue devant garder les mêmes clés.
+- **Référence de `politique-indexation.test.js` réenregistrée** (`SEO_REFERENCE_ECRIRE=1`), ce test comparant chaque lien des pages témoins. Diff relu : sur 53 pages témoins, 29 pages françaises gagnent ce lien et rien d'autre ; les 24 autres (pages allemandes, sitemaps, redirections) sont identiques.
+
+## 2026-11-19 (soir) — Connecteur MCP : les leads (lire, chercher, noter, planifier)
+
+Demande de Killian : « pour récupérer les leads ou traiter, tu voudrais pas utiliser le connecteur ? ». Le connecteur ne voyait que les ventes, le SAV et les commandes : les leads se lisaient en pilotant le back-office dans un navigateur.
+
+- **`listLeads`** : la file « À traiter », onglet par onglet, calculée par `services/leadWorkQueue.js` (mêmes onglets, même ordre, mêmes compteurs que le back-office). Avec `search` : tous les leads, ouverts ou clos ; une plaque ou un VIN est trouvé quelle que soit son écriture (« FL-776-JS », « FL776JS », « HF.713.EA »), y compris dans les notes — c'est ce qui permet de voir qu'un client a déjà été traité avant de redemander un prix.
+- **`getLead`** : un lead complet — demande, étape, prochaine action, toutes les notes, journal des messages (`services/leadCommunications.js`), dossier devis.
+- **`addLeadNote`** : note interne signée « Claude (connecteur) ». Ne fait pas remonter le lead.
+- **`setLeadNextAction`** : la prochaine action, exactement comme « Planifier » — la route et l'outil passent par la même fonction, `leadWorkController.poserProchaineAction`. N'attribue pas le dossier, refuse un dossier gagné ou perdu.
+- Rien n'est jamais envoyé au client par le connecteur. Pas de numéro de téléphone dans les réponses. Les outils déclarent leurs annotations MCP (`readOnlyHint`).
+- Tests : `tests/integration/mcp-leads.test.js` (file, recherche, écritures, refus, aucun téléphone, aucune autre collection touchée).
+
+## 2026-11-19 — Leads à traiter : « Attente fournisseur » et « À valider (Killian) »
+
+Demande de Killian : « est-ce que dans les leads à traiter, on devrait mettre de nouveaux statuts ? par exemple en attente devis fournisseur ». Le même jour, une demande de prix déjà envoyée par Lucas à Inter-matic avait été renvoyée une heure plus tard pour le même véhicule : l'attente n'était écrite que dans une note, rien ne se voyait dans la liste.
+
+- **Deux nouvelles prochaines actions** : `wait_supplier` (« Attendre la réponse du fournisseur ») et `to_validate` (« À valider par Killian »). La route `POST /admin/api/leads/:id/prochaine-action` les accepte comme les autres (`{ type, quand, note }`).
+- **Deux nouveaux onglets**, juste après « Devis à préparer » : « Attente fournisseur » (jaune) et « À valider » (rose), avec leur étape (« Attente fournisseur », « À valider (Killian) »). Un dossier y va dès que l'attente est posée, même si le client n'a pas encore été contacté (on lui répond avec le prix), et il y reste même si l'attente traîne (ni « En retard », ni « Anciens »).
+- **Bouton principal** : « Envoyer le devis » (ou « Préparer le devis » pour un dossier de l'atelier, « Appeler le client » sans email) quand le fournisseur est attendu ; « Voir le dossier » quand Killian doit valider.
+- **Fiche** : menu « Reporter » → « En attente chez nous » : « Prix demandé au fournisseur · réponse à voir demain » et « À valider par Killian · demain », en un clic. Les deux choix sont aussi dans la fenêtre « suite » (Noter l'appel / Planifier).
+- **Un devis envoyé depuis l'atelier termine ces deux attentes** (`ACTIONS_SOLDEES_PAR_UN_DEVIS`), comme « Préparer le devis ».
+- Guide « Comment ça marche » mis à jour.
+- Tests : `tests/unit/leads-attentes.test.js` ; liste des actions soldées dans `tests/unit/leads-devis-envoye.test.js` ; route + onglets dans `tests/integration/file-de-travail-leads.test.js`.
+
 ## 2026-11-18 (soir) — Leads à traiter : refonte en « boîte mail » (liste à gauche, client à droite)
 
 Maquette faite par ChatGPT après avoir refait lui-même le parcours de l'employé sur 7 captures du vrai écran. Ses reproches : pas de point de départ évident, 956 « en retard » mêlant les vieux dossiers, cartes trop grandes (3 ou 4 clients par écran), boutons éparpillés (le dossier devis caché dans « ⋯ »), deux fenêtres presque identiques (résultat d'appel, planifier), étiquettes mélangées, détail qui commence par les outils au lieu de l'historique.

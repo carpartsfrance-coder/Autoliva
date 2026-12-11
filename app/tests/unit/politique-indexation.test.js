@@ -138,10 +138,12 @@ test('le générateur retire les fiches rouvertes de la liste du plan, et refuse
   const ENTETE = generateur.ENTETE_ROUVERTS;
   const [, plan1, plan2] = brut['products-fr-noindex.ids.tsv'].split('\n');
   const ligne = (l, lot = '2026-11-11-lot1') => { const [id, sku, , url] = l.split('\t'); return [id, sku, lot, url].join('\t'); };
-  const avec = (...l) => ({ ...brut, [NOM]: `${ENTETE}\n${l.join('\n')}\n` });
+  /* Sans la sélection allemande : elle compte des fiches rouvertes, qu'elle
+     refuserait (à raison) si on les remettait dans la liste du plan. */
+  const avec = (...l) => ({ ...brut, [generateur.LISTE_DE]: '', [NOM]: `${ENTETE}\n${l.join('\n')}\n` });
 
   /* Liste absente ou vide : la liste du plan entière. */
-  const sans = { ...brut }; delete sans[NOM];
+  const sans = { ...brut, [generateur.LISTE_DE]: '' }; delete sans[NOM];
   assert.equal(generateur.construirePolitique(sans).produits.noindex.length, 11125);
   assert.equal(generateur.construirePolitique(avec()).produits.rouverts.length, 0);
   /* Une ligne valide : une fiche de moins. */
@@ -284,7 +286,9 @@ test('chemins : casse, barre finale, encodage — même décision ; la racine /p
   for (const statique of ['/', '/blog', '/produits', '/categorie', '/moteurs', '/boites-vitesse', '/legal/cgv', '/panier', '/de-quelque-chose']) {
     assert.equal(decision(statique, tout), 'index', statique);
   }
-  for (const de of ['/de', '/de/', '/DE/Blog', '/de/legal/cgv', '/de/produits']) assert.equal(decision(de, tout), 'noindex', de);
+  for (const de of ['/DE/Blog', '/de/legal/cgv', '/de/produits', '/de/categorie/motoren/']) assert.equal(decision(de, tout), 'noindex', de);
+  /* L'accueil allemand fait partie de la sélection remise dans Google (keep-de.txt). */
+  for (const de of ['/de', '/de/', '/DE']) assert.equal(decision(de, tout), 'index', de);
 });
 
 /* ─── Balise ET en-tête, pour chaque adresse ──────────────────────────────── */
@@ -379,6 +383,83 @@ test('head.ejs : famille « de » — plus de hreflang de, fr et x-default (fran
   assert.deepEqual(hreflangs(rendreHead({ hreflangTags, seoHreflangSansDe: true })), ['fr', 'x-default']);
   assert.deepEqual(hreflangs(rendreHead({ hreflangTags })), ['fr', 'de', 'x-default']);
   assert.equal(hreflangTags.length, 3, 'les données du sélecteur de langue ne sont pas touchées');
+});
+
+/* ─── Pages allemandes remises dans Google (keep-de.txt, 30/11/2026) ──────── */
+
+const GARDEES_DE = lire(path.join(LISTES, 'keep-de.txt')).filter((l) => !l.startsWith('#')).map((u) => u.slice(HOTE.length));
+
+test('keep-de : la sélection allemande reste indexable sous toutes les combinaisons, le reste de /de sort avec « de »', () => {
+  assert.equal(GARDEES_DE.length, 54, 'accueil, sommaire, 4 catégories et 48 fiches');
+  for (const familles of COMBINAISONS) {
+    for (const chemin of GARDEES_DE) assert.equal(decision(chemin, familles), 'index', `${chemin} sous ${[...familles].join(',') || 'rien'}`);
+  }
+  /* Mêmes pages sous d'autres écritures : barre finale, casse, autre slug
+     (le slug allemand est décoratif, seul l'_id final compte). */
+  const de = seulement('de');
+  assert.equal(decision('/de/', de), 'index');
+  assert.equal(decision('/DE/Categorie/Getriebe/', de), 'index');
+  assert.equal(decision('/de/produits/ancien-slug-6988d15c707eef3255a726b6', de), 'index');
+  assert.equal(decision('/de/produits/6988d15c707eef3255a726b6', de), 'index');
+  /* Voisines non gardées : elles sortent. */
+  for (const chemin of ['/de/categorie/motoren', '/de/produits', '/de/blog', '/de/contact', '/de/legal/cgv',
+    '/de/produits/x-6988d15c707eef3255a7266f', '/de/categorie/getriebe-kupplung']) {
+    assert.equal(decision(chemin, de), 'noindex', chemin);
+  }
+  assert.equal(politique.pageDeGardee('https://autoliva.com/de/'), true, 'URL absolue (href des hreflang)');
+  assert.equal(politique.pageDeGardee('https://autoliva.com/product/x/'), false);
+  assert.equal(politique.pageDeGardee('nimporte quoi'), false);
+});
+
+test('keep-de : aucune fiche gardée en allemand n’est retirée en français', () => {
+  const fiches = politique.fichesDeGardees();
+  assert.equal(fiches.length, 48);
+  for (const _id of fiches) {
+    assert.equal(politique.produitNoindex({ _id, sku: 'WC-1' }, new Set(FAMILLES)), false, _id);
+  }
+});
+
+test('keep-de : le générateur ignore les commentaires et refuse une page non prise en charge ou une fiche retirée en français', () => {
+  const brut = generateur.lireListes(generateur.DOSSIER_LISTES);
+  const NOM = generateur.LISTE_DE;
+  const avec = (...l) => ({ ...brut, [NOM]: `# commentaire\n${l.join('\n')}\n` });
+  assert.deepEqual(generateur.construirePolitique({ ...brut, [NOM]: '' }).de, { garderChemins: [], garderFiches: [] }, 'liste absente = rien de gardé');
+  const p = generateur.construirePolitique(avec(`${HOTE}/de/`, `${HOTE}/de/produits/abc-6988d15c707eef3255a726b6`));
+  assert.deepEqual(p.de, { garderChemins: ['/de'], garderFiches: ['6988d15c707eef3255a726b6'] });
+  assert.throws(() => generateur.construirePolitique(avec(`${HOTE}/de/blog/un-article`)), /pas une page allemande prise en charge/);
+  assert.throws(() => generateur.construirePolitique(avec(`${HOTE}/de`, `${HOTE}/de/`)), /doublons/);
+  assert.throws(() => generateur.construirePolitique(avec('https://example.com/de')), /hors du site/);
+  const retiree = FICHES_RETIREES.find((f) => !ROUVERTES.has(f._id));
+  assert.throws(() => generateur.construirePolitique(avec(`${HOTE}/de/produits/x-${retiree._id}`)), /retirée de Google en français/);
+});
+
+test('head.ejs : famille « de » — une page allemande gardée garde son hreflang de, les autres le perdent', () => {
+  const tags = (hrefDe) => [
+    { lang: 'fr', href: 'https://autoliva.com/product/x/' },
+    { lang: 'de', href: hrefDe },
+    { lang: 'x-default', href: 'https://autoliva.com/product/x/' },
+  ];
+  const locaux = { seoHreflangSansDe: true, seoDeGardee: politique.pageDeGardee };
+  const gardee = 'https://autoliva.com/de/produits/mechatronik-dsg7-dq200-6988d15c707eef3255a726b6';
+  assert.deepEqual(hreflangs(rendreHead({ ...locaux, hreflangTags: tags(gardee) })), ['fr', 'de', 'x-default']);
+  assert.deepEqual(hreflangs(rendreHead({ ...locaux, hreflangTags: tags('https://autoliva.com/de/produits/x-6988d15c707eef3255a7266f') })), ['fr', 'x-default']);
+  assert.deepEqual(hreflangs(rendreHead({ ...locaux, hreflangTags: tags('https://autoliva.com/de/') })), ['fr', 'de', 'x-default'], 'accueil');
+});
+
+test('middleware, « de » allumée : une page gardée passe sans noindex, et la vue reçoit de quoi filtrer les hreflang', (t) => {
+  process.env.SEO_PRUNE = 'de';
+  t.after(() => { delete process.env.SEO_PRUNE; });
+  const res = fauxRes();
+  let suite = false;
+  politique.middleware({ method: 'GET', path: '/de/categorie/getriebe' }, res, () => { suite = true; });
+  assert.ok(suite);
+  assert.equal(res.entetes['x-robots-tag'], undefined);
+  assert.equal(res.locals.seoForceNoindex, undefined);
+  assert.equal(res.locals.seoHreflangSansDe, true);
+  assert.equal(typeof res.locals.seoDeGardee, 'function');
+  const autre = fauxRes();
+  politique.middleware({ method: 'GET', path: '/de/categorie/motoren' }, autre, () => {});
+  assert.equal(autre.entetes['x-robots-tag'], 'noindex, follow');
 });
 
 /* ─── Articles : filtre des requêtes publiques et liens morts ─────────────── */

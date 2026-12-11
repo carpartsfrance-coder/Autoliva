@@ -63,11 +63,16 @@ function readFileIfExists(filePath) {
   }
 }
 
-async function getCgvPdfBuffer({ dbConnected } = {}) {
-  const custom = getTrimmedString(process.env.CGV_PDF_PATH);
+/* `lang: 'de'` : les AGB allemandes, avec leur Widerrufsbelehrung et le
+   Muster-Widerrufsformular. Le client allemand doit les recevoir sur support
+   durable avec sa confirmation (Art. 246a § 4 EGBGB) ; il recevait jusqu'ici
+   le PDF des CGV françaises. Le PDF fixe de CGV_PDF_PATH est français : il ne
+   s'applique qu'au français. */
+async function getCgvPdfBuffer({ dbConnected, lang } = {}) {
+  const custom = lang === 'de' ? '' : getTrimmedString(process.env.CGV_PDF_PATH);
   if (!custom) {
     try {
-      const page = await getLegalPageBySlug({ slug: 'cgv', dbConnected, includeUnpublished: false });
+      const page = await getLegalPageBySlug({ slug: 'cgv', dbConnected, includeUnpublished: false, lang: lang === 'de' ? 'de' : undefined });
       if (!page) return null;
 
       const pdf = await buildLegalPdfBuffer({ title: page.title || 'CGV', content: page.content || '' });
@@ -90,6 +95,11 @@ async function getCgvPdfBuffer({ dbConnected } = {}) {
   if (fallbackBuf && Buffer.isBuffer(fallbackBuf) && fallbackBuf.length) return fallbackBuf;
 
   return null;
+}
+
+/* « AGB-Autoliva.pdf » pour un client allemand : « CGV » ne lui dit rien. */
+function nomFichierCgv(lang) {
+  return lang === 'de' ? `AGB-${brand.NAME_SHORT}.pdf` : `CGV-${brand.NAME_SHORT}.pdf`;
 }
 
 function getDbConnected() {
@@ -358,9 +368,10 @@ async function sendOrderConfirmationEmail({ order, user } = {}) {
     }
   }
 
-  const cgvBuffer = await getCgvPdfBuffer({ dbConnected: getDbConnected() });
+  const langueCgv = langueDe({ order, user });
+  const cgvBuffer = await getCgvPdfBuffer({ dbConnected: getDbConnected(), lang: langueCgv });
   if (cgvBuffer && Buffer.isBuffer(cgvBuffer) && cgvBuffer.length) {
-    attachments.push({ filename: `CGV-${brand.NAME_SHORT}.pdf`, content: cgvBuffer.toString('base64'), disposition: 'attachment' });
+    attachments.push({ filename: nomFichierCgv(langueCgv), content: cgvBuffer.toString('base64'), disposition: 'attachment' });
     hasCgv = true;
   }
 
@@ -455,9 +466,10 @@ async function sendShipmentTrackingEmail({ order, user, shipment } = {}) {
     console.warn('Facture PDF: génération impossible (expédition)');
   }
 
-  const cgvBuffer = await getCgvPdfBuffer({ dbConnected: getDbConnected() });
+  const langueCgv = langueDe({ order, user });
+  const cgvBuffer = await getCgvPdfBuffer({ dbConnected: getDbConnected(), lang: langueCgv });
   if (cgvBuffer && Buffer.isBuffer(cgvBuffer) && cgvBuffer.length) {
-    attachments.push({ filename: `CGV-${brand.NAME_SHORT}.pdf`, content: cgvBuffer.toString('base64'), disposition: 'attachment' });
+    attachments.push({ filename: nomFichierCgv(langueCgv), content: cgvBuffer.toString('base64'), disposition: 'attachment' });
     hasCgv = true;
   }
 

@@ -1,0 +1,209 @@
+<%- include('./partials/head') %>
+
+<%- include('./partials/sidebar', { active: 'suivi' }) %>
+
+<%
+  function relatif(date) {
+    if (!date) return '—';
+    var diff = Date.now() - new Date(date).getTime();
+    if (diff < 60000) return 'à l’instant';
+    if (diff < 3600000) return 'il y a ' + Math.round(diff / 60000) + ' min';
+    if (diff < 86400000) return 'il y a ' + Math.round(diff / 3600000) + ' h';
+    return 'il y a ' + Math.round(diff / 86400000) + ' j';
+  }
+  function nomVisiteur(v) {
+    var i = v.identite || {};
+    var nom = [i.prenom, i.nom].filter(Boolean).join(' ');
+    if (nom && i.email) return nom + ' · ' + i.email;
+    return nom || i.email || i.telephone || ('Visiteur ' + v._id.slice(1, 7));
+  }
+  function iconeAppareil(a) {
+    var t = a && a.type;
+    return t === 'mobile' ? 'smartphone' : t === 'tablette' ? 'tablet_mac' : 'computer';
+  }
+  var periodes = [['1h', '1 h'], ['24h', '24 h'], ['7j', '7 jours'], ['30j', '30 jours'], ['tout', 'Tout']];
+  function lien(extra) {
+    var p = Object.assign({ periode: filtres.periode, q: filtres.q, robots: filtres.robots ? '1' : '', direct: filtres.direct ? '1' : '' }, extra || {});
+    var qs = Object.keys(p).filter(function (k) { return p[k]; }).map(function (k) { return k + '=' + encodeURIComponent(p[k]); }).join('&');
+    return '/admin/suivi' + (qs ? '?' + qs : '');
+  }
+%>
+
+<main class="flex-1 min-w-0 relative">
+  <div class="px-6 lg:px-10 py-8">
+    <%- include('./partials/breadcrumb', { breadcrumbs: [{ label: 'Suivi des visiteurs' }] }) %>
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <div>
+        <div class="text-2xl md:text-3xl font-semibold text-slate-900">Suivi des visiteurs</div>
+        <div class="mt-1 text-sm text-slate-500">Chaque visiteur, chaque page, chaque clic, ce qu’il a saisi, et le replay de ses visites.</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="<%= lien({ direct: filtres.direct ? '' : '1' }) %>" class="btn <%= filtres.direct ? 'btn-primary' : 'btn-secondary' %> flex items-center gap-1.5">
+          <span class="material-symbols-outlined" style="font-size:16px"><%= filtres.direct ? 'stop_circle' : 'play_arrow' %></span>
+          <%= filtres.direct ? 'Direct (toutes les 10 s)' : 'Mettre en direct' %>
+        </a>
+        <form method="POST" action="/admin/suivi/effacer" onsubmit="return confirm('Effacer tout le suivi (visiteurs, sessions, événements, replays) ? Rien ne pourra être récupéré.');">
+          <button type="submit" class="btn btn-secondary flex items-center gap-1.5"><span class="material-symbols-outlined" style="font-size:16px">delete</span>Tout effacer</button>
+        </form>
+      </div>
+    </div>
+
+    <% if (mode === 'tous') { %>
+    <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      <strong>Mode essai local : tous les visiteurs sont suivis.</strong> Ce mode ne demande aucun accord : il ne marche que hors production (<code class="bg-white/70 px-1 rounded">npm run local</code>). Mots de passe et numéros de carte ne sont jamais gardés.
+    </div>
+    <% } else { %>
+    <div class="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-4 text-sm text-blue-900">
+      <% if (mode === 'accord') { %>
+      <div><strong>En ligne : visiteurs qui acceptent « Mesure d’audience » dans le bandeau cookies, et vos navigateurs testeurs.</strong> Pour les visiteurs, le texte qu’ils tapent n’est jamais enregistré (on voit quels champs sont remplis), pas d’empreinte d’appareil, et les pages du compte et de la commande sont enregistrées sans leur texte. Sans accord, rien n’est noté. Les testeurs gardent le suivi complet. Mots de passe et numéros de carte ne sont jamais gardés.</div>
+      <% } else { %>
+      <div><strong>En ligne : seuls les navigateurs testeurs sont suivis.</strong> Les vrais visiteurs du site ne reçoivent ni cookie ni script de suivi. Mots de passe et numéros de carte ne sont jamais gardés.</div>
+      <% } %>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 font-semibold">
+          <span class="inline-block w-2.5 h-2.5 rounded-full <%= ceNavigateurSuivi ? 'bg-emerald-500' : 'bg-slate-300' %>"></span>
+          Ce navigateur : <%= ceNavigateurSuivi ? 'suivi' : 'pas suivi' %>
+        </span>
+        <form method="POST" action="/admin/suivi/testeur">
+          <% if (ceNavigateurSuivi) { %><input type="hidden" name="arreter" value="1" /><% } %>
+          <button type="submit" class="btn <%= ceNavigateurSuivi ? 'btn-secondary' : 'btn-primary' %>"><%= ceNavigateurSuivi ? 'Arrêter de suivre ce navigateur' : 'Suivre ce navigateur' %></button>
+        </form>
+      </div>
+      <div class="mt-3">
+        <label class="block text-xs font-semibold text-blue-800 mb-1" for="lien-testeur">Lien à envoyer à un testeur (téléphone, proche) : en l’ouvrant, son navigateur est suivi pendant 90 jours. Pour arrêter : <code class="bg-white/70 px-1 rounded"><%= lienArret %></code></label>
+        <div class="flex gap-2">
+          <input id="lien-testeur" type="text" readonly value="<%= lienTesteur %>" class="flex-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs text-slate-700" onclick="this.select()" />
+          <button type="button" class="btn btn-secondary" onclick="navigator.clipboard && navigator.clipboard.writeText(document.getElementById('lien-testeur').value); this.textContent='Copié';">Copier</button>
+        </div>
+      </div>
+    </div>
+    <% } %>
+
+    <% if (!dbOk) { %>
+      <div class="mt-6 p-6 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-2xl">Base de données indisponible.</div>
+    <% } else { %>
+
+    <div class="mt-6 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <% [
+        ['En ce moment', stats.enLigne, 'sur le site (2 dernières min)'],
+        ['Visiteurs', stats.visiteurs, 'sur la période'],
+        ['Visites', stats.sessions, 'sessions de 30 min'],
+        ['Pages vues', stats.pages, stats.sessions ? (stats.pages / stats.sessions).toFixed(1).replace('.', ',') + ' par visite' : ''],
+        ['Durée moyenne', suivi.duree(stats.dureeMoyenneMs), 'par visite'],
+        ['Une seule page', stats.rebond + ' %', 'visites sans 2e page'],
+      ].forEach(function (k) { %>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+          <div class="text-[11px] font-semibold uppercase tracking-widest text-slate-400"><%= k[0] %></div>
+          <div class="mt-1 text-2xl font-semibold text-slate-900 flex items-center gap-2">
+            <% if (k[0] === 'En ce moment' && k[1] > 0) { %><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><% } %><%= k[1] %>
+          </div>
+          <div class="text-xs text-slate-500"><%= k[2] %></div>
+        </div>
+      <% }) %>
+    </div>
+
+    <% if (stockage) { var _part = Math.min(100, Math.round(stockage.octets / stockage.plafond * 100)); %>
+    <div class="mt-3 text-xs text-slate-500 flex items-center gap-3">
+      <span>Stockage du suivi : <strong class="text-slate-700"><%= Math.round(stockage.octets / 1048576) %> Mo</strong> sur <%= Math.round(stockage.plafond / 1048576) %> Mo</span>
+      <span class="inline-block w-40 h-1.5 rounded-full bg-slate-200 overflow-hidden"><span class="block h-full <%= _part >= 100 ? 'bg-red-500' : _part >= 70 ? 'bg-amber-500' : 'bg-emerald-500' %>" style="width:<%= _part %>%"></span></span>
+      <% if (_part >= 100) { %><span class="text-red-600 font-semibold">Plafond atteint : plus rien n’est noté jusqu’à l’expiration des plus anciennes données.</span><% } else if (_part >= 70) { %><span class="text-amber-700 font-semibold">Au-delà de 70 % : les replays vidéo ne sont plus gardés, les actions oui.</span><% } %>
+    </div>
+    <% } %>
+
+    <form action="/admin/suivi" method="GET" class="mt-6 bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-end gap-3 flex-wrap">
+      <div>
+        <label class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-1">Période</label>
+        <select name="periode" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900">
+          <% periodes.forEach(function (p) { %><option value="<%= p[0] %>" <%= filtres.periode === p[0] ? 'selected' : '' %>><%= p[1] %></option><% }) %>
+        </select>
+      </div>
+      <div class="flex-1 min-w-[220px]">
+        <label class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 mb-1">Rechercher</label>
+        <input type="text" name="q" value="<%= filtres.q %>" placeholder="e-mail, nom, téléphone, IP, page, identifiant…" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900" />
+      </div>
+      <label class="flex items-center gap-2 text-sm text-slate-600 py-2.5">
+        <input type="checkbox" name="robots" value="1" <%= filtres.robots ? 'checked' : '' %> class="rounded border-slate-300" /> Montrer les robots
+      </label>
+      <% if (filtres.direct) { %><input type="hidden" name="direct" value="1" /><% } %>
+      <button class="btn btn-secondary" type="submit">Filtrer</button>
+      <a href="/admin/suivi" class="text-sm text-slate-500 hover:text-slate-700 font-semibold py-2.5">Réinitialiser</a>
+    </form>
+
+    <div class="mt-6 bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 flex items-center justify-between">
+        <div class="font-semibold text-slate-900"><%= visiteurs.length %> visiteur<%= visiteurs.length > 1 ? 's' : '' %><% if (visiteurs.length === 200) { %> <span class="text-xs text-slate-500 font-normal">(les 200 plus récents)</span><% } %></div>
+        <div class="text-xs text-slate-500">Mis à jour <%= new Date().toLocaleTimeString('fr-FR') %></div>
+      </div>
+      <% if (!visiteurs.length) { %>
+        <div class="p-12 text-center text-sm text-slate-500">
+          <span class="material-symbols-outlined text-4xl text-slate-300">manage_search</span>
+          <div class="mt-3 font-semibold text-slate-700">Aucun visiteur sur cette période</div>
+          <div class="mt-1">Ouvrez le site (<a class="text-primary font-semibold" href="/" target="_blank" rel="noopener">localhost</a>) dans un autre onglet : la visite apparaît ici en quelques secondes.</div>
+        </div>
+      <% } else { %>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-[11px] uppercase tracking-widest text-slate-400 border-b border-slate-100">
+              <th class="px-6 py-3 font-semibold">Visiteur</th>
+              <th class="px-3 py-3 font-semibold">Appareil</th>
+              <th class="px-3 py-3 font-semibold">Arrivé par</th>
+              <th class="px-3 py-3 font-semibold text-right">Visites</th>
+              <th class="px-3 py-3 font-semibold text-right">Pages</th>
+              <th class="px-3 py-3 font-semibold text-right">Temps actif</th>
+              <th class="px-3 py-3 font-semibold">Dernière page</th>
+              <th class="px-6 py-3 font-semibold text-right">Vu</th>
+            </tr>
+          </thead>
+          <tbody>
+          <% visiteurs.forEach(function (v) {
+               var a = v.appareil || {};
+               var enLigne = v.derniereVisite && (Date.now() - new Date(v.derniereVisite).getTime() < 120000); %>
+            <tr class="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onclick="location.href='/admin/suivi/v/<%= v._id %>'">
+              <td class="px-6 py-3">
+                <a href="/admin/suivi/v/<%= v._id %>" class="font-semibold text-slate-900 hover:text-primary flex items-center gap-2">
+                  <% if (enLigne) { %><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Sur le site en ce moment"></span><% } %>
+                  <%= nomVisiteur(v) %>
+                </a>
+                <div class="mt-1 flex flex-wrap gap-1">
+                  <% if (v.nbSessions > 1) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-blue-50 text-blue-700 border-blue-200">Revenu <%= v.nbSessions %> fois</span><% } %>
+                  <% if (v.commandes && v.commandes.length) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200">Acheteur</span><% } else if (v.panierArticles > 0) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200">Panier : <%= v.panierArticles %> article<%= v.panierArticles > 1 ? 's' : '' %></span><% } %>
+                  <% if (mode !== 'tous' && v.niveau === 'complet') { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">Testeur</span><% } else if (v.niveau === 'accord') { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-sky-50 text-sky-700 border-sky-200">Mesure d’audience</span><% } %>
+                  <% if (v.estAdmin) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200">Admin connecté</span><% } %>
+                  <% if (v.estRobot) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-slate-100 text-slate-600 border-slate-200">Robot</span><% } %>
+                  <% if (a.automatise) { %><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border bg-purple-50 text-purple-700 border-purple-200">Navigateur piloté</span><% } %>
+                </div>
+              </td>
+              <td class="px-3 py-3 text-slate-600 whitespace-nowrap">
+                <span class="material-symbols-outlined align-middle text-slate-400" style="font-size:18px"><%= iconeAppareil(a) %></span>
+                <%= [a.navigateur ? a.navigateur + (a.version ? ' ' + a.version : '') : '', a.os].filter(Boolean).join(' · ') || '—' %>
+                <div class="text-xs text-slate-400"><%= a.ecran ? a.ecran.l + '×' + a.ecran.h : '' %><%= a.fuseau ? ' · ' + a.fuseau : '' %><%= v.derniereIp ? ' · ' + v.derniereIp : '' %></div>
+              </td>
+              <td class="px-3 py-3 text-slate-600"><%= suivi.libelleSource(v.derniereSource || v.premiereSource) %></td>
+              <td class="px-3 py-3 text-right font-semibold text-slate-900"><%= v.nbSessions || 0 %></td>
+              <td class="px-3 py-3 text-right font-semibold text-slate-900"><%= v.nbPages || 0 %></td>
+              <td class="px-3 py-3 text-right text-slate-600 whitespace-nowrap"><%= suivi.duree(v.tempsTotalMs) %></td>
+              <td class="px-3 py-3 text-slate-600 max-w-[260px] truncate" title="<%= v.dernierePage %>"><%= v.dernierePage || v.pageEntree || '—' %></td>
+              <td class="px-6 py-3 text-right text-slate-500 whitespace-nowrap"><%= relatif(v.derniereVisite) %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% } %>
+    </div>
+    <% } %>
+  </div>
+</main>
+
+<% if (filtres.direct) { %>
+<script>
+  setTimeout(function () {
+    var a = document.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
+    location.reload();
+  }, 10000);
+</script>
+<% } %>
+
+<%- include('./partials/footer') %>

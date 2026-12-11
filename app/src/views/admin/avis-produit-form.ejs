@@ -1,0 +1,197 @@
+<%- include('./partials/head') %>
+
+<%- include('./partials/sidebar', { active: 'avis-produits' }) %>
+
+<%
+  var v = valeurs || {};
+  var note = Number(v.note) >= 1 && Number(v.note) <= 5 ? Number(v.note) : 5;
+  var publie = v.publie !== false;
+  var champ = 'mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:ring-2 focus:ring-red-500 focus:border-red-500';
+  var etiquette = 'block text-sm font-semibold text-slate-800';
+  var aide = 'mt-1 text-xs text-slate-400';
+%>
+
+<main class="flex-1">
+  <div class="px-6 lg:px-10 py-8 max-w-3xl">
+
+    <%- include('./partials/breadcrumb', { breadcrumbs: [{label: 'Avis produits', url: '/admin/avis-produits'}, {label: review ? "Modifier l'avis" : 'Ajouter un avis'}] }) %>
+    <div class="text-2xl md:text-3xl font-semibold text-slate-900"><%= review ? "Modifier l'avis" : 'Ajouter un avis' %></div>
+    <div class="mt-1 text-sm text-slate-500">
+      Recopiez l'avis tel que le client l'a donné. Il s'affiche sur la fiche avec sa date, et compte dans la note Google.
+    </div>
+
+    <% if (errorMessage) { %>
+      <div class="mt-6 rounded-xl bg-red-50 border border-red-200 text-red-800 px-4 py-3 text-sm font-medium" data-erreur><%= errorMessage %></div>
+    <% } %>
+
+    <form method="POST" action="<%= review ? '/admin/avis-produits/' + review._id : '/admin/avis-produits' %>" class="mt-6 space-y-5 rounded-2xl border border-slate-200 bg-white p-6" id="avisProduitForm">
+
+      <%# ── Produit ── %>
+      <div>
+        <label class="<%= etiquette %>" for="produitRecherche">Produit</label>
+        <input type="hidden" name="productId" id="productId" value="<%= v.productId || '' %>">
+        <div id="produitChoisi" class="mt-1 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm <%= produit ? '' : 'hidden' %>">
+          <span><span class="font-semibold text-slate-900" data-produit-nom><%= produit ? produit.name : '' %></span> <span class="font-mono text-xs text-slate-400" data-produit-sku><%= produit && produit.sku ? produit.sku : '' %></span></span>
+          <button type="button" id="produitChanger" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Changer</button>
+        </div>
+        <div id="produitZoneRecherche" class="relative <%= produit ? 'hidden' : '' %>">
+          <input id="produitRecherche" type="text" autocomplete="off" placeholder="Nom, référence ou SKU du produit…" class="<%= champ %>">
+          <div id="produitResultats" class="absolute z-20 mt-1 hidden w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"></div>
+        </div>
+      </div>
+
+      <%# ── Note ── %>
+      <div>
+        <span class="<%= etiquette %>">Note</span>
+        <div class="mt-1 flex items-center gap-1" id="etoiles" role="radiogroup" aria-label="Note">
+          <% for (var i = 1; i <= 5; i++) { %>
+            <label class="cursor-pointer text-3xl leading-none" data-etoile="<%= i %>">
+              <input type="radio" name="note" value="<%= i %>" class="sr-only" <%= note === i ? 'checked' : '' %>>
+              <span class="<%= i <= note ? 'text-amber-400' : 'text-slate-200' %>">★</span>
+            </label>
+          <% } %>
+          <span class="ml-2 text-sm font-semibold text-slate-600" id="noteTexte"><%= note %>/5</span>
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="<%= etiquette %>" for="auteur">Nom du client</label>
+          <input id="auteur" name="auteur" type="text" required maxlength="60" value="<%= v.auteur || '' %>" placeholder="Julien F." class="<%= champ %>">
+          <div class="<%= aide %>">Prénom + initiale du nom : c'est ce qui s'affiche.</div>
+        </div>
+        <div>
+          <label class="<%= etiquette %>" for="date">Date de l'avis</label>
+          <input id="date" name="date" type="date" value="<%= v.date || '' %>" class="<%= champ %>">
+          <div class="<%= aide %>">Le jour où le client vous l'a donné.</div>
+        </div>
+        <div>
+          <label class="<%= etiquette %>" for="ville">Ville <span class="font-normal text-slate-400">(facultatif)</span></label>
+          <input id="ville" name="ville" type="text" maxlength="60" value="<%= v.ville || '' %>" placeholder="Lyon" class="<%= champ %>">
+        </div>
+        <div>
+          <label class="<%= etiquette %>" for="vehicule">Véhicule <span class="font-normal text-slate-400">(facultatif)</span></label>
+          <input id="vehicule" name="vehicule" type="text" maxlength="80" value="<%= v.vehicule || '' %>" placeholder="Golf 7 1.4 TSI 2015" class="<%= champ %>">
+        </div>
+      </div>
+
+      <div>
+        <label class="<%= etiquette %>" for="titre">Titre <span class="font-normal text-slate-400">(facultatif)</span></label>
+        <input id="titre" name="titre" type="text" maxlength="120" value="<%= v.titre || '' %>" placeholder="Boîte reçue en 48 h, fonctionne parfaitement" class="<%= champ %>">
+      </div>
+
+      <div>
+        <label class="<%= etiquette %>" for="texte">Avis</label>
+        <textarea id="texte" name="texte" required maxlength="3000" rows="5" class="<%= champ %>" placeholder="Le texte du client, sans le réécrire."><%= v.texte || '' %></textarea>
+      </div>
+
+      <div>
+        <label class="<%= etiquette %>" for="commandeNumero">N° de commande <span class="font-normal text-slate-400">(facultatif)</span></label>
+        <input id="commandeNumero" name="commandeNumero" type="text" maxlength="40" value="<%= v.commandeNumero || '' %>" placeholder="CP-2026-00123" class="<%= champ %> font-mono">
+        <div class="<%= aide %>">Si la commande existe et contient ce produit, l'avis s'affiche avec la mention « Achat vérifié ».</div>
+      </div>
+
+      <label class="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+        <input type="checkbox" name="publie" <%= publie ? 'checked' : '' %> class="mt-0.5">
+        <span class="text-sm">
+          <span class="font-semibold text-slate-800">Afficher sur la fiche</span>
+          <span class="block text-xs text-slate-400">Décoché, l'avis reste enregistré mais n'apparaît nulle part et ne compte pas dans la note.</span>
+        </span>
+      </label>
+
+      <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-5">
+        <button type="submit" class="btn btn-primary"><%= review ? 'Enregistrer' : "Ajouter l'avis" %></button>
+        <% if (!review) { %>
+          <button type="submit" name="suite" value="autre" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Ajouter et en saisir un autre</button>
+        <% } %>
+        <a href="/admin/avis-produits<%= v.productId ? '?produit=' + v.productId : '' %>" class="px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-900">Annuler</a>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script>
+(function () {
+  /* Étoiles cliquables */
+  var etoiles = document.querySelectorAll('[data-etoile]');
+  var noteTexte = document.getElementById('noteTexte');
+  function peindre(n) {
+    etoiles.forEach(function (el) {
+      var span = el.querySelector('span');
+      var actif = Number(el.getAttribute('data-etoile')) <= n;
+      span.className = actif ? 'text-amber-400' : 'text-slate-200';
+    });
+    noteTexte.textContent = n + '/5';
+  }
+  etoiles.forEach(function (el) {
+    el.querySelector('input').addEventListener('change', function () { peindre(Number(this.value)); });
+  });
+
+  /* Choix du produit : recherche sur /admin/api/products/search */
+  var champ = document.getElementById('produitRecherche');
+  var resultats = document.getElementById('produitResultats');
+  var cache = document.getElementById('productId');
+  var choisi = document.getElementById('produitChoisi');
+  var zone = document.getElementById('produitZoneRecherche');
+  var minuterie = null;
+
+  function vider() { resultats.innerHTML = ''; resultats.classList.add('hidden'); }
+  function choisir(p) {
+    cache.value = p.id;
+    choisi.querySelector('[data-produit-nom]').textContent = p.name;
+    choisi.querySelector('[data-produit-sku]').textContent = p.sku || '';
+    choisi.classList.remove('hidden');
+    zone.classList.add('hidden');
+    vider();
+  }
+  document.getElementById('produitChanger').addEventListener('click', function () {
+    choisi.classList.add('hidden');
+    zone.classList.remove('hidden');
+    champ.value = '';
+    champ.focus();
+  });
+  champ.addEventListener('input', function () {
+    clearTimeout(minuterie);
+    var q = champ.value.trim();
+    if (q.length < 2) { vider(); return; }
+    minuterie = setTimeout(function () {
+      fetch('/admin/api/products/search?limit=12&q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          resultats.innerHTML = '';
+          var items = (d && d.items) || [];
+          if (!items.length) {
+            var vide = document.createElement('div');
+            vide.className = 'px-3 py-2 text-sm text-slate-400';
+            vide.textContent = 'Aucun produit trouvé.';
+            resultats.appendChild(vide);
+          }
+          items.forEach(function (p) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'block w-full px-3 py-2 text-left text-sm hover:bg-slate-50';
+            var nom = document.createElement('span');
+            nom.className = 'font-semibold text-slate-900';
+            nom.textContent = p.name;
+            var sku = document.createElement('span');
+            sku.className = 'ml-2 font-mono text-xs text-slate-400';
+            sku.textContent = p.sku || '';
+            b.appendChild(nom); b.appendChild(sku);
+            b.addEventListener('click', function () { choisir(p); });
+            resultats.appendChild(b);
+          });
+          resultats.classList.remove('hidden');
+        })
+        .catch(function () { vider(); });
+    }, 200);
+  });
+  document.addEventListener('click', function (e) {
+    if (!zone.contains(e.target)) vider();
+  });
+  document.getElementById('avisProduitForm').addEventListener('submit', function (e) {
+    if (!cache.value) { e.preventDefault(); alert('Choisissez d’abord le produit concerné.'); champ.focus(); }
+  });
+})();
+</script>
+
+<%- include('./partials/footer') %>

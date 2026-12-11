@@ -230,6 +230,7 @@ const SOURCES = {
   landing_boites: 'demande boîte',
   landing_ponts: 'demande pont',
   landing_5places: 'demande transformation 2→5 places',
+  landing_suspension: 'demande suspension pneumatique',
   contact: 'formulaire de contact',
   devis: 'demande de devis',
   panier: 'panier abandonné',
@@ -250,7 +251,9 @@ const REPONSE_CLIENT = /^RÉPONSE SMS du client\s*:\s*«\s*([\s\S]*?)\s*»/u;
  * avant ce qu'on lui a envoyé, qui passe avant une note interne.
  */
 function dernierEchange(lead) {
-  const comms = (lead.communications || []).slice().reverse();
+  /* Les mails fournisseurs (boîte contact@) ne disent rien de ce que le
+     client veut : ils ne sont pas « un échange avec ce contact ». */
+  const comms = (lead.communications || []).filter((c) => !(c && c.meta && c.meta.fournisseur)).slice().reverse();
 
   const entrant = comms.find((c) => c.sens === 'entrant' && c.corps);
   if (entrant) return court('Il nous a écrit : ' + entrant.corps, 90);

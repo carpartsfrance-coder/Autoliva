@@ -34,6 +34,41 @@ const OPTIONS_EN = require('../locales/optionsEn.json');
    prioritaire — il est relu et versionné. */
 const vocabulaireAppris = require('./vocabulaireDe');
 
+/* Tableau des véhicules compatibles (30/11/2026). Les codes, références et
+   années ne se traduisent pas, mais la colonne « motorisation » est du texte
+   libre écrit en français (« 2.0 TDI 143 ch, traction avant, codes boîte… »)
+   et le nom de modèle porte la gamme à la française (« Série 3 », « Classe A »,
+   « Berline »). Table au TEXTE EXACT, relue à la main, puis quelques règles
+   sûres : elles ne touchent que des mots qui n'ont qu'une traduction. */
+const COMPAT_DE = require('../locales/compatDe.json');
+
+function traduireMoteur(texte) {
+  if (typeof texte !== 'string' || !texte.trim()) return texte;
+  const cle = texte.trim();
+  if (COMPAT_DE.moteurs[cle]) return COMPAT_DE.moteurs[cle];
+  /* « 136 ch », « 136/140 ch » : l'unité allemande est PS. */
+  return texte.replace(/\b(\d{2,3}(?:\s*\/\s*\d{2,3})?)\s*ch\b/g, '$1 PS');
+}
+
+function traduireModele(texte) {
+  if (typeof texte !== 'string' || !texte.trim()) return texte;
+  const cle = texte.trim();
+  if (COMPAT_DE.modeles[cle]) return COMPAT_DE.modeles[cle];
+  return texte
+    .replace(/(^|\s)Série (\d)(?=\s|$)/g, '$1$2er')
+    .replace(/(^|\s)Classe ([A-Z]{1,3})(?=\s|$)/g, '$1$2-Klasse')
+    .replace(/(^|[\s/(])Berline(?=[\s/),]|$)/g, '$1Limousine');
+}
+
+function traduireCompatibilite(compatibilite) {
+  if (!Array.isArray(compatibilite) || !compatibilite.length) return compatibilite;
+  return compatibilite.map((c) => {
+    if (!c || typeof c !== 'object') return c;
+    const base = typeof c.toObject === 'function' ? c.toObject() : c;
+    return { ...base, model: traduireModele(base.model), engine: traduireMoteur(base.engine) };
+  });
+}
+
 function traduireOptions(options, lang) {
   if ((lang !== 'de' && lang !== 'en') || !Array.isArray(options) || !options.length) return options;
   const tr = (v) => {
@@ -81,8 +116,9 @@ function localizedSlug(product, lang) {
 /**
  * Renvoie une COPIE de la fiche avec les champs rédactionnels traduits
  * superposés (NE MUTE PAS l'original). Seuls les champs traduits non vides
- * remplacent le FR. Les codes / compatibilités / prix restent ceux de la
- * fiche FR (jamais traduits).
+ * remplacent le FR. Les codes / références / prix restent ceux de la fiche FR
+ * (jamais traduits) ; du tableau de compatibilité, seuls le texte libre de la
+ * motorisation et la gamme du modèle passent en allemand (compatDe.json).
  */
 function localizeProduct(product, lang) {
   if (!product || !isSupportedLang(lang)) return product;
@@ -124,6 +160,11 @@ function localizeProduct(product, lang) {
     out.options = traduireOptions(base.options, lang);
   }
 
+  /* « 136 ch, boîte automatique » sous l'en-tête « Motorisierung ». */
+  if (lang === 'de' && Array.isArray(base.compatibility) && base.compatibility.length) {
+    out.compatibility = traduireCompatibilite(base.compatibility);
+  }
+
   // Métadonnées utiles à la couche de rendu (canonical FR/DE, hreflang).
   out._lang = lang;
   out._frSlug = base.slug || '';
@@ -150,4 +191,5 @@ module.exports = {
   localizedSlug,
   frProductPath,
   localizedProductPath,
+  traduireCompatibilite,
 };

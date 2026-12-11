@@ -50,6 +50,11 @@
 <li><span class="block"><%= t('footer.address') %></span></li>
 <li><a class="hover:text-white transition-colors flex items-center gap-2" href="mailto:<%= brand.EMAIL_CONTACT %>"><span class="material-symbols-outlined text-sm">mail</span> <%= brand.EMAIL_CONTACT %></a></li>
 <% if (!(typeof hidePhone !== 'undefined' && hidePhone)) { %><li><a class="hover:text-white transition-colors flex items-center gap-2" href="tel:<%= brand.PHONE_INTL %>"><span class="material-symbols-outlined text-sm">call</span> <%= brand.PHONE %></a></li><% } %>
+<%# Boutique sœur. ledvroom.com n'existe qu'en français : le lien n'apparaît
+    donc que sur les pages françaises. Pas de `nofollow` — c'est par ce lien que
+    Google découvre et explore le site ; pas de `noreferrer` non plus, pour que
+    les visites venues d'ici restent visibles dans ses statistiques. %>
+<% if (typeof lang === 'undefined' || lang === 'fr') { %><li><a class="hover:text-white transition-colors" href="https://ledvroom.com/" target="_blank" rel="noopener"><%= t('footer.sisterSiteLedvroom') %></a></li><% } %>
 </ul>
 </div>
 <div>
@@ -82,16 +87,22 @@
 <a class="hover:text-white" href="<%= _flpLegal %>/legal/mentions-legales"><%= t('footer.legal') %></a>
 <a class="hover:text-white" href="<%= _flpLegal %>/legal/cgu"><%= t('footer.cgu') %></a>
 <a class="hover:text-white" href="<%= _flpLegal %>/legal/cgv"><%= t('footer.cgv') %></a>
-<button type="button" class="hover:text-white" onclick="window.cpfConsent && window.cpfConsent.open()"><%= t('footer.cookies') %></button>
+<%# Écouteur plus bas plutôt qu'un onclick : la CSP du site (script-src-attr
+    'none') bloque les onclick, et le bouton ne rouvrait pas les choix cookies. %>
+<button type="button" class="hover:text-white" data-cpf-cookies><%= t('footer.cookies') %></button>
 </div>
 </div>
 </div>
 </footer>
+<%# Suivi des visiteurs avec accord (SUIVI_COMPLET=accord) : le bandeau et la
+    case « Mesure d'audience » le décrivent (services/suiviComplet.js). %>
+<% const _suiviAccord = typeof suiviCompletMode !== 'undefined' && suiviCompletMode === 'accord'; %>
+<% const _suiviJours = (typeof suiviRetentionJours !== 'undefined' && suiviRetentionJours) || 30; %>
 <script>
 window.CPF_CONSENT_PRIVACY_URL = <%- JSON.stringify(_flpLegal + '/legal/confidentialite') %>;
 window.CPF_CONSENT_I18N = {
   'consent.banner.title': <%- JSON.stringify(t('consent.banner.title')) %>,
-  'consent.banner.body': <%- JSON.stringify(t('consent.banner.body', { url: _flpLegal + '/legal/confidentialite' })) %>,
+  'consent.banner.body': <%- JSON.stringify(t(_suiviAccord ? 'consent.banner.bodySuivi' : 'consent.banner.body', { url: _flpLegal + '/legal/confidentialite' })) %>,
   'consent.banner.acceptAll': <%- JSON.stringify(t('consent.banner.acceptAll')) %>,
   'consent.banner.rejectAll': <%- JSON.stringify(t('consent.banner.rejectAll')) %>,
   'consent.banner.customize': <%- JSON.stringify(t('consent.banner.customize')) %>,
@@ -102,10 +113,13 @@ window.CPF_CONSENT_I18N = {
   'consent.modal.necessary.title': <%- JSON.stringify(t('consent.modal.necessary.title')) %>,
   'consent.modal.necessary.desc': <%- JSON.stringify(t('consent.modal.necessary.desc')) %>,
   'consent.modal.analytics.title': <%- JSON.stringify(t('consent.modal.analytics.title')) %>,
-  'consent.modal.analytics.desc': <%- JSON.stringify(t('consent.modal.analytics.desc')) %>,
+  'consent.modal.analytics.desc': <%- JSON.stringify(t(_suiviAccord ? 'consent.modal.analytics.descSuivi' : 'consent.modal.analytics.desc', { jours: _suiviJours })) %>,
   'consent.modal.ads.title': <%- JSON.stringify(t('consent.modal.ads.title')) %>,
   'consent.modal.ads.desc': <%- JSON.stringify(t('consent.modal.ads.desc')) %>
 };
+document.addEventListener('click', function (e) {
+  if (e.target && e.target.closest && e.target.closest('[data-cpf-cookies]') && window.cpfConsent) window.cpfConsent.open();
+});
 </script>
 <script src="/js/consent-banner.js" defer></script>
 

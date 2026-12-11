@@ -44,7 +44,9 @@ const { etatDepuisTexte } = require('../services/etatPiece');
 const { promesseLivraisonJours } = require('../services/fluxMerchant');
 const scalapay = require('../services/scalapay');
 const produitsDisparus = require('../services/produitsDisparus');
+const { avecRequete } = require('../services/redirection');
 const seoIndexPolicy = require('../services/seoIndexPolicy');
+const productReviews = require('../services/productReviews');
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -468,6 +470,18 @@ async function getProductBySlug(req, res, next) {
           return getProduct(req, res, next);
         }
       }
+      /* Slug renommé : l'ancienne adresse part en 301 vers la nouvelle.
+         slugHistory garde la trace des slugs qu'une fiche a portés (27/11/2026 :
+         retrait des noms de fournisseurs des URLs). Sans ça le renommage envoie
+         la page vers la recherche, noindex : Google perd la page et le client
+         voit une liste au lieu de sa pièce. La chaîne de requête suit, pour que
+         le gclid d'un clic Ads arrive jusqu'à la fiche. */
+      const candidats = raw !== slug ? [raw, slug] : [slug];
+      const renommee = await Product.findOne({ slugHistory: { $in: candidats } })
+        .select('_id slug name').lean();
+      if (renommee && renommee._id) {
+        return res.redirect(301, avecRequete(req, buildProductPublicPath(renommee)));
+      }
       /* Fiche disparue (plan de reprise SEO du 14/09/2026, action A4.8) :
          /product/wc-NNNN retrouve sa fiche par le SKU, et les 19 slugs morts
          qui recevaient encore du trafic — dont 16 pages d'arrivée Ads — vont
@@ -477,10 +491,11 @@ async function getProductBySlug(req, res, next) {
          changement d'adresse (31/10). */
       const cible = await produitsDisparus.redirectionPourSlugInconnu(slug);
       if (cible) {
-        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-        return res.redirect(301, cible + qs);
+        return res.redirect(301, avecRequete(req, cible));
       }
-      return res.redirect(301, `/produits?q=${encodeURIComponent(raw)}`);
+      /* Repli : la recherche. La requête suit aussi, sinon un clic Ads sur un
+         slug mort perdait son attribution avant même d'atteindre la liste. */
+      return res.redirect(301, avecRequete(req, `/produits?q=${encodeURIComponent(raw)}`));
     }
 
     req.params.id = String(hit._id);
@@ -722,7 +737,7 @@ async function getProduct(req, res, next) {
         /* → fiche FR, sans perdre l'allemand : le catalogue /de liste aussi les
            fiches non traduites, et ce 301 renvoyait le visiteur sur une page
            française dont le GET remettait la session en « fr ». */
-        return res.redirect(301, redirectionFrGardantLaLangue(req, buildProductPublicPath(product)));
+        return res.redirect(301, avecRequete(req, redirectionFrGardantLaLangue(req, buildProductPublicPath(product))));
       }
       /* Traduction anglaise non relue : servie, jamais indexée. */
       politiqueAnglais.appliquerContenu(req, res, product.localizations && product.localizations[pageLang]);
@@ -764,7 +779,10 @@ async function getProduct(req, res, next) {
     const canonicalPath = buildProductPublicPath(product);
     const requestedPath = `${req.baseUrl || ''}${req.path || ''}`;
     if (!isLocalized && hasRealSlug && canonicalPath && requestedPath && canonicalPath !== requestedPath) {
-      return res.redirect(301, canonicalPath);
+      /* La requête suit : ce 301 est celui qu'emprunte une fiche atteinte par
+         son _id (lien d'admin, ancienne annonce) ou par une graphie de slug
+         voisine. Sans ça le gclid tombait ici, à un saut de la fiche. */
+      return res.redirect(301, avecRequete(req, canonicalPath));
     }
 
     /* En allemand, l'URL porte l'_id : n'IMPORTE quel slug devant lui renvoyait
@@ -776,8 +794,7 @@ async function getProduct(req, res, next) {
       const attendu = `${langues.prefixe(pageLang)}/produits/${encodeURIComponent(product._localizedSlug)}-${id}`;
       const demande = `${req.baseUrl || ''}${req.path || ''}`.replace(/\/+$/, '');
       if (demande && demande !== attendu) {
-        const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-        return res.redirect(301, attendu + qs);
+        return res.redirect(301, avecRequete(req, attendu));
       }
     }
 
@@ -941,21 +958,13 @@ async function getProduct(req, res, next) {
 
     const categoryNameForSchema = typeof product.category === 'string' ? product.category.trim() : '';
 
-    // aggregateRating : on n'émet le bloc que si on a des avis RÉELS
-    // en DB. Les valeurs hardcodées (4.2 / 37) étaient flaggées invalides par
-    // Semrush et exposaient à un manual action Google (rich snippet trompeur).
-    const realRatings = product.ratings || product.reviews || null;
-    const realRatingValue = realRatings && (realRatings.average || realRatings.value);
-    const realRatingCount = realRatings && (realRatings.count || realRatings.total);
-    const aggregateRatingBlock = (realRatingValue && realRatingCount && Number(realRatingCount) > 0)
-      ? {
-          '@type': 'AggregateRating',
-          ratingValue: String(realRatingValue),
-          ratingCount: String(realRatingCount),
-          bestRating: '5',
-          worstRating: '1',
-        }
-      : undefined;
+    /* Avis clients : ceux saisis dans le back-office (/admin/avis-produits),
+       affichés sur la fiche ET balisés (AggregateRating + Review) — ce sont
+       eux qui font apparaître les étoiles dans Google. Sans avis publié, aucun
+       bloc : l'ancienne note en dur (4.2 / 37) avait été retirée en 07/2026,
+       risque d'action manuelle pour données structurées trompeuses. */
+    const avisProduit = await productReviews.pourFiche(product._id);
+    const avisJsonLd = productReviews.jsonLd(avisProduit);
 
     /* Port réel vers le pays de la page (audit du 25/09/2026). Le JSON-LD
        annonçait « livraison gratuite en 1 à 3 jours » sur toutes les fiches,
@@ -1021,7 +1030,8 @@ async function getProduct(req, res, next) {
          échange standard), alors que les CGV (art. 9) prévoient 14 jours, frais
          de retour à la charge du client. La politique réelle est déclarée une
          fois, sur l'organisation (services/organisationSchema.js). */
-      aggregateRating: aggregateRatingBlock,
+      aggregateRating: avisJsonLd.aggregateRating,
+      review: avisJsonLd.review,
       offers: price
         ? {
             '@type': 'Offer',
@@ -1420,6 +1430,7 @@ async function getProduct(req, res, next) {
       productAccessories,
       productLinking,
       versandDeCents,
+      avisProduit,
     });
   } catch (err) {
     return next(err);

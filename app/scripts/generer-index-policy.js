@@ -46,6 +46,13 @@
  *                                retiré (DM-) : sinon le script s'arrête.
  *                                La liste du plan, elle, ne change pas.
  *
+ * Pages allemandes GARDÉES (lancement Allemagne, 30/11/2026) :
+ *   - keep-de.txt : quand « de » est actif, toute la couche /de sort de Google
+ *                   SAUF ces adresses (accueil, sommaire, catégories, fiches).
+ *                   Lignes « # » = commentaires. Une fiche qui serait retirée
+ *                   en français (products-fr-noindex) est refusée : sa page
+ *                   allemande reviendrait sans jumelle française indexable.
+ *
  * Usage :
  *   node scripts/generer-index-policy.js
  *       relit src/data/seo/listes/ et réécrit index-policy.json ;
@@ -61,6 +68,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const dmRefaites = require('../src/services/dmRefaites');
 
 const RACINE = path.join(__dirname, '..');
 const DOSSIER_LISTES = path.join(RACINE, 'src', 'data', 'seo', 'listes');
@@ -81,6 +89,9 @@ const LISTES_TEXTE = [
 const LISTE_PRODUITS = 'products-fr-noindex.ids.tsv';
 const LISTE_ROUVERTS = 'products-fr-rouverts.tsv';
 const ENTETE_ROUVERTS = 'product_id\tsku\tlot\turl';
+/* Pages allemandes remises dans Google alors que « de » garde le reste de la
+   couche /de hors de l'index (lancement Allemagne, 30/11/2026). */
+const LISTE_DE = 'keep-de.txt';
 
 function empreinte(contenu) {
   return crypto.createHash('sha256').update(contenu).digest('hex');
@@ -107,6 +118,9 @@ function lireListes(dossier) {
   /* Absente : aucune fiche rouverte (même résultat qu'une liste vide). */
   const rouverts = path.join(dossier, LISTE_ROUVERTS);
   brut[LISTE_ROUVERTS] = fs.existsSync(rouverts) ? fs.readFileSync(rouverts, 'utf8') : `${ENTETE_ROUVERTS}\n`;
+  /* Absente : aucune page allemande gardée (« de » retire toute la couche). */
+  const de = path.join(dossier, LISTE_DE);
+  brut[LISTE_DE] = fs.existsSync(de) ? fs.readFileSync(de, 'utf8') : '';
   return brut;
 }
 
@@ -177,7 +191,7 @@ function construirePolitique(brut) {
     if (skuParId.get(id) !== String(sku || '').trim()) {
       throw new Error(`${LISTE_ROUVERTS} : SKU différent de la liste du plan (${skuParId.get(id)}) : ${l}`);
     }
-    if (PREFIXES_SKU_NOINDEX.some((p) => String(sku || '').trim().toUpperCase().startsWith(p))) {
+    if (!dmRefaites.estRefaite(sku) && PREFIXES_SKU_NOINDEX.some((p) => String(sku || '').trim().toUpperCase().startsWith(p))) {
       throw new Error(`${LISTE_ROUVERTS} : préfixe toujours retiré, la fiche resterait hors de Google : ${l}`);
     }
     if (!String(lot || '').trim()) throw new Error(`${LISTE_ROUVERTS} : lot manquant : ${l}`);
@@ -203,10 +217,36 @@ function construirePolitique(brut) {
   const orphelins = maillage.filter((s) => !setGarder.has(s));
   if (orphelins.length) throw new Error(`kept-posts-need-inlinks.txt : article non gardé : ${orphelins.join(', ')}`);
 
+  /* Pages allemandes gardées. Trois formes seulement : l'accueil, le sommaire
+     et une catégorie (par chemin), une fiche (par _id : le slug allemand est
+     décoratif, la route résout par l'identifiant final). Une fiche gardée en
+     allemand mais retirée en français perdrait son hreflang réciproque : on
+     la refuse plutôt que de servir une paire boiteuse. */
+  const brutDe = brut[LISTE_DE] || '';
+  const setNoindex = new Set(produitsNoindex);
+  const garderCheminsDe = [];
+  const garderFichesDe = [];
+  for (const u of lignes(brutDe).filter((l) => !l.startsWith('#'))) {
+    const p = cheminDe(u, LISTE_DE).toLowerCase().replace(/\/+$/, '') || '/';
+    const fiche = p.match(/^\/de\/produits\/(?:[^/]*-)?([a-f0-9]{24})$/);
+    if (fiche) {
+      if (setNoindex.has(fiche[1])) throw new Error(`${LISTE_DE} : fiche retirée de Google en français, elle ne peut pas revenir en allemand seule : ${u}`);
+      garderFichesDe.push(fiche[1]);
+    } else if (p === '/de' || p === '/de/categorie' || /^\/de\/categorie\/[a-z0-9][a-z0-9-]*$/.test(p)) {
+      garderCheminsDe.push(p);
+    } else {
+      throw new Error(`${LISTE_DE} : pas une page allemande prise en charge (accueil, catégorie ou fiche) : ${u}`);
+    }
+  }
+  unique(garderCheminsDe, `${LISTE_DE} (pages)`);
+  unique(garderFichesDe, `${LISTE_DE} (fiches)`);
+
   const sources = {};
-  for (const nom of [...LISTES_TEXTE, LISTE_PRODUITS, LISTE_ROUVERTS]) {
-    const contenu = nom === LISTE_ROUVERTS ? brutRouverts : brut[nom];
-    sources[nom] = { lignes: lignes(contenu).length, sha256: empreinte(contenu) };
+  for (const nom of [...LISTES_TEXTE, LISTE_PRODUITS, LISTE_ROUVERTS, LISTE_DE]) {
+    let contenu = brut[nom];
+    if (nom === LISTE_ROUVERTS) contenu = brutRouverts;
+    if (nom === LISTE_DE) contenu = brutDe;
+    sources[nom] = { lignes: lignes(contenu).filter((l) => !l.startsWith('#')).length, sha256: empreinte(contenu) };
   }
 
   const tri = (liste) => liste.slice().sort();
@@ -218,6 +258,7 @@ function construirePolitique(brut) {
       'blog.garder et piecesAuto.garder et references.garder sont des LISTES BLANCHES : quand leur famille est active, toute autre page de la famille passe en noindex, follow.',
       'disparus : adresses servies en 410 quand « gone » est actif (le contenu reste en base). produits.noindex + produits.prefixesSku : fiches en noindex quand « products » est actif ; le choix fait fiche par fiche dans l’admin (seo.indexOverride) passe devant.',
       'produits.rouverts : fiches de la liste du plan remises dans Google par lots (listes/products-fr-rouverts.tsv) ; elles ne sont plus dans produits.noindex.',
+      'de.garderChemins + de.garderFiches : pages allemandes qui RESTENT dans Google quand « de » est actif (listes/keep-de.txt) ; tout le reste de /de passe en noindex, follow.',
       'Les dates de bascule (lastmod des sitemaps de retrait) sont dans dates-bascule.json ou dans les variables SEO_PRUNE_SINCE_<FAMILLE>.',
     ],
     sources,
@@ -226,6 +267,7 @@ function construirePolitique(brut) {
     piecesAuto: { garder: tri(garderPiecesAuto) },
     references: { garder: tri(garderReferences) },
     produits: { prefixesSku: PREFIXES_SKU_NOINDEX.slice(), noindex: tri(produitsNoindex), rouverts: tri(rouverts) },
+    de: { garderChemins: tri(garderCheminsDe), garderFiches: tri(garderFichesDe) },
   };
 }
 
@@ -263,11 +305,12 @@ function main(argv) {
   const p = JSON.parse(sortie);
   console.log(`index-policy.json écrit : ${p.blog.garder.length} articles gardés, ${p.disparus.fr.length}+${p.disparus.de.length} adresses en 410, `
     + `${p.piecesAuto.garder.length} pages véhicule et ${p.references.garder.length} références gardées, `
-    + `${p.produits.noindex.length} fiches listées (${p.produits.rouverts.length} rouvertes) + préfixe(s) ${p.produits.prefixesSku.join(', ')}.`);
+    + `${p.produits.noindex.length} fiches listées (${p.produits.rouverts.length} rouvertes) + préfixe(s) ${p.produits.prefixesSku.join(', ')}, `
+    + `${p.de.garderChemins.length} pages et ${p.de.garderFiches.length} fiches allemandes gardées.`);
   return 0;
 }
 
-module.exports = { construirePolitique, serialiser, lireListes, DOSSIER_LISTES, FICHIER_POLITIQUE, LISTE_ROUVERTS, ENTETE_ROUVERTS };
+module.exports = { construirePolitique, serialiser, lireListes, DOSSIER_LISTES, FICHIER_POLITIQUE, LISTE_ROUVERTS, ENTETE_ROUVERTS, LISTE_DE };
 
 if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));

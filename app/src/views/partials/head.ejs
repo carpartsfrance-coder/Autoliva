@@ -9,6 +9,10 @@
 <title><%= typeof title !== 'undefined' ? title : brand.NAME %></title>
 <link rel="icon" type="image/png" href="<%= brand.FAVICON_URL %>" />
 <% if (brand.APPLE_TOUCH_ICON_URL) { %><link rel="apple-touch-icon" sizes="180x180" href="<%= brand.APPLE_TOUCH_ICON_URL %>" /><% } %>
+<%# Suivi des visiteurs (services/suiviComplet.js) : en tête de page pour tout
+    noter dès le début. data-niveau : complet (local, testeur), accord (mesure
+    d'audience acceptée) ou attente (rien tant que le visiteur n'a pas accepté). %>
+<% if (typeof suiviComplet !== 'undefined' && suiviComplet) { %><script src="/js/suivi-complet.js?v=<%= (typeof assetVersions !== 'undefined' && assetVersions.suiviJs) || '' %>" data-niveau="<%= (typeof suiviNiveau !== 'undefined' && suiviNiveau) || 'complet' %>" async></script><% } %>
 <!-- Consent Mode V2 default state (MUST be before GTM) -->
 <script>
 window.dataLayer = window.dataLayer || [];
@@ -142,9 +146,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <% if (typeof hreflangTags !== 'undefined' && Array.isArray(hreflangTags) && hreflangTags.length > 0) { %>
 <% hreflangTags.forEach(function(tag) { %>
 <%# Couche allemande sortie de Google (famille « de ») : on ne la déclare plus
-    comme alternative. Filtré ICI seulement : hreflangTags reste entier pour le
-    sélecteur FR/DE (header.ejs) et la suggestion de langue. -%>
-<% if (typeof seoHreflangSansDe !== 'undefined' && seoHreflangSansDe && tag && tag.lang === 'de') return; -%>
+    comme alternative — sauf les pages allemandes gardées (keep-de.txt), dont
+    la paire FR/DE reste réciproque. Filtré ICI seulement : hreflangTags reste
+    entier pour le sélecteur FR/DE (header.ejs) et la suggestion de langue. -%>
+<% if (typeof seoHreflangSansDe !== 'undefined' && seoHreflangSansDe && tag && tag.lang === 'de'
+      && !(typeof seoDeGardee === 'function' && seoDeGardee(tag.href))) return; -%>
 <%# Anglais fermé ou page non relue (services/i18n.js, listeHreflang) : jamais
     déclaré à Google, mais gardé pour le sélecteur de langue. -%>
 <% if (tag && tag.horsIndex) return; -%>

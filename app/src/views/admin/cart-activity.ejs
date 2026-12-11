@@ -39,6 +39,8 @@
   .leads-onglet[aria-selected="true"][data-ton="orange"] { border-bottom-color: #ea580c; }
   .leads-onglet[aria-selected="true"][data-ton="green"] { border-bottom-color: #16a34a; }
   .leads-onglet[aria-selected="true"][data-ton="blue"] { border-bottom-color: #2563eb; }
+  .leads-onglet[aria-selected="true"][data-ton="yellow"] { border-bottom-color: #ca8a04; }
+  .leads-onglet[aria-selected="true"][data-ton="rose"] { border-bottom-color: #e11d48; }
 </style>
 
 <main class="flex-1 min-w-0">
@@ -159,7 +161,7 @@
         </select>
         <select name="source" class="min-w-[140px] flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm" onchange="this.form.q.value===''&&this.form.submit()">
           <option value="">Toutes les sources</option>
-          <% [['landing_ponts', 'Landing ponts / transferts'], ['landing_boites', 'Landing boîtes'], ['landing_moteurs', 'Landing moteurs'], ['devis', 'Demande de devis (fiche produit)'], ['contact', 'Formulaire contact'], ['appel_manque', 'Appel manqué'], ['blog_cta', 'Article de blog'], ['landing_5places', 'Transformation 2 → 5 places'], ['manual', 'Ajouté à la main']].forEach(function (o) { %>
+          <% [['landing_ponts', 'Landing ponts / transferts'], ['landing_boites', 'Landing boîtes'], ['landing_moteurs', 'Landing moteurs'], ['devis', 'Demande de devis (fiche produit)'], ['contact', 'Formulaire contact'], ['appel_manque', 'Appel manqué'], ['blog_cta', 'Article de blog'], ['landing_5places', 'Transformation 2 → 5 places'], ['landing_suspension', 'Suspension pneumatique'], ['manual', 'Ajouté à la main']].forEach(function (o) { %>
             <option value="<%= o[0] %>" <%= todoFilters.source === o[0] ? 'selected' : '' %>><%= o[1] %></option>
           <% }) %>
         </select>
@@ -182,7 +184,7 @@
         </select>
         <select name="source" class="rounded-xl border border-slate-200 bg-white py-2 pl-3 pr-8 text-sm">
           <option value="">Toutes les sources</option>
-          <% [['user', 'Compte client'], ['guest_checkout', 'Commande sans compte'], ['devis', 'Demande de devis'], ['landing_moteurs', 'Landing moteurs'], ['landing_boites', 'Landing boîtes'], ['landing_ponts', 'Landing ponts / transferts'], ['landing_5places', 'Landing 2 → 5 places'], ['contact', 'Contact'], ['appel_manque', 'Appel manqué'], ['newsletter', 'Newsletter'], ['cart_activity', 'Panier'], ['blog_cta', 'Article de blog'], ['manual', 'Ajouté à la main']].forEach(function (o) { %>
+          <% [['user', 'Compte client'], ['guest_checkout', 'Commande sans compte'], ['devis', 'Demande de devis'], ['landing_moteurs', 'Landing moteurs'], ['landing_boites', 'Landing boîtes'], ['landing_ponts', 'Landing ponts / transferts'], ['landing_5places', 'Landing 2 → 5 places'], ['landing_suspension', 'Landing suspension pneumatique'], ['contact', 'Contact'], ['appel_manque', 'Appel manqué'], ['newsletter', 'Newsletter'], ['cart_activity', 'Panier'], ['blog_cta', 'Article de blog'], ['manual', 'Ajouté à la main']].forEach(function (o) { %>
             <option value="<%= o[0] %>" <%= filters.captureSource === o[0] ? 'selected' : '' %>><%= o[1] %></option>
           <% }) %>
         </select>
@@ -215,8 +217,8 @@
     <% } %>
 
     <%
-      var nomsCourts = { non_traites: 'Non traités', retard: 'En retard', rappels: 'Prévus aujourd’hui', devis: 'Devis à préparer', relances: 'À relancer', plus_tard: 'Planifiés', anciens: 'Anciens' };
-      var tons = { green: 'bg-green-100 text-green-800', blue: 'bg-blue-100 text-blue-800', red: 'bg-red-100 text-red-700', amber: 'bg-amber-100 text-amber-800', orange: 'bg-orange-100 text-orange-800', slate: 'bg-slate-200 text-slate-700' };
+      var nomsCourts = { non_traites: 'Non traités', retard: 'En retard', rappels: 'Prévus aujourd’hui', devis: 'Devis à préparer', fournisseur: 'Attente fournisseur', a_valider: 'À valider', relances: 'À relancer', plus_tard: 'Planifiés', anciens: 'Anciens' };
+      var tons = { green: 'bg-green-100 text-green-800', blue: 'bg-blue-100 text-blue-800', red: 'bg-red-100 text-red-700', amber: 'bg-amber-100 text-amber-800', orange: 'bg-orange-100 text-orange-800', yellow: 'bg-yellow-100 text-yellow-800', rose: 'bg-rose-100 text-rose-800', slate: 'bg-slate-200 text-slate-700' };
       var affiches = view === 'todo' ? [].concat.apply([], groupes.map(function (g) { return g.items; })) : (leads || []);
     %>
     <%/* Ce qui arrive pendant qu'on travaille. La file est rendue par le
@@ -409,6 +411,8 @@
           <div><strong>En retard</strong> — <strong>un rendez-vous promis</strong> est passé, sur un dossier <strong>déjà pris en main</strong> : tu avais prévu de rappeler à 14 h et il est 16 h. C’est le seul onglet rouge, et il doit rester petit.</div>
           <div><strong>Prévus aujourd’hui</strong> — les rappels et relances planifiés pour aujourd’hui.</div>
           <div><strong>Devis à préparer</strong> — trouver la pièce et le prix, puis envoyer le devis (bouton « Atelier devis »). Les plus vieux en haut.</div>
+          <div><strong>Attente fournisseur</strong> — le prix est demandé au fournisseur (WhatsApp ou mail) : <strong>ne le redemande pas</strong>. Regarde sa réponse, puis envoie le devis au client.</div>
+          <div><strong>À valider</strong> — Killian doit décider avant qu’on écrive au client : devis de plus de 4 000 € HT, pièce d’occasion à trouver, compatibilité à trancher, remise.</div>
           <div><strong>À relancer</strong> — sans nouvelles depuis plus de 2 jours ouvrés. <strong>Personne n’a promis cette date</strong> : c’est la file qui la propose. Ce n’est pas un reproche, c’est une suggestion — d’où l’ambre et pas le rouge.</div>
           <div><strong>Planifiés</strong> — prévus un autre jour : rien à faire maintenant. C’est là que partent les dossiers mis « En attente du client ».</div>
           <div><strong>Anciens dossiers</strong> — en retard depuis plus de 7 jours ouvrés. On les reprend quand le reste est fait : relire, rappeler ou clôturer.</div>
@@ -443,6 +447,7 @@
           <div><strong>Le menu « Reporter »</strong>, dans la fiche : « Planifier… », « Dans 2 heures » et « Demain matin ». Les deux derniers repoussent le dossier et passent au client suivant, en un clic.</div>
           <div><strong>« Devis envoyé »</strong>, dans « Noter l’appel » : le seul choix qui ne demande pas d’heure. Le devis parti, ce qui suit c’est sa relance, et sa date se déduit toute seule (3 jours ouvrés, en ambre). Avant, il fallait inventer une heure pour un travail déjà fait — et cette heure faisait remonter le dossier en rouge l’après-midi même. Un devis envoyé depuis l’atelier solde aussi « Préparer le devis » tout seul.</div>
           <div><strong>« En attente du client »</strong>, dans le même menu « Reporter » : quand la balle est dans SON camp (il réfléchit, il attend son garagiste, il rappelle le mois prochain). Le dossier part dans « Planifiés » et ne remonte qu’à la date choisie. Sans ça, il revenait dans la file tous les deux jours ouvrés jusqu’à la clôture.</div>
+          <div><strong>« En attente chez nous »</strong>, toujours dans « Reporter » : « Prix demandé au fournisseur » dès que la demande de prix est partie, et « À valider par Killian » quand il doit trancher. Le dossier part dans l’onglet du même nom. Un devis envoyé depuis l’atelier termine ces deux attentes tout seul.</div>
           <div><strong>Le filtre « Jamais contactés »</strong>, en haut : la pile de demandes que personne n’a encore touchées. Les dossiers en cours restent dans la file de tout le monde — c’est volontaire, un client appelé une fois qui n’a pas dit oui n’est pas un dossier fini.</div>
           <div><strong>« Sélectionner »</strong>, en haut : coche plusieurs clients d’un coup pour les prendre en charge ou les clôturer en perdu avec un motif commun. C’est fait pour vider « Anciens dossiers ». Rien n’est supprimé : un dossier clôturé par erreur se rouvre depuis sa fiche.</div>
           <div><strong>Quand une demande arrive</strong> pendant que la page est ouverte, un bandeau vert le dit en haut de la liste et le titre de l’onglet compte. La cloche, en haut, ajoute un bip.</div>
@@ -680,9 +685,18 @@
         var canal = ({ email: 'Email', sms: 'SMS', whatsapp: 'WhatsApp', appel: 'Appel' })[m.canal] || (m.canal || 'Message');
         icone = ICONES_CANAL[m.canal] || 'mail';
         rond = m.echec ? 'bg-red-50 text-red-600' : m.entrant ? 'bg-blue-50 text-blue-600' : 'bg-slate-100 text-slate-500';
-        titre = m.entrant ? (m.canal === 'appel' ? 'Appel du client' : canal + ' reçu du client')
+        /* Mail lu dans la boîte contact@ (envoyé ou reçu hors back-office). */
+        var boite = !!(m.meta && m.meta.origine === 'boite_mail');
+        var fournisseur = boite && !!m.meta.fournisseur;
+        var nomDe = boite && m.meta.de ? (m.meta.de.nom || m.meta.de.adresse || '') : '';
+        if (fournisseur) titre = m.entrant ? 'Email reçu du fournisseur' : 'Email envoyé au fournisseur';
+        else titre = m.entrant ? (m.canal === 'appel' ? 'Appel du client' : canal + ' reçu du client')
           : (m.canal === 'appel' ? 'Appel' : m.canal === 'whatsapp' ? 'Message WhatsApp' : canal + ' envoyé');
         titre = escapeHtml(titre);
+        if (boite && m.entrant && nomDe) titre += ' <span class="font-normal text-slate-500">· ' + escapeHtml(nomDe) + '</span>';
+        if (boite) titre += pastilleHisto('boîte mail', 'gris', 'Mail ' + (m.entrant ? 'reçu' : 'envoyé') + ' directement depuis la boîte contact@ (hors back-office)'
+          + (m.meta.rattachement === 'plaque' ? ', rattaché par la plaque' : m.meta.rattachement === 'vin' ? ', rattaché par le VIN' : ', rattaché par l’adresse e-mail') + '.');
+        if (fournisseur) titre += pastilleHisto('fournisseur', 'ambre', 'Échange avec un fournisseur : ne compte pas comme un contact avec le client.');
         if (m.auto && !m.entrant) titre += ' <span class="font-normal text-slate-400">· automatique</span>';
         if (m.echec) titre += pastilleHisto('Non délivré', 'rouge');
         if (m.reconstitue) titre += pastilleHisto('Reconstitué', 'ambre', 'Reconstitué depuis les anciennes traces : le texte exact n’a pas été gardé.');
@@ -700,6 +714,14 @@
           } else {
             corps += '<div class="whitespace-pre-line text-sm leading-relaxed text-slate-600">' + escapeHtml(texte) + '</div>';
           }
+        }
+        if (boite && m.meta.piecesJointes && m.meta.piecesJointes.length) {
+          corps += '<div class="mt-1 flex flex-wrap gap-1">' + m.meta.piecesJointes.map(function (pj) {
+            return '<span class="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600"><span class="material-symbols-outlined text-[13px]">attach_file</span>' + escapeHtml(pj) + '</span>';
+          }).join('') + '</div>';
+        }
+        if (boite && !m.entrant && fournisseur && m.meta.a && m.meta.a.length) {
+          corps += '<div class="text-xs text-slate-400">À : ' + escapeHtml(m.meta.a.map(function (x) { return x.adresse; }).join(', ')) + '</div>';
         }
         if (m.echec && m.motif) corps += '<div class="text-xs text-red-600">Motif : ' + escapeHtml(m.motif) + '</div>';
         var auteur = m.entrant ? '' : (m.par || (m.auto ? 'Système' : ''));
@@ -1100,13 +1122,24 @@
   }
 
   // ─ Picker « Ajouter un article » : recherche le catalogue et insère au
-  //   curseur un token [[article|sku|prix|libellé]] → rendu en lien naturel
-  //   côté serveur (le prix affiché est modifiable dans le token). ─
+  //   curseur « [Nom de la fiche](https://autoliva.com/product/<slug>/) (prix TTC) ».
+  //   Le serveur en fait le nom souligné et cliquable dans l'email, et
+  //   « Nom (https://…) » sur WhatsApp. Le texte reste lisible et modifiable
+  //   (prix, libellé) avant l'envoi. Sans slug, repli sur l'ancien jeton
+  //   [[article|…]], résolu côté serveur depuis le SKU. ─
+  var SITE_URL = <%- JSON.stringify(String((typeof lienBaseUrl !== 'undefined' && lienBaseUrl) || (typeof brand !== 'undefined' && brand.SITE_URL) || 'https://autoliva.com').replace(/\/$/, '')).replace(/</g, '\\u003c') %>;
+  function prixTtcTexte(priceCents) {
+    if (!(priceCents > 0)) return '';
+    var euros = priceCents / 100;
+    var t = euros.toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(euros) ? 0 : 2, maximumFractionDigits: 2 });
+    // Espace insécable classique : l'espace fine (U+202F) disparaît dans certains webmails.
+    return t.replace(/[\u202f\s]/g, '\u00a0') + '\u00a0€';
+  }
   function buildArticlePicker(targetId) {
     return '<div class="mb-2">'
       + '<button type="button" id="' + targetId + '-artbtn" class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold">'
       + '<span class="material-symbols-outlined text-sm">add_shopping_cart</span>Ajouter un article</button>'
-      + '<span class="text-[11px] text-slate-400 ml-2">→ insère un lien naturel dans ton message</span>'
+      + '<span class="text-[11px] text-slate-400 ml-2">→ insère le nom de la pièce en lien, suivi du prix. Lien à la main : [texte](https://…)</span>'
       + '<div id="' + targetId + '-artbox" class="hidden mt-2 rounded-lg border border-slate-200 bg-white p-2">'
       + '<input type="text" id="' + targetId + '-artq" placeholder="Réf, modèle, moteur… (ex : Z20DMH, DSG, culasse Opel)" autocomplete="off" class="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm mb-1" />'
       + '<div id="' + targetId + '-artres" class="max-h-56 overflow-auto"></div>'
@@ -1156,9 +1189,16 @@
           + '<span class="text-xs font-semibold text-slate-700 whitespace-nowrap">' + price.toLocaleString('fr-FR') + ' €</span>'
           + '<span class="text-[11px] text-blue-600 font-semibold whitespace-nowrap">+ insérer</span>';
         row.addEventListener('click', function () {
-          var label = String(p.name || '').replace(/[|\]]/g, ' ').replace(/\s+/g, ' ').trim();
-          var sku = String(p.sku || '').replace(/[|\]]/g, '');
-          insertAtCursor(target, '[[article|' + sku + '|' + price + '|' + label + ']]');
+          var prixTxt = prixTtcTexte(p.priceCents);
+          if (p.slug) {
+            var nom = String(p.name || '').replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim() || 'la pièce';
+            var url = SITE_URL + '/product/' + encodeURIComponent(p.slug) + '/';
+            insertAtCursor(target, '[' + nom + '](' + url + ')' + (prixTxt ? ' (' + prixTxt + ')' : ''));
+          } else {
+            var label = String(p.name || '').replace(/[|\]]/g, ' ').replace(/\s+/g, ' ').trim();
+            var sku = String(p.sku || '').replace(/[|\]]/g, '');
+            insertAtCursor(target, '[[article|' + sku + '|' + price + '|' + label + ']]');
+          }
           box.classList.add('hidden');
           input.value = '';
           lastQ = null;
@@ -1502,7 +1542,8 @@
      c'est le seul choix qui ne demande pas d'heure (voir maj()). */
   var SUITES = [['quote', 'Préparer le devis'], ['devis_envoye', 'Devis envoyé'], ['callback', 'Le rappeler'],
     ['wait_client', 'Il doit m’envoyer des infos'], ['follow_quote', 'Relancer le devis'], ['payment', 'Il va payer'],
-    ['sourcing', 'Chercher la pièce'], ['other', 'Autre'], ['perdu', 'Perdu']];
+    ['sourcing', 'Chercher la pièce'], ['wait_supplier', 'Attente fournisseur'], ['to_validate', 'À valider par Killian'],
+    ['other', 'Autre'], ['perdu', 'Perdu']];
   var QUAND = [['2h', 'Dans 2 h'], ['aprem', 'Cet après-midi'], ['demain', 'Demain matin'], ['2j', 'Dans 2 jours'], ['5j', 'Dans 1 semaine'], ['autre', 'Choisir une date…']];
 
   function toast(msg, type) { if (window.showToast) window.showToast(msg, type || 'success'); }
