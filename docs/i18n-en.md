@@ -108,18 +108,26 @@ Il n'existe pas encore d'écran d'administration pour cette relecture.
 - **Frais de port — zone « Royaume-Uni » ajoutée.** Champ « Royaume-Uni »
   dans Admin → Classes d'expédition (saisi TTC comme les autres zones). Vide :
   le prix Europe s'applique, comme avant. Coûts UPS Standard relevés sur
-  Jumingo le 11/12/2026, Rognac → Birmingham, dépôt en point relais, HT, sans
-  la remise première commande :
+  Jumingo le 11/12/2026, HT, sans la remise première commande : aller
+  Rognac → Birmingham (dépôt en point relais) et retour de l'ancienne pièce
+  Birmingham → Rognac (enlèvement chez le client, étiquette prépayée comme
+  promis sur la fiche). Prix conseillé = aller + retour + 20 €, multiplié
+  par 1,2 car le prix est saisi TTC et la TVA est retirée au paiement :
 
-  | Colis | Poids, dimensions | UPS Standard | Prix conseillé (saisi) |
-  |---|---|---|---|
-  | Calculateur | 2 kg, 10×10×10 | 24,15 € | 29 € |
-  | Mécatronique | 10 kg, 28×28×28 | 38,56 € | 47 € |
-  | Différentiel, boîte de transfert | 15 kg, 30×30×30 | 46,23 € | 56 € |
-  | Boîte de vitesses | 40 kg, 60×40×40 | 127,42 € (enlèvement seul) | 155 € |
+  | Colis | Aller | Retour (enlèvement) | Le client paie (HT) | À saisir (TTC) |
+  |---|---|---|---|---|
+  | Calculateur, 2 kg 10×10×10 | 24,15 € | 41,49 € | 85,83 € | 103 € |
+  | Mécatronique, 10 kg 28×28×28 | 38,56 € | 55,90 € | 115,00 € | 138 € |
+  | Différentiel, boîte de transfert, 15 kg 30×30×30 | 46,23 € | 63,57 € | 130,00 € | 156 € |
+  | Boîte de vitesses, 40 kg 60×40×40 | 127,42 € (enlèvement seul) | 140,76 € | 288,33 € | 346 € |
 
-  Avec l'export allumé, le client paie le prix saisi moins 20 % (56 € →
-  46,67 €), soit à peu près le coût UPS. Moteurs : palette, sur devis.
+  Ces prix incluent le retour : ils valent pour les pièces en échange
+  standard. Une classe qui sert aussi à des pièces vendues sans échange
+  ferait payer un retour qui n'a pas lieu (aller + 20 € seulement : 53 €,
+  71 €, 80 €, 177 €). Moteurs : palette, sur devis.
+  Le retour de l'ancienne pièce est une importation dans l'UE : la déclarer
+  comme pièce usagée renvoyée pour reconditionnement, et voir avec le
+  comptable la TVA à l'import (autoliquidée sur la déclaration de TVA).
 - **Téléphone.** Le numéro affiché est français : prévoir une mention
   « international calls » ou un numéro britannique.
 - **Google Merchant.** Pas de flux anglais : seul le flux allemand existe.
