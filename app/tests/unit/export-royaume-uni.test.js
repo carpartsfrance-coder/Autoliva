@@ -78,10 +78,13 @@ test('£135 ou moins : refusé ; seuil réglable', () => {
   });
 });
 
-test('caution encaissée vers la Grande-Bretagne : refusée (devis)', () => {
-  avecEnv({ EXPORT_UK_ACTIF: '1' }, () => {
-    const r = uk.regimeRoyaumeUni({ adresse: { country: 'United Kingdom', postalCode: 'LS1 4AP' }, lignes: [boite(150000)], portCents: 0, consigneCents: 30000 });
-    assert.equal(r.bloque, 'consigne');
+test('caution encaissée vers la Grande-Bretagne : acceptée, ajoutée au total HT', () => {
+  avecEnv({ EXPORT_UK_ACTIF: '1', UK_SEUIL_TVA_EUR: null }, () => {
+    const r = uk.regimeRoyaumeUni({ adresse: { country: 'United Kingdom', postalCode: 'LS1 4AP' }, lignes: [boite(150000)], portCents: 6000, consigneCents: 30000 });
+    assert.equal(r.bloque, null);
+    // 1 250 € HT de pièce + 50 € HT de port + 300 € de consigne (hors TVA)
+    assert.equal(r.calcul.newTotalCents, 125000 + 5000);
+    assert.equal(r.totalCents, 125000 + 5000 + 30000);
   });
 });
 
