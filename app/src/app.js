@@ -956,6 +956,13 @@ app.use('/compte', accountRouter);
 app.use('/admin', adminRouter);
 app.use('/comptable', comptableRouter);
 
+/* Landing ANGLAISE « DSG7 mechatronic » (test Pays-Bas / Belgique, nov. 2026).
+ * Page autonome, rédigée en anglais de bout en bout (pas une traduction
+ * partielle du site) : déclarée AVANT le 301 /en/* ci-dessous. */
+const dsg7MechatronicEnController = require('./controllers/dsg7MechatronicEnController');
+app.get(['/en/dsg7-mechatronic', '/en/dsg7-mechatronic/'], dsg7MechatronicEnController.getLanding);
+app.post('/en/dsg7-mechatronic/quote', dsg7MechatronicEnController.postQuote);
+
 /* /en/ a été désactivé : la traduction du contenu produit/blog n'était que
  * partielle et créait du contenu dupliqué quasi-identique au FR (locale dict
  * ~30% traduit, sitemap ne contenait pas les /en/, hreflang incohérents).

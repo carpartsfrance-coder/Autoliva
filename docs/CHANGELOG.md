@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-29 — Page anglaise « DSG7 mechatronic » (test Pays-Bas / Belgique)
+
+Keyword Planner (nov. 2026) : ~410 recherches/mois aux Pays-Bas pour la mécatronique DSG7, surtout en anglais (« dsg7 mechatronic », « dq200 mechatronic »). Killian veut tester ce marché avec une page qui convainc un client étranger.
+
+- **`/en/dsg7-mechatronic`** : page de vente 100 % en anglais, autonome (en-tête et pied de page à elle, aucun menu français). Déclarée dans `app.js` AVANT le 301 de `/en/*`, qui reste en place pour tout le reste.
+- **Décisions de Killian** : mécatronique pré-programmée au VIN (« no cloning, no coding »), livraison offerte Pays-Bas et Belgique, réponses par e-mail et sur son WhatsApp, pas de Royaume-Uni pour ce test (douane). Prix de la fiche FR : 1 290 € TTC, consigne 99 €, 1 075 € HT pour les garages avec n° de TVA UE.
+- **Devis, pas panier** : le panier et le paiement sont en français. Le client envoie VIN + e-mail ; l'équipe répond en anglais avec un lien de paiement.
+- **Lead** : `captureSource = 'landing_dsg7_en'`, badge « DSG7 page anglaise » dans `/admin/activite-panier`, ajouté partout où les autres landings le sont (modèle, relances exclues, file de travail, Ringover, remontée Google Ads). L'e-mail interne indique en tête : répondre EN ANGLAIS. Accusé de réception client en anglais, pas de SMS (modèle en français).
+- Tests : `tests/unit/landing-en-dsg7-mechatronic.test.js`.
+- **Refonte le soir même** : Killian trouvait la page « trop IA ». Nouvelle page conçue avec ChatGPT (design neutre, sans la charte du site, logo texte « autoliva. ») : fiche produit technique, prix total affiché (1 389 € consigne comprise), test sur banc et vidéos YouTube, retour de l'ancienne pièce gratuit (étiquette prépayée), garantie 2 ans pièce + transports aller-retour (hors main-d'œuvre), paiement iDEAL / Bancontact / carte / SEPA via Mollie, offre garages, 13 questions-réponses. Le banc n'est décrit que comme un test fonctionnel des électrovannes.
+
 ## 2026-11-21 — Pied de page : lien vers LEDVROOM
 
 ledvroom.com (éclairage LED auto et moto, ouvert le 8 novembre 2026) n'a aucun lien entrant : le 21 novembre, Search Console y comptait 384 pages indexées et 33 502 « détectées, actuellement non indexées ». Un lien depuis autoliva.com donne à Google une raison de plus de l'explorer.
