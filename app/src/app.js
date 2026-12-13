@@ -446,7 +446,7 @@ const crawlerRoutesLimiter = rateLimit({
   skip: (req) => robotsVerifies.estRobotVerifie(req),
   handler: (req, res) => res.status(429).type('text/plain').send(t(langueAvantI18n(req), 'error.tooManyRequestsResource')),
 });
-app.use(['/sitemap.xml', /^\/sitemap-.*\.xml$/, '/google-merchant-feed.xml', '/google-merchant-feed-de.xml'], crawlerRoutesLimiter);
+app.use(['/sitemap.xml', /^\/sitemap-.*\.xml$/, '/google-merchant-feed.xml', '/google-merchant-feed-de.xml', '/google-merchant-feed-en.xml'], crawlerRoutesLimiter);
 
 /* ─── Pages véhicules aspirées (30/09/2026) ───────────────────────────────────
  *
@@ -549,6 +549,10 @@ app.get('/google-merchant-feed.xml', require('./routes/google-merchant-feed'));
 /* Flux allemand pour Merchant Center (fiches gratuites Google Shopping DE).
    Séparé du français : langue, liens /de/ et port zone Europe. */
 app.get('/google-merchant-feed-de.xml', require('./routes/google-merchant-feed-de'));
+/* Flux Royaume-Uni (Google Shopping UK) : fiches traduites en anglais, prix
+   et port tels que le paiement vers la Grande-Bretagne les facture. 404 tant
+   que SITE_ANGLAIS n'est pas posé. */
+app.get('/google-merchant-feed-en.xml', require('./routes/google-merchant-feed-en'));
 
 /* /go/whatsapp — endpoint de redirect 301 vers WhatsApp wa.me.
  *

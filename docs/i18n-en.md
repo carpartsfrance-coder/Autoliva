@@ -74,6 +74,27 @@ node scripts/marquer-relu-en.js --type legal --ids cgv,mentions-legales,confiden
 
 Il n'existe pas encore d'écran d'administration pour cette relecture.
 
+## Google Shopping Royaume-Uni
+
+Flux : `https://autoliva.com/google-merchant-feed-en.xml` (404 tant que
+`SITE_ANGLAIS` n'est pas posé). À déclarer dans Merchant Center comme source
+de données, pays de vente **Royaume-Uni**, langue **anglais**, devise
+**EUR** : les prix restent en euros comme sur le site, Merchant Center les
+convertit en livres à l'affichage.
+
+- Seules les fiches traduites en anglais y entrent ; lien vers `/en/produits/…`.
+- Port : zone « Royaume-Uni » des classes d'expédition, transport 3 à 5 jours.
+- Prix : avec `EXPORT_UK_ACTIF=1`, pièce et port **HT**, exactement ce que la
+  page de paiement facture vers la Grande-Bretagne ; sinon TTC.
+- Exclus : marchandise ≤ 135 £ (refusée au paiement) et, tant que
+  `FLUX_UK_AVEC_CONSIGNE=1` n'est pas posé, les **échanges standard** : le
+  retour de l'ancienne pièce depuis le Royaume-Uni passe la douane, à valider
+  (déclaration, TVA à l'import, frais du transporteur) avant d'en faire la
+  publicité.
+
+Le bilan de chaque construction s'écrit dans les logs Render
+(`[google-merchant-feed-en] … articles sur … fiches`).
+
 ## Ce qui reste à décider, hors code
 
 - **TVA et douane — codé, éteint par défaut (`EXPORT_UK_ACTIF=1`).**

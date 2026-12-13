@@ -60,6 +60,8 @@ const MOTIFS = [
   ['etat_contradictoire', 'état contredit par le titre, l’adresse ou la description'],
   ['titre_generique', 'titre sans marque ni modèle de véhicule, ni référence'],
   ['titre_duplique', 'titre porté par un autre article du flux'],
+  ['sous_seuil_uk', 'flux UK : marchandise ≤ 135 £ (seuil TVA britannique), refusée au paiement vers la Grande-Bretagne'],
+  ['consigne_uk', 'flux UK : échange standard (retour de l’ancienne pièce en douane, pas encore validé)'],
 ];
 const MOTIF = Object.freeze(Object.fromEntries(MOTIFS.map(([code]) => [code.toUpperCase(), code])));
 const LIBELLE_MOTIF = Object.freeze(Object.fromEntries(MOTIFS));
@@ -452,12 +454,13 @@ function titreGenerique(titre, fiche) {
 const LIBELLES = {
   fr: { etat: 'État', compat: 'Compatible avec', refs: 'Références', deuxPoints: ' : ', new: 'neuf', refurbished: 'reconditionné', used: 'occasion' },
   de: { etat: 'Zustand', compat: 'Passend für', refs: 'Referenzen', deuxPoints: ': ', new: 'neu', refurbished: 'generalüberholt', used: 'gebraucht' },
+  en: { etat: 'Condition', compat: 'Fits', refs: 'References', deuxPoints: ': ', new: 'new', refurbished: 'reconditioned', used: 'used' },
 };
 
 /** Description factuelle, faite de ce que la fiche affiche déjà (titre, état,
  *  véhicules, références) : quand aucun texte stocké ne peut être publié. */
 function descriptionFactuelle(fiche, { titre, etat, lang }) {
-  const l = LIBELLES[lang === 'de' ? 'de' : 'fr'];
+  const l = LIBELLES[lang] || LIBELLES.fr;
   const morceaux = [`${String(titre || '').replace(/[.\s]+$/, '')}.`];
   if (etat && l[etat]) morceaux.push(`${l.etat}${l.deuxPoints}${l[etat]}.`);
   const vehicules = uniques((Array.isArray(fiche.compatibility) ? fiche.compatibility : [])
@@ -758,7 +761,9 @@ const DELAIS_CGV = {
   standard: { preparation: [1, 3], transport: [1, 3] },
   lourd: { preparation: [3, 6], transport: [1, 4] },
 };
-const TRANSPORT_PAR_PAYS = { DE: [2, 4] };
+/* Grande-Bretagne : UPS Standard depuis Rognac, 3 à 5 jours ouvrés avec le
+   dédouanement (export DAP). */
+const TRANSPORT_PAR_PAYS = { DE: [2, 4], GB: [3, 5] };
 const TYPES_LOURDS = new Set(['moteur', 'boite', 'pont', 'transfert']);
 /* Classe d'expédition « lourde » (palette, moteur, boîte…) : même délai. */
 const RX_CLASSE_LOURDE = /(palette|lourd|moteur|boite|pont|transfert|differentiel)/;
