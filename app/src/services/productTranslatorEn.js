@@ -111,8 +111,13 @@ function etatFr(texte) {
   return '';
 }
 
+/* « New » qui fait partie d'un nom de modèle ou de marque, pas d'un état :
+   Volkswagen New Beetle (« VW NEW » dans nos titres), tracteurs New Holland.
+   Sans ce filtre, toutes les fiches New Beetle étaient refusées (13/12/2026). */
+const NEW_NOM_PROPRE = /\b(?:volkswagen|vw)\s+new\b|\bnew\s+(?:beetle|holland)\b/g;
+
 function etatEn(texte) {
-  const t = String(texte || '').toLowerCase();
+  const t = String(texte || '').toLowerCase().replace(NEW_NOM_PROPRE, ' ');
   if (/\bnew\b|\bbrand[- ]new\b/.test(t)) return 'neuf';
   if (/recondition|remanufactur|rebuilt|refurbish|\bexchange\b/.test(t)) return 'reconditionné';
   if (/\bused\b|second[- ]hand/.test(t)) return 'occasion';
