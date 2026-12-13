@@ -7,6 +7,7 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const AnalyticsEvent = require('../models/AnalyticsEvent');
+const consentement = require('./consentement');
 
 function hashEmail(email) {
   if (typeof email !== 'string') return '';
@@ -86,10 +87,15 @@ function track(req, type, data = {}) {
     if (!req || typeof type !== 'string' || !type) return;
     if (mongoose.connection.readyState !== 1) return;
 
+    /* Sans accord « Mesure d'audience », l'événement reste anonyme : ni
+       session, ni compte, ni e-mail, ni IP, ni identifiant de clic (voir
+       analyticsController.postTrackEvent). */
+    const audience = consentement.accordAudience(req);
     const attr = readAttributionFromReq(req);
-    const sessionId = readSessionId(req);
-    const userId = readUserId(req);
-    const emailHash = readEmailHashFromSession(req) || '';
+    if (!audience) attr.gclid = '';
+    const sessionId = audience ? readSessionId(req) : '';
+    const userId = audience ? readUserId(req) : null;
+    const emailHash = audience ? (readEmailHashFromSession(req) || '') : '';
 
     const userAgent = (req.headers && req.headers['user-agent']) || '';
     const deviceType = getDeviceType(userAgent);
@@ -128,7 +134,7 @@ function track(req, type, data = {}) {
       meta: data.meta || null,
       deviceType,
       userAgent: String(userAgent).slice(0, 300),
-      ipHash: hashIp(req.ip),
+      ipHash: audience ? hashIp(req.ip) : '',
     };
 
     AnalyticsEvent.create(doc).catch((err) => {

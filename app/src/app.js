@@ -890,6 +890,9 @@ app.use(captureAttribution);
 
 // Analytics tracking endpoint (public, no auth)
 app.post('/api/analytics/track', analyticsController.postTrackEvent);
+// Bandeau cookies : provenance de la visite enregistrée au moment où le
+// visiteur accepte « Publicité », effacée s'il retire son accord.
+app.post('/api/consentement/provenance', captureAttribution.postProvenance);
 
 // SAV API (REST JSON)
 app.use('/api/sav', savApi.publicRouter);

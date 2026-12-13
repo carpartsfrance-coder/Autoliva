@@ -3,6 +3,20 @@
 const crypto = require('crypto');
 const AttributionTouch = require('../models/AttributionTouch');
 const { classifyReferrer, isBotUserAgent, refererHost } = require('../services/sourceVisite');
+const consentement = require('../services/consentement');
+
+/* ── Consentement (13/12/2026) ─────────────────────────────────────────────
+ *
+ * La provenance d'une visite (gclid, utm, site d'origine) n'est mémorisée —
+ * cookies cpf_attr*, session, AttributionTouch — qu'avec l'accord
+ * « Publicité » du bandeau (services/consentement.js). Sans lui, le
+ * middleware ne lit ni n'écrit rien, et efface les cookies de provenance que
+ * le navigateur aurait gardés d'avant.
+ *
+ * La première page d'un visiteur arrive avant son choix : quand il accepte,
+ * le bandeau envoie à /api/consentement/provenance l'adresse et le référent
+ * de la page où il a choisi, et enregistrerApresAccord() fait ce que la
+ * requête de la page n'avait pas le droit de faire. */
 
 const QUERY_PARAMS = [
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid',
@@ -295,8 +309,22 @@ function sameRecentArrival(req, referrer) {
   return refererHost(String(v.referrer || '')) === refererHost(String(referrer || ''));
 }
 
+/* Cookies de provenance rendus par un navigateur sans accord « Publicité »
+   (posés avant le 13/12/2026, ou accord retiré) : on les efface. */
+function effacerCookiesProvenance(req, res) {
+  const brut = (req && req.headers && req.headers.cookie) || '';
+  for (const nom of [COOKIE_LAST, COOKIE_FIRST, COOKIE_ARRIVAL]) {
+    if (new RegExp(`(?:^|;\\s*)${nom}=`).test(brut)) clearCookie(res, nom);
+  }
+}
+
 async function captureAttribution(req, res, next) {
   try {
+    if (!consentement.accordPublicite(req)) {
+      if (shouldCapture(req)) effacerCookiesProvenance(req, res);
+      return next();
+    }
+
     // 0. Arrivée gratuite en attente : le navigateur revient avec le cookie
     //    d'attente (traceur de la page, page suivante, ajout au panier…). C'est
     //    une vraie visite : on l'enregistre, à la date de l'arrivée.
@@ -348,6 +376,8 @@ async function captureAttribution(req, res, next) {
 // Construit le sous-document Order.attribution à partir de la session + cookies + GA.
 // À appeler au moment de Order.create dans le checkout.
 function buildOrderAttribution(req) {
+  /* Sans accord « Publicité » au moment de la commande : rien. */
+  if (!consentement.accordPublicite(req)) return undefined;
   const session = (req.session && req.session.attribution) || {};
 
   // Fallback cookies (cas session expirée ou rotée).
@@ -398,7 +428,74 @@ function buildOrderAttribution(req) {
   };
 }
 
+/* ── Après le choix du visiteur dans le bandeau ─────────────────────────── */
+
+const LANG_RX = /^[a-z]{2}(?:-[a-z]{2})?$/i;
+
+/** Le visiteur vient d'accepter « Publicité » : enregistre l'arrivée de la
+ *  page où il a choisi (gclid / utm de son adresse, ou référent extérieur).
+ *  Rend 'marquee', 'gratuite', 'deja' ou 'aucune'. */
+function enregistrerApresAccord(req, res, { landing = '/', referrer = '', lang = '' } = {}) {
+  const hote = req.hostname || 'autoliva.com';
+  let url;
+  try {
+    url = new URL(String(landing || '/'), `https://${hote}`);
+  } catch (_) {
+    return 'aucune';
+  }
+  if (url.hostname !== hote) return 'aucune'; // une page de NOTRE site seulement
+  const query = Object.fromEntries(url.searchParams.entries());
+  const base = {
+    landingPath: url.pathname + url.search,
+    referrer: String(referrer || ''),
+    lang: LANG_RX.test(String(lang || '')) ? String(lang).toLowerCase() : '',
+  };
+  const extracted = extractFromQuery(query);
+  if (extracted) {
+    const norm = normalize(extracted);
+    recordTouch(req, res, norm, buildTouch(req, norm, base));
+    return 'marquee';
+  }
+  const kind = classifyReferrer(base.referrer, hote);
+  if (kind !== 'organic' && kind !== 'ai' && kind !== 'referral') return 'aucune';
+  if (sameRecentArrival(req, base.referrer)) return 'deja';
+  const norm = normalize({});
+  recordTouch(req, res, norm, buildTouch(req, norm, base), { arrivalId: crypto.randomBytes(12).toString('hex') });
+  return 'gratuite';
+}
+
+/** Accord « Publicité » retiré : la provenance mémorisée disparaît. */
+function effacerApresRetrait(req, res) {
+  if (req.session && req.session.attribution) delete req.session.attribution;
+  for (const nom of [COOKIE_LAST, COOKIE_FIRST, COOKIE_ARRIVAL]) clearCookie(res, nom);
+}
+
+/* POST /api/consentement/provenance { action: 'accord'|'retrait', landing,
+   referrer, lang } — appelé par le bandeau au moment du choix. */
+function postProvenance(req, res) {
+  try {
+    const body = (req.body && typeof req.body === 'object') ? req.body : {};
+    if (body.action === 'retrait') {
+      effacerApresRetrait(req, res);
+    } else if (body.action === 'accord'
+      && consentement.accordPublicite(req)
+      && !isBotUserAgent(String(req.headers['user-agent'] || ''))) {
+      enregistrerApresAccord(req, res, {
+        landing: typeof body.landing === 'string' ? body.landing.slice(0, MAX_PATH_LEN) : '/',
+        referrer: typeof body.referrer === 'string' ? body.referrer.slice(0, MAX_PATH_LEN) : '',
+        lang: typeof body.lang === 'string' ? body.lang.slice(0, 8) : '',
+      });
+    }
+  } catch (err) {
+    console.warn('[captureAttribution] provenance:', err && err.message);
+  }
+  return res.status(204).end();
+}
+
 module.exports = captureAttribution;
+module.exports.enregistrerApresAccord = enregistrerApresAccord;
+module.exports.effacerApresRetrait = effacerApresRetrait;
+module.exports.postProvenance = postProvenance;
 module.exports.buildOrderAttribution = buildOrderAttribution;
 module.exports.isUnmarkedArrival = isUnmarkedArrival;
 module.exports.readCookie = readCookie;

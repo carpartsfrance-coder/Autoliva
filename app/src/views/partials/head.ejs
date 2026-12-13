@@ -78,6 +78,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       if (v) { found[KEYS[i]] = v; hasAny = true; }
     }
 
+    /* Accord « Publicité » du bandeau (cookie cpf_consent) : sans lui, rien
+       n'est gardé dans le navigateur — et ce qui l'aurait été avant est
+       effacé. S'il est donné plus tard sur cette page, l'événement
+       cpf:consent écrit ce qui avait été trouvé dans l'adresse. */
+    function accordPublicite() {
+      var m = document.cookie.match(/(?:^|;\s*)cpf_consent=([^;]+)/);
+      if (!m) return false;
+      try {
+        var c = JSON.parse(decodeURIComponent(m[1]));
+        return !!(c && c.version === 1 && c.ads === true);
+      } catch (e) { return false; }
+    }
+    function ecrire(payload) {
+      try {
+        localStorage.setItem(KEY_LAST, JSON.stringify(payload));
+        if (!localStorage.getItem(KEY_FIRST)) {
+          localStorage.setItem(KEY_FIRST, JSON.stringify(payload));
+        }
+      } catch (e) {}
+    }
+    var enAttente = null;
+
     if (hasAny) {
       var payload = {
         gclid: found.gclid || '',
@@ -94,12 +116,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         referrer: document.referrer || '',
         capturedAt: new Date().toISOString()
       };
-      try {
-        localStorage.setItem(KEY_LAST, JSON.stringify(payload));
-        if (!localStorage.getItem(KEY_FIRST)) {
-          localStorage.setItem(KEY_FIRST, JSON.stringify(payload));
-        }
-      } catch (e) {}
+      if (accordPublicite()) ecrire(payload); else enAttente = payload;
+    }
+    if (!accordPublicite()) {
+      try { localStorage.removeItem(KEY_LAST); localStorage.removeItem(KEY_FIRST); } catch (e) {}
     }
 
     function readLs(k) {
@@ -110,12 +130,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       return m ? m[1] : '';
     }
 
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'attribution_ready',
-      attribution_first_touch: readLs(KEY_FIRST),
-      attribution_last_touch: readLs(KEY_LAST),
-      ga_client_id: readGaClientId()
+    function annoncer() {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'attribution_ready',
+        attribution_first_touch: readLs(KEY_FIRST),
+        attribution_last_touch: readLs(KEY_LAST),
+        ga_client_id: readGaClientId()
+      });
+    }
+    annoncer();
+    document.addEventListener('cpf:consent', function (e) {
+      if (!enAttente || !e.detail || !e.detail.ads) return;
+      ecrire(enAttente);
+      enAttente = null;
+      annoncer();
     });
   } catch (e) {}
 })();
