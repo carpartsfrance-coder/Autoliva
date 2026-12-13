@@ -174,9 +174,69 @@
     currentModal = null;
   }
 
+  /* Cookies posés par Google (Analytics : _ga, _ga_* ; Ads : _gcl_*) sur le
+     domaine exact ou un domaine parent (.autoliva.com) : on essaie chacun. */
+  function deleteCookies(rx) {
+    var host = location.hostname;
+    var parts = host.split('.');
+    var domains = ['', host, '.' + host];
+    for (var i = 1; i < parts.length - 1; i++) domains.push('.' + parts.slice(i).join('.'));
+    document.cookie.split(';').forEach(function (c) {
+      var name = c.split('=')[0].trim();
+      if (!name || !rx.test(name)) return;
+      domains.forEach(function (d) {
+        document.cookie = name + '=;path=/;max-age=0' + (d ? ';domain=' + d : '');
+      });
+    });
+  }
+  function deleteStorage(rx) {
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (rx.test(k)) localStorage.removeItem(k); });
+    } catch (e) {}
+  }
+
+  function sendProvenance(payload) {
+    try {
+      fetch('/api/consentement/provenance', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* Ce qui change avec le choix (avant → après) :
+     — « Publicité » acceptée : la provenance de la visite (gclid, utm, site
+       d'origine) n'avait pas pu être mémorisée à l'arrivée ; on l'envoie au
+       serveur depuis la page où le visiteur a choisi ;
+     — « Publicité » retirée : provenance et cookies Google Ads effacés ;
+     — « Mesure d'audience » retirée : cookies Google Analytics effacés. */
+  function onChoiceChange(before, after) {
+    var hadAds = !!(before && before.ads);
+    var hadAnalytics = !!(before && before.analytics);
+    if (after.ads && !hadAds) {
+      sendProvenance({
+        action: 'accord',
+        landing: location.pathname + location.search,
+        referrer: document.referrer || '',
+        lang: document.documentElement.getAttribute('lang') || ''
+      });
+    }
+    if (!after.ads && hadAds) {
+      deleteCookies(/^(cpf_attr|cpf_attr_first|_gcl_.*)$/);
+      deleteStorage(/^(cpf_attr|cpf_attr_first|_gcl_.*)$/);
+      sendProvenance({ action: 'retrait' });
+    }
+    if (!after.analytics && hadAnalytics) deleteCookies(/^_ga(_.*)?$/);
+  }
+
   function finalize(state) {
+    var before = readConsent();
     var saved = saveConsent(state);
     applyConsent(saved);
+    onChoiceChange(before, saved);
     removeBanner();
     removeModal();
   }
@@ -212,8 +272,10 @@
       showModal(existing);
     },
     reset: function () {
+      var before = readConsent();
       setCookie(COOKIE_NAME, '', 0);
       applyConsent({ analytics: false, ads: false });
+      onChoiceChange(before, { analytics: false, ads: false });
       showBanner();
     },
     get: function () { return readConsent(); }

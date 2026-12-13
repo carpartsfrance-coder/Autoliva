@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const AnalyticsEvent = require('../models/AnalyticsEvent');
 const Order = require('../models/Order');
 const { estRobot } = require('../services/robots');
+const consentement = require('../services/consentement');
 
 /* ------------------------------------------------------------------ */
 /*  API: receive tracking events from frontend                        */
@@ -26,12 +27,18 @@ async function postTrackEvent(req, res) {
     // Limit batch size
     const batch = events.slice(0, 20);
 
+    /* Sans accord « Mesure d'audience » (bandeau cookies), statistiques
+       ANONYMES : l'identifiant d'onglet du traceur (cpf_sid, effacé à la
+       fermeture de l'onglet) au lieu de la session, ni compte, ni e-mail, ni
+       identifiant de clic publicitaire. Rien ne relie alors ces événements à
+       une personne (services/consentement.js). */
+    const audience = consentement.accordAudience(req);
     // Identité serveur (jamais le client n'écrit ces 3 champs lui-même)
-    const serverSessionId = (req.sessionID || (req.session && req.session.id) || '').toString();
-    const serverUserId = (req.session && req.session.user && req.session.user._id
+    const serverSessionId = audience ? (req.sessionID || (req.session && req.session.id) || '').toString() : '';
+    const serverUserId = (audience && req.session && req.session.user && req.session.user._id
       && mongoose.Types.ObjectId.isValid(req.session.user.email ? req.session.user._id : req.session.user._id))
       ? req.session.user._id : null;
-    const serverEmailHash = (req.session && typeof req.session.emailHash === 'string') ? req.session.emailHash : '';
+    const serverEmailHash = (audience && req.session && typeof req.session.emailHash === 'string') ? req.session.emailHash : '';
     const serverAttribution = (req.session && req.session.attribution) || {};
     const lastTouch = (serverAttribution.lastTouch) || (serverAttribution.firstTouch) || {};
 
@@ -52,7 +59,7 @@ async function postTrackEvent(req, res) {
         medium: lastTouch.utmMedium || sanitize(ev.medium, 60),
         campaign: lastTouch.utmCampaign || sanitize(ev.campaign, 120),
         referrer: lastTouch.referrer || sanitize(ev.referrer, 500),
-        gclid: lastTouch.gclid || '',
+        gclid: audience ? (lastTouch.gclid || '') : '',
         // Données page / produit (le client est seul à connaître)
         page: sanitize(ev.page, 500),
         pageTitle: sanitize(ev.pageTitle, 200),

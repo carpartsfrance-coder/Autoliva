@@ -47,8 +47,13 @@ AttributionTouch.updateOne = (filtre, maj) => {
   return Promise.resolve({ upsertedCount: 1 });
 };
 
-function fakeReq({ path = '/product/mecatronique-dq200/', query = {}, referer = '', ua = CHROME, session = {}, cookie = '', method = 'GET', accept = 'text/html,application/xhtml+xml', extra = {} } = {}) {
+/* Accord « Publicité » du bandeau : sans lui, la provenance n'est jamais
+   mémorisée (voir les tests « consentement » en fin de fichier). */
+const ACCORD_PUB = 'cpf_consent=' + encodeURIComponent(JSON.stringify({ version: 1, analytics: false, ads: true }));
+
+function fakeReq({ path = '/product/mecatronique-dq200/', query = {}, referer = '', ua = CHROME, session = {}, cookie = '', consent = true, method = 'GET', accept = 'text/html,application/xhtml+xml', extra = {} } = {}) {
   const qs = new URLSearchParams(query).toString();
+  cookie = [cookie, consent ? ACCORD_PUB : ''].filter(Boolean).join('; ');
   return {
     method,
     path,

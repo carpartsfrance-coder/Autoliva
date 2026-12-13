@@ -590,10 +590,14 @@ test('garde-fous d’exploration servis par l’application (plan SEO A4)', asyn
       assert.doesNotMatch(cookies(robot), /carpartsfrance\.sid=/, `${ua} : aucune session créée`);
     }
 
-    /* Le clic Google Ads d'un humain arrivant en allemand reste capté. */
-    const clic = await get(`${page}?gclid=TeSt-gclid-123`);
+    /* Le clic Google Ads d'un humain arrivant en allemand reste capté… s'il a
+       accepté « Publicité » dans le bandeau ; sinon rien n'est mémorisé. */
+    const accordPub = 'cpf_consent=' + encodeURIComponent(JSON.stringify({ version: 1, analytics: false, ads: true }));
+    const clic = await get(`${page}?gclid=TeSt-gclid-123`, { entetes: { Cookie: accordPub } });
     assert.match(cookies(clic), /cpf_attr=/, 'le gclid est capté');
     assert.match(cookies(clic), /carpartsfrance\.sid=/);
+    const sansAccord = await get(`${page}?gclid=TeSt-gclid-456`);
+    assert.doesNotMatch(cookies(sansAccord), /cpf_attr/, 'sans accord publicité : rien');
   });
 
   /* ── A4.8 — fiches disparues ────────────────────────────────────────── */

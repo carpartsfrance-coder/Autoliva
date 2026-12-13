@@ -36,9 +36,15 @@ let http;
 let base;
 let octet = 1;
 
-async function visite(chemin, { referer = '', ua = UA_CHROME, cookie = '', extra = {} } = {}) {
+/* Visiteur qui a accepté « Publicité » dans le bandeau : sans cet accord, la
+   provenance n'est jamais mémorisée (tests/unit/consentement-traceurs.test.js). */
+const ACCORD_PUB = 'cpf_consent=' + encodeURIComponent(JSON.stringify({ version: 1, analytics: true, ads: true }));
+const avecAccord = (cookie, consent) => [cookie, consent ? ACCORD_PUB : ''].filter(Boolean).join('; ');
+
+async function visite(chemin, { referer = '', ua = UA_CHROME, cookie = '', consent = true, extra = {} } = {}) {
   const headers = { 'User-Agent': ua, Accept: 'text/html,application/xhtml+xml', 'CF-Connecting-IP': `198.51.100.${(octet++ % 250) + 1}`, ...extra };
   if (referer) headers.Referer = referer;
+  cookie = avecAccord(cookie, consent);
   if (cookie) headers.Cookie = cookie;
   const r = await fetch(base + chemin, { redirect: 'manual', headers });
   await r.text();
@@ -51,7 +57,7 @@ async function visite(chemin, { referer = '', ua = UA_CHROME, cookie = '', extra
 async function traceur(cookie, ua = UA_CHROME) {
   const r = await fetch(base + '/api/analytics/track', {
     method: 'POST',
-    headers: { 'User-Agent': ua, 'Content-Type': 'application/json', Cookie: cookie, 'CF-Connecting-IP': `198.51.100.${(octet++ % 250) + 1}` },
+    headers: { 'User-Agent': ua, 'Content-Type': 'application/json', Cookie: avecAccord(cookie, true), 'CF-Connecting-IP': `198.51.100.${(octet++ % 250) + 1}` },
     body: JSON.stringify({ events: [{ type: 'pageview', page: '/' }] }),
   });
   await r.text();
