@@ -231,6 +231,7 @@ const SOURCES = {
   landing_ponts: 'demande pont',
   landing_5places: 'demande transformation 2→5 places',
   landing_suspension: 'demande suspension pneumatique',
+  landing_dsg7_en: 'demande mécatronique DSG7 (page anglaise)',
   contact: 'formulaire de contact',
   devis: 'demande de devis',
   panier: 'panier abandonné',
