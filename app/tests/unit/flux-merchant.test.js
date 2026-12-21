@@ -508,3 +508,69 @@ test('article : attributs requis, lien canonique, XML bien formé', async (t) =>
     verifierXmlBienForme(xml);
   });
 });
+
+/* ─── Étiquettes Shopping : moteurs utilitaires ───────────────────────────── */
+
+test('étiquettes personnalisées : moteurs utilitaires par gamme, rien ailleurs', async (t) => {
+  const moteur = (name, extra = {}) => fiche({
+    name,
+    slug: 'moteur-test',
+    sku: 'M9T670',
+    category: 'Moteurs',
+    brand: 'Renault',
+    engineCode: 'M9T 670',
+    priceCents: 516000,
+    ...extra,
+  });
+
+  await t.test('la gamme vient du véhicule en tête du nom', () => {
+    const cas = [
+      ['Moteur Renault Kangoo II 1.5 dCi K9K 612 reconditionné – Grand Kangoo (75-90 ch)', 'kangoo'],
+      ['Moteur Renault Trafic II 1.9 dCi F9Q 760 reconditionné – Opel Vivaro, Nissan Primastar', 'trafic'],
+      ['Moteur Opel Vivaro B 1.6 dCi R9M 450 reconditionné – Renault Espace V', 'trafic'],
+      ['Moteur Renault Master III 2.3 dCi M9T 670 reconditionné – Opel Movano B', 'master'],
+      ['Moteur Opel Movano B 2.3 CDTI M9T 700 reconditionné – Renault Master III', 'master'],
+      ['Moteur Peugeot Boxer / Citroën Jumper 2.2 HDi 4HV reconditionné – Fiat Ducato', 'boxer-jumper-ducato'],
+      ['Moteur Mercedes Sprinter 906 2.1 CDI OM646.986 reconditionné (129-150 ch)', 'sprinter-vito'],
+      ['Moteur Mercedes Vito / Viano W639 2.2 CDI OM651.940 reconditionné', 'sprinter-vito'],
+      ['Moteur Citroën Berlingo / Peugeot Partner 1.6 BlueHDi BHZ (DV6FC) reconditionné', 'berlingo-partner'],
+      ['Moteur Peugeot Partner B9 1.6 e-HDi 9HD (DV6C) reconditionné', 'berlingo-partner'],
+    ];
+    for (const [nom, gamme] of cas) {
+      assert.equal(flux.gammeUtilitaire(moteur(nom)), gamme, nom);
+      assert.deepEqual(flux.etiquettesPersonnalisees(moteur(nom)), {
+        custom_label_0: flux.ETIQUETTE_MOTEUR_UTILITAIRE,
+        custom_label_1: gamme,
+      });
+    }
+  });
+
+  await t.test('pas d’étiquette : nom non retravaillé, voiture, autre pièce', () => {
+    for (const doc of [
+      moteur('Moteur Diesel M9T 670 2.3 dCi 100-125 ch reconditionné – Renault Master, Opel Movano'),
+      moteur('Moteur Renault Clio IV 1.5 dCi K9K 608 reconditionné'),
+      fiche({ name: 'Boîte de vitesses reconditionnée Renault Master III 2.3 dCi — PF6' }),
+    ]) {
+      assert.equal(flux.gammeUtilitaire(doc), null, doc.name);
+      assert.deepEqual(flux.etiquettesPersonnalisees(doc), {});
+    }
+  });
+
+  await t.test('l’article et le XML portent les deux étiquettes', () => {
+    const doc = moteur('Moteur Renault Master III 2.3 dCi M9T 670 reconditionné – Opel Movano B, Nissan NV400 (100-125 ch)');
+    const { items } = construire([doc]);
+    assert.equal(items.length, 1, 'la fiche moteur reste dans le flux');
+    assert.equal(items[0].custom_label_0, 'moteur-utilitaire');
+    assert.equal(items[0].custom_label_1, 'master');
+    const xml = feedFr.buildFeedXml(items);
+    assert.ok(xml.includes('<g:custom_label_0>moteur-utilitaire</g:custom_label_0>'));
+    assert.ok(xml.includes('<g:custom_label_1>master</g:custom_label_1>'));
+    verifierXmlBienForme(xml);
+  });
+
+  await t.test('une fiche hors gamme n’a aucune balise d’étiquette', () => {
+    const { items } = construire([fiche()]);
+    const xml = feedFr.buildFeedXml(items);
+    assert.ok(!xml.includes('custom_label'));
+  });
+});
