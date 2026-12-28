@@ -101,6 +101,12 @@ test('traducteur EN : un titre anglais ne promet jamais plus que le français', 
   assert.match(translatorEn.etatIncoherent({ name: 'New gearbox' }, occasion), /neuf/);
   assert.equal(translatorEn.etatIncoherent({ name: 'Used gearbox' }, occasion), '');
   assert.equal(translatorEn.etatIncoherent({ name: 'Used gearbox' }, { name: 'Boîte reconditionnée' }), '');
+  // « New » d'un nom de modèle ou de marque n'est pas un état.
+  const recond = { name: 'Boîte de vitesses reconditionnée Volkswagen New Beetle 1.4', badges: { condition: 'Reconditionnée · Échange standard' } };
+  assert.equal(translatorEn.etatIncoherent({ name: 'Reconditioned Volkswagen New Beetle 1.4 gearbox' }, recond), '');
+  assert.equal(translatorEn.etatIncoherent({ name: 'Volkswagen NEW / Škoda Fabia II BSW engine — used' }, occasion), '');
+  assert.equal(translatorEn.etatIncoherent({ name: 'Used New Holland T6 injector' }, occasion), '');
+  assert.match(translatorEn.etatIncoherent({ name: 'New Volkswagen New Beetle gearbox' }, recond), /neuf/, 'un vrai « new » reste détecté');
 });
 
 test('script catalogue : dry-run de 10 par défaut, --estimate n\'écrit jamais', () => {
